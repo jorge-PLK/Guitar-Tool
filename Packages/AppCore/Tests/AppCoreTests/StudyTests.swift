@@ -87,8 +87,7 @@ final class StudyTests: XCTestCase {
         // Sin analizador: `study.open` no lanza análisis real (los tests de análisis usan `StudyEditsTests.makeRig`).
         let services = JobServices(importer: EditsImporter(), separator: EditsSeparator(), levelMeter: nil,
                                    analyzer: nil, guitarSplitter: nil)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
-                                mediaBase: "https://tf.media/", reveal: nil, services: services)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), reveal: nil, services: services)
         bridge.send = { events.add($0) }
         return Fixture(root: root, support: support, folder: folder, project: p, bridge: bridge, events: events)
     }

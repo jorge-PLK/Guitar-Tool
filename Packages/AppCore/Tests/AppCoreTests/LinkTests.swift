@@ -124,8 +124,7 @@ private struct LinkRig {
                                       http: LinkHTTP(), workRoot: dir.appendingPathComponent("work", isDirectory: true))
         let services = JobServices(importer: LinkFakeImporter(), separator: LinkFakeSeparator(), levelMeter: nil,
                                    analyzer: nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services, link: sources, spotify: spotify)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")), reveal: nil, services: services, link: sources, spotify: spotify)
         let sink = events
         bridge.send = { sink.add($0) }
     }

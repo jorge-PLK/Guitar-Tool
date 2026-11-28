@@ -243,16 +243,15 @@ final class RecordService {
     private nonisolated(unsafe) var _cameraPixelSink: (@Sendable (FramePixelBuffer, Double) -> Void)?
 
     /// Receptor de píxeles de la cámara (Grabar y vista previa de Ajustes), p. ej. la textura de AppCoreFFI. Con receptor,
-    /// el relevo entrega los píxeles sin JPEG; nil = `frames.camera` en JPEG. Vale para las aperturas siguientes.
+    /// el relevo entrega los píxeles; nil = sin vista previa. Vale para las aperturas siguientes.
     nonisolated var cameraPixelSink: (@Sendable (FramePixelBuffer, Double) -> Void)? {
         get { pixelSinkLock.lock(); defer { pixelSinkLock.unlock() }; return _cameraPixelSink }
         set { pixelSinkLock.lock(); _cameraPixelSink = newValue; pixelSinkLock.unlock() }
     }
 
-    /// Relevo de la cámara: de píxeles si hay receptor, si no el JPEG del `Bridge`.
-    nonisolated func cameraRelayFactory(_ bridge: Bridge?) -> FrameRelay? {
-        if let sink = cameraPixelSink { return FrameRelay(channel: Self.cameraChannel, pixelSink: sink) }
-        return bridge?.makeFrameRelay(channel: Self.cameraChannel)
+    /// Relevo de píxeles de la cámara; nil sin receptor (sin textura no hay fotograma).
+    nonisolated func cameraRelayFactory() -> FrameRelay? {
+        cameraPixelSink.map { FrameRelay(channel: Self.cameraChannel, pixelSink: $0) }
     }
 
     private(set) var controller: RecordController?
@@ -515,8 +514,8 @@ final class RecordService {
         return RecordCameraSource.resolve(options)
     }
 
-    /// Gancho de la captura hacia el relevo: en el hilo de la captura, sin convertir ni copiar; `push` no bloquea (si el
-    /// codificador va ocupado, descarta). PTS = marca de host de la cámara en ms.
+    /// Gancho de la captura hacia el relevo: en el hilo de la captura, sin convertir ni copiar; `push` entrega al receptor
+    /// en ese mismo hilo. PTS = marca de host de la cámara en ms.
     nonisolated static func previewHook(_ relay: FrameRelay) -> @Sendable (CameraFrame) -> Void {
         { f in
             guard let pb = f.pixelBuffer else { return }
@@ -721,8 +720,8 @@ final class RecordService {
 }
 
 extension Bridge {
-    /// Sustituye el receptor de los fotogramas de la cámara (Grabar y vista previa de Ajustes): píxeles tal cual, sin JPEG.
-    /// Sin llamarlo, el núcleo los manda por `frames.camera`; nil vuelve a eso. Vale para las aperturas siguientes. Cualquier hilo.
+    /// Receptor de los fotogramas de la cámara (Grabar y vista previa de Ajustes): píxeles tal cual.
+    /// Sin él no hay fotograma. Vale para las aperturas siguientes. Cualquier hilo.
     public func setCameraFrameSink(_ sink: (@Sendable (FramePixelBuffer, Double) -> Void)?) {
         recordService?.cameraPixelSink = sink
     }
@@ -738,14 +737,14 @@ extension Bridge {
     /// Registra `record.*` y cierra Grabar cuando se cierra el tema de Backing.
     func registerRecordMethods(options: LaunchOptions) {
         let service = RecordService(options: options, studyService: studyService, emit: { [weak self] in self?.send($0) })
-        // W2-E2: cámara en vivo hacia la página (15 fps, 640 px), igual en ToneForge.exe y en tf-webdev.
-        service.makeCameraRelay = { [weak self, weak service] in service?.cameraRelayFactory(self) }
+        // Cámara en vivo hacia el receptor de texturas (`setCameraFrameSink`).
+        service.makeCameraRelay = { [weak service] in service?.cameraRelayFactory() }
         service.register(on: router)
         recordService = service
         Self.wireOffsetSheet(record: service, takeView: takeViewService)
         // W2-E2: vista previa de Ajustes por el mismo canal; Grabar le quita la cámara al abrir y la comparte mientras está abierta.
         let preview = CameraPreviewService(options: options)
-        preview.makeRelay = { [weak self, weak service] in service?.cameraRelayFactory(self) }
+        preview.makeRelay = { [weak service] in service?.cameraRelayFactory() }
         preview.recordController = { [weak service] in service?.controller }
         service.willOpenCamera = { [weak preview] in preview?.stop() }
         preview.register(on: router)   // el router lo retiene

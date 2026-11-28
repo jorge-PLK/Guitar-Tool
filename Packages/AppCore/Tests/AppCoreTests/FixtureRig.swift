@@ -69,8 +69,7 @@ struct FixtureRig {
         try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
         let services = JobServices(importer: FixtureImporter(), separator: FixtureSeparator(gate: FixtureGate()),
                                    levelMeter: nil, analyzer: nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")), reveal: nil, services: services)
         // La propuesta real depende del usuario: bajo el temporal sale igual en cualquier máquina.
         bridge.proposedFolder = dir.appendingPathComponent("Music/ToneForge", isDirectory: true)
     }

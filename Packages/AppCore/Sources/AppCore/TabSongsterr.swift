@@ -48,7 +48,7 @@ public enum HiddenPageError: Error, Sendable, Equatable, LocalizedError {
 }
 
 /// Navegador oculto sin ventana: carga una URL como lo haría un navegador (JavaScript, cookies de sesión no
-/// persistentes) y devuelve su HTML ya montado. Lo implementa el anfitrión (Windows: segundo WebView2 oculto; `tf-webdev`:
+/// persistentes) y devuelve su HTML ya montado. Lo implementa el anfitrión (UI web de la 7c, ya retirada: segundo WebView2 oculto en Windows;
 /// segundo `WKWebView`); `HostServices` lo hereda con una implementación por omisión que lanza `unsupported`.
 ///
 /// Contrato del anfitrión (igual que `SongsterrWebLoader` del Mac):

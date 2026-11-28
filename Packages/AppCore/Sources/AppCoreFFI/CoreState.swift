@@ -30,7 +30,7 @@ final class CoreState: @unchecked Sendable {
         lock.unlock()
 
         let created: Bridge
-        do { created = try Bridge(options: LaunchOptions.parse(args), mediaBase: "") } catch {
+        do { created = try Bridge(options: LaunchOptions.parse(args)) } catch {
             lock.lock(); started = false; sink = .none; lock.unlock()
             return 3
         }

@@ -18,7 +18,7 @@ final class VideoConversionRealProjectTests: XCTestCase {
             throw XCTSkip("sin TF_HEVC_DIAG_*")
         }
         let root = URL(fileURLWithPath: projects), sup = URL(fileURLWithPath: support)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: sup, audio: .simulated), mediaBase: "m")
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: sup, audio: .simulated))
         let folder = try Bridge.service(root).folder(id: id)
         let project = try ProjectFile.load(folder: folder)
         let layout = ProjectLayout(folder: folder)

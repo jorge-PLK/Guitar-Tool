@@ -161,7 +161,7 @@ final class MontageController {
     /// Instante inicial de la vista previa (s del tema).
     var initialSongTime: Double?
 
-    /// Fotograma BGRA compuesto y su PTS en ms de vídeo. Lo cablea el anfitrión (`FrameRelay`, canal `frames.montage`).
+    /// Fotograma BGRA compuesto y su PTS en ms de vídeo. Lo cablea el anfitrión (canal `montage` de AppCoreFFI).
     var onPreviewFrame: (@Sendable (MontageFramePixels, _ ptsMs: Double) -> Void)?
     /// Algo observable cambió (el servicio emite `montage.state` solo si la instantánea cambia).
     var onChange: (() -> Void)?
@@ -970,7 +970,7 @@ final class MontageController {
 
     struct FramingFrame: Equatable {
         var url: URL
-        /// Ruta relativa a la carpeta del tema (con `/`), para el `mediaBase` de la página.
+        /// Ruta relativa a la carpeta del tema (con `/`).
         var relativePath: String
         var width: Int
         var height: Int

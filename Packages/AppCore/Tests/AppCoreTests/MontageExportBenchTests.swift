@@ -18,8 +18,7 @@ final class MontageExportBenchTests: XCTestCase {
         // TF_EXPORT_SCALAR=1 fuerza el bucle escalar de color (comparar con AVX2).
         if env["TF_EXPORT_SCALAR"] == "1" { tfmf_color_force_scalar(1) }
         #endif
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: URL(fileURLWithPath: projects), supportDir: URL(fileURLWithPath: support), audio: .simulated),
-                                mediaBase: "m", reveal: nil, videoHooks: RecordFixtureWorld.noConversionHooks)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: URL(fileURLWithPath: projects), supportDir: URL(fileURLWithPath: support), audio: .simulated), reveal: nil, videoHooks: RecordFixtureWorld.noConversionHooks)
         let open = await bridge.router.handle("{\"id\":1,\"method\":\"montage.open\",\"params\":{\"projectId\":\"\(pid)\"}}")
         print("BENCH open -> \(open.prefix(120))")
         let c = try XCTUnwrap(bridge.montageService.current)

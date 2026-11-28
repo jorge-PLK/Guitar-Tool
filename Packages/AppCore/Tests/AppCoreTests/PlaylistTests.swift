@@ -118,8 +118,7 @@ private struct PlRig {
                                       runner: runner, http: PlHTTP(), workRoot: dir.appendingPathComponent("work", isDirectory: true))
         let services = JobServices(importer: PlFakeImporter(), separator: PlFakeSeparator(), levelMeter: nil,
                                    analyzer: nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services, link: sources, spotify: nil)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")), reveal: nil, services: services, link: sources, spotify: nil)
         let sink = events
         bridge.send = { sink.add($0) }
     }

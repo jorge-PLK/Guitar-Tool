@@ -103,8 +103,7 @@ private struct PFRig {
                                       runner: runner, http: PFHTTP(), workRoot: dir.appendingPathComponent("work", isDirectory: true))
         let services = JobServices(importer: PFImporter(), separator: PFSeparator(), levelMeter: nil,
                                    analyzer: nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("PLSupport")),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services, link: sources, spotify: nil)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("PLSupport")), reveal: nil, services: services, link: sources, spotify: nil)
     }
 
     func cleanup() { base.cleanup() }

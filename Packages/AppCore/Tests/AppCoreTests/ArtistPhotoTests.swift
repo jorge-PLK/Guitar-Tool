@@ -14,8 +14,7 @@ final class ArtistPhotoTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("appcore-photo-\(UUID().uuidString)", isDirectory: true)
         let projects = dir.appendingPathComponent("P", isDirectory: true)
         try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("S")),
-                                mediaBase: "https://tf.media/", reveal: nil, artistPhotos: photos)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("S")), reveal: nil, artistPhotos: photos)
         return (bridge, dir)
     }
 

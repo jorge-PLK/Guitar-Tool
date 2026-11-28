@@ -98,7 +98,7 @@ final class ContractFixturesVideoTests: XCTestCase {
         let s = CameraPreviewService(options: LaunchOptions(projectsFolder: rig.projects, supportDir: dir))
         s.cameras = source
         s.privacy = FixturePrivacy()
-        if relay { s.makeRelay = { FrameRelay(channel: "fx-\(UUID().uuidString)", emit: { _, _ in }) } }
+        if relay { s.makeRelay = { FrameRelay(channel: "fx-\(UUID().uuidString)", pixelSink: { _, _ in }) } }
         let router = Router()
         s.register(on: router)
         return (FixtureCalls(rig: rig, router: router), s)

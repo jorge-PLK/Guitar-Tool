@@ -194,7 +194,7 @@ final class SettingsTests: XCTestCase {
     func testUsageWithoutProjectsFolder() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("appcore-settings-nf-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let b = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: dir), mediaBase: "https://tf.media/")
+        let b = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: dir))
         let r = await b.router.handle("{\"id\":1,\"method\":\"library.usage\",\"params\":{}}")
         XCTAssertTrue(r.contains("no-projects-folder"), r)
     }
@@ -209,7 +209,7 @@ final class SettingsTests: XCTestCase {
         let injected = SettingsEnvironment.cameras
         SettingsEnvironment.cameras = injected ?? NoCameraProvider()
         defer { SettingsEnvironment.cameras = injected }
-        let b = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir), mediaBase: "https://tf.media/")
+        let b = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir))
         for m in ["settings.get", "video.cameras", "video.settings", "models.list", "library.usage"] {
             let r = await b.router.handle("{\"id\":1,\"method\":\"\(m)\",\"params\":{}}")
             XCTAssertFalse(r.contains("unknown-method"), "\(m): \(r)")
@@ -227,7 +227,8 @@ final class SettingsTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         var options = LaunchOptions(projectsFolder: nil, supportDir: dir)
         options.camera = .simulated
-        let b = try Bridge(options: options, mediaBase: "https://tf.media/")
+        let b = try Bridge(options: options)
+        b.setCameraFrameSink { _, _ in }   // sin receptor de textura la vista previa no abre la cámara
         func result(_ m: String) async -> [String: Any] {
             let r = await b.router.handle("{\"id\":1,\"method\":\"\(m)\",\"params\":{}}")
             return ((try? JSONSerialization.jsonObject(with: Data(r.utf8))) as? [String: Any])?["result"] as? [String: Any] ?? [:]
@@ -248,7 +249,7 @@ final class SettingsTests: XCTestCase {
         defer { SettingsEnvironment.cameras = injected }
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("appcore-settings-inj-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: dir) }
-        let b = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: dir), mediaBase: "https://tf.media/")
+        let b = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: dir))
         func result(_ m: String) async -> [String: Any] {
             let r = await b.router.handle("{\"id\":1,\"method\":\"\(m)\",\"params\":{}}")
             return ((try? JSONSerialization.jsonObject(with: Data(r.utf8))) as? [String: Any])?["result"] as? [String: Any] ?? [:]

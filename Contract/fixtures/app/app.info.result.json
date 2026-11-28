@@ -2,7 +2,6 @@
   "launch" : {
     "snapshot" : false
   },
-  "mediaBase" : "https://tf.media/",
   "platform" : "macos",
   "projectsFolder" : "/<dir>/Projects",
   "proposedProjectsFolder" : "/<dir>/Music/ToneForge",

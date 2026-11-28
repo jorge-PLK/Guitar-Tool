@@ -28,7 +28,7 @@ protocol CameraPrivacyOpening: Sendable {
     func openCameraPrivacy() throws
 }
 
-/// Windows: `ms-settings:privacy-webcam`; Mac (`tf-webdev`): Privacidad › Cámara.
+/// Windows: `ms-settings:privacy-webcam`; Mac: Privacidad › Cámara.
 struct SystemCameraPrivacy: CameraPrivacyOpening {
     #if os(Windows)
     static let url = "ms-settings:privacy-webcam"
@@ -61,7 +61,7 @@ final class CameraPreviewService {
     nonisolated(unsafe) var privacy: any CameraPrivacyOpening = SystemCameraPrivacy()
     private let profile: ProfileStore
     private let options: LaunchOptions
-    /// Relevo `frames.camera`; lo da el `Bridge` antes de cualquier método.
+    /// Relevo de píxeles de la cámara; lo da el `Bridge` antes de cualquier método (nil sin receptor de textura).
     nonisolated(unsafe) var makeRelay: (@Sendable () -> FrameRelay?)?
     /// Grabar abierta (comparte la cámara).
     nonisolated(unsafe) var recordController: (@MainActor () -> RecordController?)?

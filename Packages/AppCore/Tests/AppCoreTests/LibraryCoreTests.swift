@@ -44,8 +44,7 @@ final class LibraryCoreTests: XCTestCase {
 
         let services = JobServices(importer: FixtureImporter(), separator: FixtureSeparator(gate: FixtureGate()),
                                    levelMeter: nil, analyzer: nil, guitarSplitter: nil)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
-                                mediaBase: "https://tf.media/", reveal: nil, services: services)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), reveal: nil, services: services)
         return Rig(bridge: bridge, root: root, a: a, b: b, takes: [t1.id, t2.id])
     }
 

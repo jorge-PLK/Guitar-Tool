@@ -483,7 +483,7 @@ final class VideoConversionTests: XCTestCase {    // MARK: MP4 sintéticos
         try ProjectFile.save(p, to: folder)
         let runner = ScriptedProcessRunner()
         runner.on("h264_nvenc", ffmpeg)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), mediaBase: "m",
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
                                 reveal: nil, videoHooks: Self.hooks(runner))
         let events = Events()
         bridge.send = { events.add($0) }

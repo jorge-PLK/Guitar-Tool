@@ -16,8 +16,7 @@ extension FixtureRig {
         projects = dir.appendingPathComponent("Projects", isDirectory: true)
         try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
         bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support"),
-                                                   audio: .simulated),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services, tab: tab)
+                                                   audio: .simulated), reveal: nil, services: services, tab: tab)
     }
 
     /// Llama al Router sin volcar nada.

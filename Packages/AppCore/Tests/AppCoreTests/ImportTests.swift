@@ -107,8 +107,7 @@ private struct Rig {
         let support = dir.appendingPathComponent("Support", isDirectory: true)
         let services = JobServices(importer: FakeImporter(), separator: FakeSeparator(gate: gate, fail: fail, hang: hang),
                                    levelMeter: nil, analyzer: analyzer ? FakeAnalyzer() : nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: support),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: support), reveal: nil, services: services)
         let sink = events
         bridge.send = { sink.add($0) }
         bridge.host = host
@@ -474,8 +473,7 @@ final class ImportTests: XCTestCase {
         func make() throws -> Bridge {
             let services = JobServices(importer: FakeImporter(), separator: FakeSeparator(gate: Gate(), fail: false, hang: false),
                                        levelMeter: nil, analyzer: nil, guitarSplitter: nil)
-            return try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: support),
-                              mediaBase: "https://tf.media/", reveal: nil, services: services)
+            return try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: support), reveal: nil, services: services)
         }
         func call(_ b: Bridge, _ m: String) async -> [String: Any] {
             let r = await b.router.handle("{\"id\":1,\"method\":\"\(m)\",\"params\":{}}")
@@ -504,8 +502,7 @@ final class ImportTests: XCTestCase {
         let proposed = dir.appendingPathComponent("Music/ToneForge", isDirectory: true)
         let services = JobServices(importer: FakeImporter(), separator: FakeSeparator(gate: Gate(), fail: false, hang: false),
                                    levelMeter: nil, analyzer: nil, guitarSplitter: nil)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: support),
-                                mediaBase: "https://tf.media/", reveal: nil, services: services)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: support), reveal: nil, services: services)
         bridge.proposedFolder = proposed
         let host = RemapHost()
         host.folder = chosen
@@ -543,8 +540,7 @@ final class ImportTests: XCTestCase {
         let services = JobServices(importer: FakeImporter(), separator: FakeSeparator(gate: Gate(), fail: false, hang: false),
                                    levelMeter: nil, analyzer: nil, guitarSplitter: nil)
         func run(env: [String: String]) async throws -> (RemapHost, [String: Any], [String: Any]) {
-            let bridge = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: support),
-                                    mediaBase: "https://tf.media/", reveal: nil, services: services)
+            let bridge = try Bridge(options: LaunchOptions(projectsFolder: nil, supportDir: support), reveal: nil, services: services)
             bridge.proposedFolder = dir.appendingPathComponent("Music/ToneForge", isDirectory: true)
             bridge.environment = { env }
             let host = RemapHost()

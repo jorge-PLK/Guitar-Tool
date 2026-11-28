@@ -3,7 +3,7 @@ import XCTest
 import VideoKit
 @testable import AppCore
 
-/// Hook de píxeles de la cámara (`Bridge.setCameraFrameSink`, 0.S1b): con receptor el relevo entrega sin JPEG ni cola.
+/// Hook de píxeles de la cámara (`Bridge.setCameraFrameSink`, 0.S1b): con receptor el relevo entrega.
 final class FrameRelayPixelSinkTests: XCTestCase {
     private final class Count: @unchecked Sendable {
         private let lock = NSLock()
@@ -24,7 +24,7 @@ final class FrameRelayPixelSinkTests: XCTestCase {
 
     func testPixelSinkReceivesEveryFrameUntilStop() {
         let count = Count()
-        let relay = FrameRelay(channel: "camera") { _, _ in count.bump() }
+        let relay = FrameRelay(channel: "camera", pixelSink: { _, _ in count.bump() })
         for i in 0..<10 { XCTAssertTrue(relay.push(pixels(), ptsMs: Double(i))) }
         XCTAssertEqual(count.value, 10)
         relay.stop()
@@ -32,18 +32,17 @@ final class FrameRelayPixelSinkTests: XCTestCase {
         XCTAssertEqual(count.value, 10)
     }
 
-    func testBridgeCameraSinkSwitchesRelayToPixels() throws {
+    func testBridgeCameraSinkEnablesRelay() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tf-pixsink-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let bridge = try Bridge(options: LaunchOptions(projectsFolder: dir.appendingPathComponent("P"),
-                                                       supportDir: dir.appendingPathComponent("S"), audio: .simulated),
-                                mediaBase: "https://tf.media/")
+                                                       supportDir: dir.appendingPathComponent("S"), audio: .simulated))
         let service = try XCTUnwrap(bridge.recordService)
         XCTAssertNil(service.cameraPixelSink)
-        XCTAssertNotNil(service.cameraRelayFactory(bridge))  // JPEG
+        XCTAssertNil(service.cameraRelayFactory(), "sin textura no hay relevo")
         let count = Count()
         bridge.setCameraFrameSink { _, _ in count.bump() }
-        let relay = try XCTUnwrap(service.cameraRelayFactory(bridge))
+        let relay = try XCTUnwrap(service.cameraRelayFactory())
         relay.push(pixels(), ptsMs: 0)
         XCTAssertEqual(count.value, 1)
         bridge.setCameraFrameSink(nil)

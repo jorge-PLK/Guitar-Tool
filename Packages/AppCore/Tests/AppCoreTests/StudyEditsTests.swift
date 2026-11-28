@@ -120,8 +120,7 @@ final class StudyEditsTests: XCTestCase {
         let services = JobServices(importer: EditsImporter(), separator: EditsSeparator(), levelMeter: nil,
                                    analyzer: analyzer ? EditsAnalyzer(box: box) : nil, guitarSplitter: guitarSplitter)
         let events = Events()
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
-                                mediaBase: "https://tf.media/", reveal: nil, services: services)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), reveal: nil, services: services)
         bridge.send = { events.add($0) }
         return Rig(folder: folder, project: p, bridge: bridge, events: events, box: box)
     }

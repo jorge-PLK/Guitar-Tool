@@ -6,7 +6,7 @@ import VideoKit
 @testable import AppCore
 
 /// W2-E2: compositor de la vista previa de Montaje en el Mac (`MacMontageComposer`, `AVAssetImageGenerator` sobre la
-/// composición de `MontagePreview`), el que usa `tf-webdev`. Punto fino: el fotograma devuelto es el de ese instante,
+/// composición de `MontagePreview`), el que usaba la UI web de la 7c. Punto fino: el fotograma devuelto es el de ese instante,
 /// también a 1 ms a cada lado del cambio de fotograma. Toma sintética a 30 fps exactos con un gris distinto por fotograma
 /// (30 + 9·i), así que el brillo del centro dice qué fotograma salió.
 final class MacMontageComposerTests: XCTestCase {

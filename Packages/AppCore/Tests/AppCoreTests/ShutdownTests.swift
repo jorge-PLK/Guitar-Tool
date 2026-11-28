@@ -14,8 +14,7 @@ final class ShutdownTests: XCTestCase {
         let projects = dir.appendingPathComponent("P", isDirectory: true)
         try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("S")),
-                                mediaBase: "https://tf.media/", reveal: nil)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("S")), reveal: nil)
         // Los enlaces y la lista ya enganchan su cancelación al arrancar el puente.
         XCTAssertGreaterThanOrEqual(bridge.shutdownHooks.count, 2)
         let order = Order()

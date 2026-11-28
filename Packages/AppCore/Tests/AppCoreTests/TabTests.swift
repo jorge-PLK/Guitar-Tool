@@ -71,8 +71,7 @@ final class TabTests: XCTestCase {
 
         let events = StudyTests.Events()
         let services = TabServices(transcriber: FakeTabTranscriber(slow: slow), synth: FakeTabSynth())
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
-                                mediaBase: "https://tf.media/", reveal: nil, tab: services)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), reveal: nil, tab: services)
         bridge.send = { events.add($0) }
         return Fixture(folder: folder, project: p, bridge: bridge, events: events)
     }

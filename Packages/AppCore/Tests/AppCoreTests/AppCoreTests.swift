@@ -114,11 +114,11 @@ final class BridgeTests: XCTestCase {
         var opts = LaunchOptions(projectsFolder: root)
         opts.screen = "library"
         opts.snapshot = URL(fileURLWithPath: "/x.png")
-        let b = try Bridge(options: opts, mediaBase: "https://tf.media/")
+        let b = try Bridge(options: opts)
         XCTAssertEqual(b.mediaFolder, root)
         let rRaw = await call(b, #"{"id":1,"method":"app.info"}"#)
         let r = try XCTUnwrap(rRaw["result"] as? [String: Any])
-        XCTAssertEqual(r["mediaBase"] as? String, "https://tf.media/")
+        XCTAssertNil(r["mediaBase"])
         XCTAssertEqual(r["projectsFolder"] as? String, root.path)
         let launch = try XCTUnwrap(r["launch"] as? [String: Any])
         XCTAssertEqual(launch["screen"] as? String, "library")
@@ -138,7 +138,7 @@ final class BridgeTests: XCTestCase {
         let a = try makeProject(in: root, title: "Zeta", artist: "Band", cover: true, state: .done)
         _ = try makeProject(in: root, title: "alfa", artist: nil)
         try FileManager.default.createDirectory(at: root.appendingPathComponent("vacia"), withIntermediateDirectories: true)
-        let b = try Bridge(options: LaunchOptions(projectsFolder: root), mediaBase: "m")
+        let b = try Bridge(options: LaunchOptions(projectsFolder: root))
         let listRaw = await call(b, #"{"id":1,"method":"library.list"}"#)
         let list = try XCTUnwrap(listRaw["result"] as? [String: Any])
         let projects = try XCTUnwrap(list["projects"] as? [[String: Any]])
@@ -183,7 +183,7 @@ final class BridgeTests: XCTestCase {
         p.recording = RecordingState(parts: [part], mix: [StemMix(kind: .bass, gainDB: -6)],
                                      partMix: [PartMix(partID: part.id, gainDB: 6)])
         try ProjectFile.save(p, to: folder)
-        let b = try Bridge(options: LaunchOptions(projectsFolder: root), mediaBase: "m")
+        let b = try Bridge(options: LaunchOptions(projectsFolder: root))
 
         let dRaw = await call(b, #"{"id":1,"method":"library.project","params":{"id":"\#(p.id.uuidString)"}}"#)
         let d = try XCTUnwrap(dRaw["result"] as? [String: Any], "\(dRaw)")
@@ -218,7 +218,7 @@ final class BridgeTests: XCTestCase {
         try ProjectFile.save(p, to: root.appendingPathComponent("A - G"))
         _ = try makeProject(in: root, title: "Sin", artist: nil)
         let opened = Box()
-        let b = try Bridge(options: LaunchOptions(projectsFolder: root), mediaBase: "m",
+        let b = try Bridge(options: LaunchOptions(projectsFolder: root),
                            reveal: { opened.value = $0.lastPathComponent })
         let listRaw = await call(b, #"{"id":1,"method":"library.list"}"#)
         let projects = try XCTUnwrap((listRaw["result"] as? [String: Any])?["projects"] as? [[String: Any]])
@@ -236,7 +236,7 @@ final class BridgeTests: XCTestCase {
 
     func testNoProjectsFolder() async throws {
         let support = try tempDir()  // sin profile.json: perfil por defecto, sin carpeta
-        let b = try Bridge(options: LaunchOptions(supportDir: support), mediaBase: "m")
+        let b = try Bridge(options: LaunchOptions(supportDir: support))
         XCTAssertNil(b.mediaFolder)
         let e = await call(b, #"{"id":1,"method":"library.list"}"#)
         XCTAssertEqual((e["error"] as? [String: Any])?["code"] as? String, "no-projects-folder")
@@ -246,7 +246,7 @@ final class BridgeTests: XCTestCase {
         let support = try tempDir()
         let root = try tempDir()
         try ProfileStore(url: support.appendingPathComponent("profile.json")).save(EquipmentProfile(projectsFolder: root))
-        let b = try Bridge(options: LaunchOptions(supportDir: support), mediaBase: "m")
+        let b = try Bridge(options: LaunchOptions(supportDir: support))
         XCTAssertEqual(b.mediaFolder?.standardizedFileURL.path, root.standardizedFileURL.path)
     }
 }

@@ -123,8 +123,7 @@ final class RecordFixtureWorld {
         try ProjectFile.save(p, to: folder)
         let services = JobServices(importer: FixtureImporter(), separator: FixtureSeparator(gate: FixtureGate()),
                                    levelMeter: nil, analyzer: nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services, videoHooks: Self.noConversionHooks)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), reveal: nil, services: services, videoHooks: Self.noConversionHooks)
     }
 
     /// Motor de conversión de vídeo que nunca convierte: los fixtures son iguales en Mac y en Windows (donde la política

@@ -13,8 +13,8 @@ public protocol HostServices: Sendable, HiddenPageLoading {
     /// Selector de carpeta que abre en `initial` (la carpeta de proyectos actual o la propuesta del primer arranque).
     /// Por omisión, sin carpeta inicial.
     func pickFolder(initial: URL?) async -> URL?
-    /// Aviso de que la carpeta de proyectos cambió en caliente: el anfitrión vuelve a servirla como `mediaBase`.
-    /// `false` si no pudo (la página recarga sus medios con la carpeta vieja).
+    /// Aviso de que la carpeta de proyectos cambió en caliente: el anfitrión lo registra (contrato `host`).
+    /// `false` si no pudo.
     func projectsFolderChanged(_ url: URL) async -> Bool
     /// Diálogo de guardar (8.7: exportar a Guitar Pro); `types` son extensiones sin punto. `nil` si se cancela.
     func saveFile(suggestedName: String, types: [String]) async -> URL?
@@ -285,7 +285,7 @@ extension Bridge {
                     self?.emit("library.relocateProgress", RelocateProgress(fraction: f))
                 }
             } catch { throw JobEngine.map(error) }
-            // La página pide los medios por `mediaBase`: el anfitrión lo remapea a la carpeta nueva.
+            // El anfitrión se entera de la carpeta nueva (`mediaRemapped` sigue en el contrato).
             let remapped = await self?.host?.projectsFolderChanged(url) ?? true
             self?.emit("library.relocated", RelocateResult(path: url.path, mediaRemapped: remapped))
             return RelocateResult(path: url.path, mediaRemapped: remapped)

@@ -845,8 +845,7 @@ final class MontageTests: XCTestCase {
         let support = rig.base.appendingPathComponent("support", isDirectory: true)
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         let js = JobServices(importer: EditsImporter(), separator: EditsSeparator(), levelMeter: nil, analyzer: nil, guitarSplitter: nil)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: rig.root, supportDir: support, audio: .simulated),
-                                mediaBase: "https://tf.media/", reveal: reveal, services: js, videoHooks: RecordFixtureWorld.noConversionHooks)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: rig.root, supportDir: support, audio: .simulated), reveal: reveal, services: js, videoHooks: RecordFixtureWorld.noConversionHooks)
         let events = Events()
         bridge.send = { events.add($0) }
         bridge.montageService.services = services
@@ -908,32 +907,6 @@ final class MontageTests: XCTestCase {
         let badID = await call(b, "montage.rotateTake", "{\"takeId\":\"x\"}")
         XCTAssertEqual((badID["error"] as? [String: Any])?["code"] as? String, "bad-params")
         _ = await call(b, "montage.close")
-    }
-
-    /// W2-E2: sin `setMontageFrameSink`, el núcleo manda la vista previa por `frames.montage` (relevo por tema abierto;
-    /// `montage.close` lo para). El fotograma de un `seek` en pausa llega aunque el anterior acabe de salir (`latestWins`).
-    func testBridgeWiresMontageRelay() async throws {
-        let rig = try makeRig()
-        let (b, events) = try makeBridge(rig, services: .simulated(frameMillis: 1))
-        _ = await call(b, "montage.open", "{\"projectId\":\"\(rig.project.id.uuidString)\"}")
-        await waitUntil { b.montageService.current?.previewPhase == .ready }
-        await waitUntil { !events.all("frames.montage").isEmpty }
-        let relay = try XCTUnwrap(b.montageService.frameRelay)
-        XCTAssertTrue(relay.latestWins)
-        XCTAssertEqual(relay.maxFPS, Bridge.montageRelayMaxFPS)
-        // Varios seeks seguidos en pausa: el último siempre sale.
-        for t in [12.0, 12.5, 13.0, 13.5] { _ = await call(b, "montage.seek", "{\"seconds\":\(t)}") }
-        let wantVideo = try XCTUnwrap(b.montageService.current).videoPosition * 1000
-        await waitUntil { (events.all("frames.montage").last?.payload["ptsMs"] as? Double).map { abs($0 - wantVideo) < 1 } ?? false }
-        let last = try XCTUnwrap(events.all("frames.montage").last?.payload)
-        XCTAssertEqual(last["ptsMs"] as? Double ?? -1, wantVideo, accuracy: 1, "el fotograma del último seek")
-        XCTAssertFalse((last["jpeg"] as? String ?? "").isEmpty)
-        let st = (await call(b, "frames.stats", "{\"channel\":\"montage\"}"))["result"] as? [String: Any] ?? [:]
-        XCTAssertEqual(st["running"] as? Bool, true, "\(st)")
-        _ = await call(b, "montage.close")
-        XCTAssertNil(b.montageService.frameRelay)
-        XCTAssertFalse(relay.stats.running)
-        await b.closeMontage()   // dos veces no hace nada
     }
 
     func testBridgeActionsExportFramingAndTransport() async throws {

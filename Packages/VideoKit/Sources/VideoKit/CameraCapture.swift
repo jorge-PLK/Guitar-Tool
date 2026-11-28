@@ -364,7 +364,7 @@ public final class SimulatedCameraCapture: CameraCapture, @unchecked Sendable {
         let rowBytes = CVPixelBufferGetBytesPerRow(pb), h = CVPixelBufferGetHeight(pb), w = CVPixelBufferGetWidth(pb)
         let c = config.color
         // Un píxel BGRA repetido por fila (W2-E2: el bucle píxel a píxel tardaba ~200 ms por fotograma 1080p en debug y la
-        // cámara simulada de tf-webdev salía a 5 fps).
+        // cámara simulada de la UI web de la 7c salía a 5 fps).
         var pixel: [UInt8] = [c.b, c.g, c.r, 255]
         for y in 0..<h { memset_pattern4(base.advanced(by: y * rowBytes), &pixel, 4 * w) }
         return pb

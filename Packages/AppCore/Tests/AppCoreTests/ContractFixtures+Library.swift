@@ -24,8 +24,7 @@ final class ContractFixturesLibraryTests: XCTestCase {
             let services = JobServices(importer: FixtureImporter(), separator: FixtureSeparator(gate: FixtureGate()),
                                        levelMeter: nil, analyzer: nil, guitarSplitter: nil)
             bridge = try Bridge(
-                options: LaunchOptions(projectsFolder: rig.projects, supportDir: rig.dir.appendingPathComponent("Support2")),
-                mediaBase: "https://tf.media/", reveal: { _ in }, services: services,
+                options: LaunchOptions(projectsFolder: rig.projects, supportDir: rig.dir.appendingPathComponent("Support2")), reveal: { _ in }, services: services,
                 artistPhotos: photo.map { FakePhotos(file: $0) })
         }
 

@@ -10,7 +10,6 @@ struct AppInfo: Codable, Sendable {
     }
     var version: String
     var platform: String
-    var mediaBase: String
     var projectsFolder: String?
     /// Carpeta que propone el primer arranque (la misma que abre `host.pickProjectsFolder`), ruta absoluta por plataforma.
     var proposedProjectsFolder: String?
@@ -25,7 +24,6 @@ public final class Bridge: @unchecked Sendable {
 
     public let router = Router()
     private let options: LaunchOptions
-    private let mediaBase: String
     private let projects: ProjectsRoot
     private let lock = NSLock()
     private var _send: @Sendable (String) -> Void = { _ in }
@@ -76,17 +74,17 @@ public final class Bridge: @unchecked Sendable {
         set { lock.lock(); _send = newValue; lock.unlock() }
     }
 
-    /// Carpeta que el anfitrión sirve como `mediaBase` (la de proyectos).
+    /// Carpeta de proyectos actual.
     public var mediaFolder: URL? { projects.url }
 
     /// Solo tests: sustituye al explorador.
     private let revealOverride: (@Sendable (URL) throws -> Void)?
 
-    public convenience init(options: LaunchOptions, mediaBase: String) throws {
-        try self.init(options: options, mediaBase: mediaBase, reveal: nil)
+    public convenience init(options: LaunchOptions) throws {
+        try self.init(options: options, reveal: nil)
     }
 
-    init(options: LaunchOptions, mediaBase: String, reveal: (@Sendable (URL) throws -> Void)?,
+    init(options: LaunchOptions, reveal: (@Sendable (URL) throws -> Void)?,
          services: JobServices? = nil, link: ExternalSources? = nil, tab: TabServices? = nil,
          spotify: (any SpotifySearching)? = nil, artistPhotos: (any ArtistPhotoProviding)? = nil,
          videoHooks: VideoConversionEngine.Hooks? = nil) throws {
@@ -95,7 +93,6 @@ public final class Bridge: @unchecked Sendable {
         self.spotify = spotify
         self.revealOverride = reveal
         self.options = options
-        self.mediaBase = mediaBase
         let folder = ProjectsRoot(Bridge.resolveProjectsFolder(options))
         self.projects = folder
         self.jobs = JobEngine.make(options: options, root: folder, services: services)
@@ -139,7 +136,7 @@ public final class Bridge: @unchecked Sendable {
 
     private func registerMethods() {
         let info = AppInfo(
-            version: Bridge.version, platform: Bridge.platform, mediaBase: mediaBase,
+            version: Bridge.version, platform: Bridge.platform,
             projectsFolder: nil,
             launch: .init(screen: options.screen, project: options.project, snapshot: options.snapshot != nil))
         router.register("app.info") { [weak self] (_: Empty) -> AppInfo in
@@ -169,7 +166,6 @@ public final class Bridge: @unchecked Sendable {
         registerMontageMethods()   // W2-M1, `MontageMethods.swift`
         registerTakeViewMethods()   // W2-V, `TakeViewMethods.swift`
         registerVideoConversion()   // Fase 7c, HEVC → H.264 (`VideoConversion.swift`), tras `record.*`
-        FrameRelay.register(on: router)   // W2-E1, `FrameRelay.swift`
         let opener = revealOverride
         router.register("library.reveal") { (p: ProjectIDParams) -> RevealResult in
             guard let id = UUID(uuidString: p.id) else {

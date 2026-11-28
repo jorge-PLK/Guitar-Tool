@@ -34,7 +34,7 @@ let package = Package(
                 linkerSettings: ["d3d11", "dxguid"].map { .linkedLibrary($0, .when(platforms: [.windows])) }),
         .target(name: "AppCoreFFI", dependencies: ["AppCore", "CAppCoreFFI"]),
         .testTarget(name: "AppCoreFFITests", dependencies: ["AppCoreFFI", "AppCore", "CAppCoreFFI"]),
-        // W2-E2: los tests usan VideoKit y AudioKit directamente (FrameRelayTests, RecordTests): declarados, no transitivos.
+        // W2-E2: los tests usan VideoKit y AudioKit directamente (RecordTests, FrameRelayPixelSinkTests): declarados, no transitivos.
         // B1: ModelKit y StemKit para GuitarSplitterTests (catálogo de prueba y separador simulado).
         .testTarget(name: "AppCoreTests", dependencies: ["AppCore", "Store", "SourceKit", "StudyKit", "TabKit", "VideoKit", "AudioKit",
                                                          "ModelKit", "StemKit",

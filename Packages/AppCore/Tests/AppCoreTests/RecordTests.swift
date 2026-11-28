@@ -96,7 +96,7 @@ final class RecordTests: XCTestCase {
         let services = JobServices(importer: EditsImporter(), separator: EditsSeparator(), levelMeter: nil,
                                    analyzer: nil, guitarSplitter: nil)
         let options = LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated)
-        let bridge = try Bridge(options: options, mediaBase: "https://tf.media/", reveal: nil, services: services)
+        let bridge = try Bridge(options: options, reveal: nil, services: services)
         bridge.send = { events.add($0) }
         let svc = RecordService(options: options, studyService: bridge.studyService, emit: { events.add($0) })
         svc.cameras = cameras ?? .simulated()
@@ -709,13 +709,9 @@ final class RecordTests: XCTestCase {
 
     func testCameraRelayDoesNotBlockTakeWriter() async throws {
         let r = try await makeRig()
-        let encodes = Counter()
-        let events = Counter()
+        let frames = Counter()
         r.svc.makeCameraRelay = {
-            FrameRelay(channel: "camera-test", maxFPS: FrameRelay.defaultMaxFPS, maxWidth: 640,
-                       encode: { _ in encodes.bump(); Thread.sleep(forTimeInterval: Self.slowEncodeSeconds)
-                                 return JPEGFrame(data: Data([0xFF, 0xD8, 0xFF, 0xD9]), width: 64, height: 36) },
-                       emit: { _, _ in events.bump() })
+            FrameRelay(channel: "camera-test", pixelSink: { _, _ in frames.bump() })
         }
         let flowStart = DispatchTime.now().uptimeNanoseconds
         _ = try await openRecord(r)
@@ -734,66 +730,50 @@ final class RecordTests: XCTestCase {
         _ = try await until(r, timeout: 10) { $0.phase == "adjusting" }
         let report = try XCTUnwrap(c.lastSyncReport)
         let d = durations.all.sorted()
-        let stats = relay.stats
         let worst = d.last ?? 0, p95 = d.isEmpty ? 0 : d[Int(Double(d.count - 1) * 0.95)]
-        print("CAMERA-RELAY hook n=\(d.count) p95=\(p95) ms max=\(worst) ms; relay sent=\(stats.sent) busy=\(stats.droppedBusy) "
-              + "rate=\(stats.droppedRate); writer received=\(report.framesReceived) written=\(report.framesWritten) "
+        print("CAMERA-RELAY hook n=\(d.count) p95=\(p95) ms max=\(worst) ms; relay frames=\(frames.value); writer received=\(report.framesReceived) written=\(report.framesWritten) "
               + "rejected=\(report.framesRejected) lag=\(String(describing: report.arrivalLag))")
         XCTAssertGreaterThan(d.count, 40, "≈30 fps durante ~2 s")
         XCTAssertLessThan(worst, Self.maxHookMs, "el gancho de la captura no espera al codificador")
-        XCTAssertGreaterThan(stats.droppedBusy, 10, "el codificador estuvo ocupado de verdad")
-        // ≤ 1 cada 200 ms durante todo el tiempo que fluyeron fotogramas (de abrir Grabar a aquí). Se mide el tiempo real y no
-        // una cuenta fija: en Windows el paso a «ajustando» tarda más y la ventana es más larga, pero el ritmo es el mismo.
-        let flowSeconds = Double(DispatchTime.now().uptimeNanoseconds - flowStart) / 1e9
-        let maxEncodes = Int(flowSeconds / Self.slowEncodeSeconds) + 1
-        XCTAssertLessThanOrEqual(encodes.value, maxEncodes, "≤ 1 cada 200 ms (\(flowSeconds) s de fotogramas)")
+        XCTAssertGreaterThan(frames.value, 40, "el receptor recibió los fotogramas")
         XCTAssertGreaterThan(report.framesWritten, 35, "1,5 s a 30 fps: el escritor no pierde fotogramas")
         XCTAssertEqual(report.framesRejected, 0)
         if let lag = report.arrivalLag { XCTAssertLessThan(lag.max, 0.05, "ningún fotograma llega tarde al escritor") }
         _ = await call(r.router, "record.close")
         XCTAssertNil(r.svc.cameraRelay)
-        XCTAssertFalse(relay.stats.running, "cerrar Grabar para el relevo")
     }
 
-    func testBridgeWiresCameraRelay() async throws {
+    func testBridgeCameraSinkReceivesFrames() async throws {
         let r = try await makeRig()
-        // El servicio del puente (no el del equipo de pruebas) trae los relevos cableados.
+        let frames = Counter()
+        r.bridge.setCameraFrameSink { _, _ in frames.bump() }
         let open = await call(r.bridge.router, "record.open")
         XCTAssertNotNil(open["result"], "\(open)")
         let end = Date().addingTimeInterval(5)
-        var stats: [String: Any] = [:]
-        while Date() < end {
-            stats = (await call(r.bridge.router, "frames.stats", "{\"channel\":\"camera\"}"))["result"] as? [String: Any] ?? [:]
-            if (stats["sent"] as? Int ?? 0) >= 3 { break }
-            await sleep(0.05)
-        }
-        XCTAssertGreaterThanOrEqual(stats["sent"] as? Int ?? 0, 3, "\(stats)")
-        XCTAssertEqual(stats["running"] as? Bool, true)
-        XCTAssertFalse(r.events.all("frames.camera").isEmpty, "salen eventos frames.camera")
+        while Date() < end, frames.value < 3 { await sleep(0.05) }
+        XCTAssertGreaterThanOrEqual(frames.value, 3)
         _ = await call(r.bridge.router, "record.close")
-        stats = (await call(r.bridge.router, "frames.stats", "{\"channel\":\"camera\"}"))["result"] as? [String: Any] ?? [:]
-        XCTAssertEqual(stats["running"] as? Bool, false, "cerrar Grabar para el relevo")
     }
 
-    /// W2-E2: `video.preview.start/stop` (Ajustes) por `frames.camera` sin grabar; con Grabar abierta comparte su cámara.
+    /// `video.preview.start/stop` (Ajustes) hacia el receptor de la cámara sin grabar; con Grabar abierta comparte su cámara.
     func testSettingsCameraPreviewStartStopAndSharesRecord() async throws {
         let r = try await makeRig()
-        func stats() async -> [String: Any] {
-            (await call(r.bridge.router, "frames.stats", "{\"channel\":\"camera\"}"))["result"] as? [String: Any] ?? [:]
-        }
+        let frames = Counter()
+        r.bridge.setCameraFrameSink { _, _ in frames.bump() }
         let started = (await call(r.bridge.router, "video.preview.start"))["result"] as? [String: Any] ?? [:]
         XCTAssertEqual(started["state"] as? String, "simulated", "\(started)")
         XCTAssertEqual(started["cameraName"] as? String, "Cámara simulada")
         XCTAssertEqual(started["fromRecord"] as? Bool, false)
         XCTAssertNotNil(started["width"] as? Int)
         let end = Date().addingTimeInterval(5)
-        var st = await stats()
-        while Date() < end, st["sent"] as? Int ?? 0 < 3 { await sleep(0.05); st = await stats() }
-        XCTAssertGreaterThanOrEqual(st["sent"] as? Int ?? 0, 3, "\(st)")
+        while Date() < end, frames.value < 3 { await sleep(0.05) }
+        XCTAssertGreaterThanOrEqual(frames.value, 3)
         let stopped = (await call(r.bridge.router, "video.preview.stop"))["result"] as? [String: Any] ?? [:]
         XCTAssertEqual(stopped["state"] as? String, "idle")
-        st = await stats()
-        XCTAssertEqual(st["running"] as? Bool, false)
+        await sleep(0.2)
+        let afterStop = frames.value
+        await sleep(0.3)
+        XCTAssertEqual(frames.value, afterStop, "parada: no llegan más fotogramas")
         // Grabar abierta: no se abre otra captura.
         _ = await call(r.bridge.router, "video.preview.start")
         _ = await call(r.bridge.router, "record.open")
@@ -807,8 +787,10 @@ final class RecordTests: XCTestCase {
         XCTAssertEqual(gone["state"] as? String, "noCamera", "\(gone)")
         XCTAssertEqual(gone["message"] as? String, "La cámara elegida está desconectada.")
         XCTAssertEqual(gone["cameraId"] as? String, "desconectada-1")
-        st = await stats()
-        XCTAssertEqual(st["running"] as? Bool, false, "sin captura con la cámara elegida desconectada")
+        await sleep(0.2)
+        let idle = frames.value
+        await sleep(0.3)
+        XCTAssertEqual(frames.value, idle, "sin captura con la cámara elegida desconectada")
     }
 
     // MARK: Eventos

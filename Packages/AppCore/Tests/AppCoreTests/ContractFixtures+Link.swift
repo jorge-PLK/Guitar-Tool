@@ -137,8 +137,7 @@ struct LinkFixtureEnv {
                                       http: LFHTTP(), workRoot: dir.appendingPathComponent("work", isDirectory: true))
         let services = JobServices(importer: LFImporter(), separator: LFSeparator(), levelMeter: nil,
                                    analyzer: nil, guitarSplitter: nil)
-        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("LinkSupport")),
-                            mediaBase: "https://tf.media/", reveal: nil, services: services, link: sources, spotify: spotify)
+        bridge = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("LinkSupport")), reveal: nil, services: services, link: sources, spotify: spotify)
         let sink = events
         bridge.send = { sink.add($0) }
     }

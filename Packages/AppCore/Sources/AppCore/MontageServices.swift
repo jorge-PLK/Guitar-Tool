@@ -59,7 +59,7 @@ struct MontageServices: Sendable {
             let size = MontageBuilder.renderSize(canvas: plan.canvas, maxDimension: maxDimension)
             return WindowsMontageComposer(preview: try builder.make(renderSize: size, includeAudio: false))
             #elseif canImport(AVFoundation)
-            // W2-E2: en el Mac (tf-webdev), la composición de AVFoundation con `MontageCompositor`.
+            // W2-E2: en el Mac, la composición de AVFoundation con `MontageCompositor`.
             let builder = try await MontageBuilder.load(plan, includeAudio: false)
             let size = MontageBuilder.renderSize(canvas: plan.canvas, maxDimension: maxDimension)
             return MacMontageComposer(preview: try builder.make(renderSize: size, includeAudio: false), size: size)
@@ -185,9 +185,8 @@ final class WindowsMontageComposer: MontageComposing, @unchecked Sendable {
 #endif
 
 #if canImport(AVFoundation) && !os(Windows)
-/// Mac (W2-E2, para `tf-webdev`): fotogramas de `MontagePreview` con `AVAssetImageGenerator` sobre la composición y su
-/// `videoComposition` (el mismo `MontageCompositor` que exporta), pasados a `CVPixelBuffer` BGRA (lo que lee
-/// `FrameJPEGEncoder`). Uno a uno: el bucle de la vista previa ya pide de uno en uno.
+/// Mac (W2-E2): fotogramas de `MontagePreview` con `AVAssetImageGenerator` sobre la composición y su
+/// `videoComposition` (el mismo `MontageCompositor` que exporta), pasados a `CVPixelBuffer` BGRA. Uno a uno: el bucle de la vista previa ya pide de uno en uno.
 final class MacMontageComposer: MontageComposing, @unchecked Sendable {
     private let preview: MontagePreview
     private let generator: AVAssetImageGenerator

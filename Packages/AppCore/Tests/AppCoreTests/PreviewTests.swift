@@ -28,8 +28,7 @@ final class PreviewTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("appcore-preview-\(UUID().uuidString)", isDirectory: true)
         let projects = dir.appendingPathComponent("Projects", isDirectory: true)
         try FileManager.default.createDirectory(at: projects, withIntermediateDirectories: true)
-        let b = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")),
-                           mediaBase: "https://tf.media/", reveal: nil, services: nil)
+        let b = try Bridge(options: LaunchOptions(projectsFolder: projects, supportDir: dir.appendingPathComponent("Support")), reveal: nil, services: nil)
         b.host = host
         return (b, dir)
     }
@@ -105,7 +104,7 @@ final class CameraPreviewModesTests: XCTestCase {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let s = CameraPreviewService(options: LaunchOptions(projectsFolder: nil, supportDir: dir))
         s.cameras = RecordCameraSource(provider: SimulatedCameraProvider(), makeCapture: make, ensureAccess: { access }, isSimulated: false)
-        s.makeRelay = { FrameRelay(channel: "t-modes-\(UUID().uuidString)", emit: { _, _ in }) }
+        s.makeRelay = { FrameRelay(channel: "t-modes-\(UUID().uuidString)", pixelSink: { _, _ in }) }
         return (s, dir)
     }
 

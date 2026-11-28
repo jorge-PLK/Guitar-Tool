@@ -259,7 +259,7 @@ struct MontageAddCutResult: Codable, Sendable {
 }
 
 struct MontageFramingFrameResult: Codable, Sendable {
-    /// Ruta relativa a la carpeta del tema (con `/`); la página la sirve con `mediaBase`.
+    /// Ruta relativa a la carpeta del tema (con `/`).
     var path: String
     var width: Int
     var height: Int
@@ -346,7 +346,7 @@ final class MontageService {
     private var lastPositionAt = 0.0
     private var lastExportAt = 0.0
     private var lastFramingAt: [UUID: Double] = [:]
-    /// Los fotogramas de la vista previa van a este receptor (`FrameRelay`, canal `frames.montage`).
+    /// Los fotogramas de la vista previa van a este receptor (textura de AppCoreFFI, canal `montage`).
     private var frameSink: (@Sendable (MontageFramePixels, Double) -> Void)?
 
     nonisolated init(options: LaunchOptions, root: ProjectsRoot, storeFactory: @escaping @Sendable (URL) -> any MontageStoring,
@@ -365,19 +365,10 @@ final class MontageService {
 
     nonisolated func setSink(_ sink: @escaping @Sendable (String) -> Void) { outbox.set(sink) }
 
-    /// Relevo propio `frames.montage` por tema abierto (W2-E2); lo da el `Bridge`. Un `setFrameSink` externo manda sobre él.
-    /// Se pone una vez al crear el `Bridge`, antes de cualquier método.
-    nonisolated(unsafe) var makeFrameRelay: (@Sendable () -> FrameRelay?)?
-    private(set) var frameRelay: FrameRelay?
-
-    /// El anfitrión recibe aquí los fotogramas (BGRA, tamaño reducido) y su PTS en ms de vídeo. nil = el relevo propio.
+    /// El anfitrión recibe aquí los fotogramas (BGRA, tamaño reducido) y su PTS en ms de vídeo. nil = sin vista previa.
     func setFrameSink(_ sink: (@Sendable (MontageFramePixels, Double) -> Void)?) {
         frameSink = sink
-        current?.onPreviewFrame = sink ?? frameRelay.map(Self.relaySink)
-    }
-
-    nonisolated static func relaySink(_ relay: FrameRelay) -> @Sendable (MontageFramePixels, Double) -> Void {
-        { pixels, pts in relay.push(pixels, ptsMs: pts) }
+        current?.onPreviewFrame = sink
     }
 
     func emit<T: Encodable>(_ event: String, _ payload: T) {
@@ -611,8 +602,7 @@ final class MontageService {
         let player: any MontageAudioPlaying = audioFactory?(options, output) ?? StudyMontageAudio(mode: options.audio, output: output)
         let c = MontageController(session: session, video: profile.video, store: storeFactory(folder), services: services, audio: player,
                                   timing: timing)
-        frameRelay = makeFrameRelay?()
-        c.onPreviewFrame = frameSink ?? frameRelay.map(Self.relaySink)
+        c.onPreviewFrame = frameSink
         c.onChange = { [weak self] in self?.stateChanged() }
         c.onExport = { [weak self] in self?.exportChanged() }
         c.onFraming = { [weak self] id in self?.framingChanged(id) }
@@ -641,8 +631,6 @@ final class MontageService {
         c.onExport = nil
         c.onFraming = nil
         c.onPreviewFrame = nil
-        frameRelay?.stop()
-        frameRelay = nil
         c.close()
         await c.flush()
     }
@@ -854,20 +842,13 @@ extension Bridge {
     /// Guarda el montaje abierto y suelta su audio; el anfitrión lo llama al cerrar la ventana (también `shutdownAsync`).
     public func closeMontage() async { await montageService.close() }
 
-    /// Sustituye el receptor de los fotogramas de la vista previa (BGRA reducido, PTS en ms de vídeo). Sin llamarlo, el
-    /// núcleo los manda solo por `frames.montage` (W2-E2); nil vuelve a eso. Cualquier hilo.
+    /// Receptor de los fotogramas de la vista previa (BGRA reducido, PTS en ms de vídeo). Sin él no hay fotograma;
+    /// vale para el tema abierto y los siguientes. Cualquier hilo.
     public func setMontageFrameSink(_ sink: (@Sendable (MontageFramePixels, Double) -> Void)?) {
         Task { @MainActor [montageService] in montageService.setFrameSink(sink) }
     }
 
-    /// Relevo de Montaje: hasta 60 fps (manda `setPreviewFps`, 1…60) y `latestWins` para no perder el fotograma de una
-    /// pausa o un `seek` (W2-E2).
-    static let montageRelayMaxFPS = 60.0
-
     func registerMontageMethods() {
-        montageService.makeFrameRelay = { [weak self] in
-            self?.makeFrameRelay(channel: "montage", maxFPS: Bridge.montageRelayMaxFPS, latestWins: true)
-        }
         montageService.setSink { [weak self] in self?.send($0) }
         montageService.register(on: router)
     }

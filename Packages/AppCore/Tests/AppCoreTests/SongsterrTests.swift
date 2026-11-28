@@ -159,8 +159,7 @@ final class SongsterrTests: XCTestCase {
         }
         let events = StudyTests.Events()
         let services = TabServices(transcriber: FakeTabTranscriber(), synth: FakeTabSynth(), songsterr: songsterr)
-        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated),
-                                mediaBase: "https://tf.media/", reveal: nil, tab: services)
+        let bridge = try Bridge(options: LaunchOptions(projectsFolder: root, supportDir: support, audio: .simulated), reveal: nil, tab: services)
         bridge.send = { events.add($0) }
         if withHost { bridge.host = pages }
         return Fixture(folder: folder, project: p, bridge: bridge, events: events, pages: pages, fetcher: fetcher, log: log)
@@ -252,8 +251,7 @@ final class SongsterrTests: XCTestCase {
         let f = try makeFixture(withHost: false)
         // `TabServices.songsterr` de los tests existe, pero un anfitrión real sin navegador da `unsupported` desde el cargador:
         // sin servicios simulados y sin anfitrión, la hoja ni abre.
-        let bare = try Bridge(options: LaunchOptions(projectsFolder: f.folder.deletingLastPathComponent(), audio: .simulated),
-                              mediaBase: "https://tf.media/", reveal: nil,
+        let bare = try Bridge(options: LaunchOptions(projectsFolder: f.folder.deletingLastPathComponent(), audio: .simulated), reveal: nil,
                               tab: TabServices(transcriber: FakeTabTranscriber(), synth: FakeTabSynth()))
         let id = f.project.id.uuidString
         _ = await bare.router.handle("{\"id\":1,\"method\":\"tab.open\",\"params\":{\"projectId\":\"\(id)\"}}")

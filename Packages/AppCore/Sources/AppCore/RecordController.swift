@@ -93,7 +93,7 @@ struct OffsetRequest {
     var videoHeight: Int = 0
     /// Desfase en edición (ms), dentro de `RecordController.offsetRangeMs`.
     var offsetMs: Double = 0
-    /// Rutas relativas a la carpeta del tema (para `record.state`; el vídeo se ve por `media.toneforge`).
+    /// Rutas relativas a la carpeta del tema (para `record.state`).
     var videoRelative: String = ""
     var audioRelative: String = ""
 }
