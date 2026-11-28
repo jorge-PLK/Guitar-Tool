@@ -22,7 +22,7 @@ struct CalibrationSummary: Equatable {
 enum CalibrationOutcome: Equatable {
     case success(CalibrationSummary)
     case failure(LatencyFailure, spreadMS: Double)
-    case error(String)
+    case error(CoreMessage)
 }
 
 /// Puente Store <-> AudioKit de la calibración y las tomas: los tipos tienen nombres distintos a propósito y aquí se convierten
@@ -231,16 +231,16 @@ final class AudioController {
     }
     var workingRate: Double { profile.workingSampleRate }
     private(set) var session: AudioSession?
-    private(set) var sessionError: String? { didSet { if sessionError != oldValue { onStateChange?() } } }
-    private(set) var hostError: String? { didSet { if hostError != oldValue { onStateChange?() } } }
+    private(set) var sessionError: CoreMessage? { didSet { if sessionError != oldValue { onStateChange?() } } }
+    private(set) var hostError: CoreMessage? { didSet { if hostError != oldValue { onStateChange?() } } }
     /// Por qué se cerró la sesión la última vez (desconexión, cambio de frecuencia); se limpia al reabrir.
-    private(set) var interruptionNote: String? { didSet { if interruptionNote != oldValue { onStateChange?() } } }
+    private(set) var interruptionNote: CoreMessage? { didSet { if interruptionNote != oldValue { onStateChange?() } } }
     /// Nivel 0...1 por canal de entrada (índice 0 = canal 1); nil sin sesión.
     private(set) var inputLevels: [Float]?
     private(set) var calibrationPhase: CalibrationPhase = .idle { didSet { onCalibration?(calibrationPhase); onStateChange?() } }
     private(set) var isRecording = false { didSet { if isRecording != oldValue { onStateChange?() } } }
     /// Avisos de la última toma (retardo del rig no fiable, cortada).
-    private(set) var takeNotices: [String] = [] { didSet { if takeNotices != oldValue { onStateChange?() } } }
+    private(set) var takeNotices: [CoreMessage] = [] { didSet { if takeNotices != oldValue { onStateChange?() } } }
     /// Progreso y resultado de la calibración (`audio.calibration`).
     var onCalibration: ((CalibrationPhase) -> Void)?
 
@@ -393,7 +393,7 @@ final class AudioController {
         return RecordingGate.DeviceState(
             hasInputDevice: a?.inputDeviceUID != nil, hasGuitarIn: a?.guitarIn != nil, validChannels: a?.isValid ?? true,
             inputConnected: inputDevice != nil, outputConnected: a?.outputDeviceUID == nil || outputDevice != nil,
-            mismatchedRate: mismatchedRate, workingRate: workingRate, sessionError: sessionError)
+            mismatchedRate: mismatchedRate, workingRate: workingRate, sessionError: sessionError?.message)
     }
 
     var calibrationIsRunning: Bool {
@@ -405,19 +405,19 @@ final class AudioController {
     var deviceBlock: RecordBlock? {
         if calibrationIsRunning || isRecording { return .busy }
         if let b = RecordingGate.deviceBlock(deviceState) { return b }
-        if session?.isOpen != true { return .sessionUnavailable(interruptionNote ?? "El dispositivo no está abierto.") }
+        if session?.isOpen != true { return .sessionUnavailable(interruptionNote?.message ?? "El dispositivo no está abierto.") }
         return nil
     }
 
     /// Motivo para no grabar ahora; nil si se puede.
     func recordBlock(playbackRate: Double, loopActive: Bool) -> RecordBlock? {
         var s = deviceState
-        if s.sessionError == nil { s.sessionError = hostError }
+        if s.sessionError == nil { s.sessionError = hostError?.message }
         if let b = RecordingGate.recordBlock(s, playbackRate: playbackRate, loopActive: loopActive, busy: calibrationIsRunning) {
             return b
         }
-        if session?.isOpen != true { return .sessionUnavailable(interruptionNote ?? "El dispositivo no está abierto.") }
-        if !isHostingPlayer { return .sessionUnavailable(hostError ?? "El backing no está sonando por el dispositivo.") }
+        if session?.isOpen != true { return .sessionUnavailable(interruptionNote?.message ?? "El dispositivo no está abierto.") }
+        if !isHostingPlayer { return .sessionUnavailable(hostError?.message ?? "El backing no está sonando por el dispositivo.") }
         return nil
     }
 
@@ -480,7 +480,7 @@ final class AudioController {
         do {
             try s.open()
         } catch {
-            sessionError = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+            sessionError = Self.detailMessage("session-open-failed", Self.describe(error))
             return
         }
         sessionError = nil
@@ -517,12 +517,14 @@ final class AudioController {
                 hostedBySession = true
                 hostError = nil
             } catch StudyPlayerError.sampleRateMismatch {
-                hostError = "Este tema no está a la frecuencia de trabajo (\(Self.rateText(workingRate))): no se puede grabar."
+                hostError = CoreMessage(code: "host-rate-mismatch",
+                                        message: "Este tema no está a la frecuencia de trabajo (\(Self.rateText(workingRate))): no se puede grabar.",
+                                        args: ["workingHz": .double(workingRate)])
             } catch StudyPlayerError.noTracks {
                 // Sin pistas cargadas (aún o de verdad): no es un fallo del dispositivo. Al cargar se reintenta.
-                hostError = "Este tema no tiene stems para sonar de fondo: no se puede grabar."
+                hostError = CoreMessage(code: "host-no-stems", message: "Este tema no tiene stems para sonar de fondo: no se puede grabar.")
             } catch {
-                hostError = "No se pudo usar el dispositivo para el backing (\(error))."
+                hostError = Self.detailMessage("host-device-failed", "\(error)")
             }
         } else {
             if hostedBySession, player.isHosted {
@@ -532,6 +534,30 @@ final class AudioController {
             hostedBySession = false
             hostError = nil
         }
+    }
+
+    /// Texto de un error del sistema, sin nombres de caso.
+    static func describe(_ error: Error) -> String { (error as? LocalizedError)?.errorDescription ?? "\(error)" }
+
+    /// Mensaje con el texto del sistema en `args.detail` y el español de siempre en `message` (5.5b).
+    static func detailMessage(_ code: String, _ detail: String) -> CoreMessage {
+        let text: String
+        switch code {
+        case "calibration-failed", "session-open-failed": text = detail
+        case "calibration-save-failed": text = "No se pudo guardar la calibración: \(detail)"
+        case "host-device-failed": text = "No se pudo usar el dispositivo para el backing (\(detail))."
+        case "take-save-failed": text = "No se pudo guardar la toma: \(detail)"
+        case "record-start-failed": text = "No se pudo empezar a grabar: \(detail)"
+        case "profile-save-failed": text = "No se pudo guardar el perfil: \(detail)"
+        case "load-stems-failed": text = "No se pudieron cargar los stems (\(detail))."
+        case "load-audio-output-failed": text = "No se pudo abrir la salida de audio (\(detail))."
+        case "load-takes-failed": text = "No se pudieron cargar tus tomas anteriores (\(detail))."
+        case "record-camera-open-failed": text = "No se pudo abrir la cámara (\(detail)). Se grabará solo el audio."
+        case "record-failed": text = "No se pudo grabar la toma (\(detail))."
+        case "take-delete-failed": text = "No se pudo borrar la toma (\(detail))."
+        default: text = detail
+        }
+        return CoreMessage(code: code, message: text, args: ["detail": .string(detail)])
     }
 
     /// «44,1 kHz» / «48 kHz» (`Fmt.rate` del Mac).
@@ -547,14 +573,17 @@ final class AudioController {
         case .recordingFailed(let err):
             isRecording = false
             recordingTakeID = nil
-            takeNotices = ["No se pudo guardar la toma: \(err.errorDescription ?? "\(err)")"]
+            takeNotices = [Self.detailMessage("take-save-failed", err.errorDescription ?? "\(err)")]
         case .interrupted(let reason):
             // La toma, si la había, ya se guardó con `recordingSaved`: se dice por qué se cortó.
             if let at = cutAt, Date().timeIntervalSince(at) < 5 {
-                takeNotices = takeNotices.filter { !$0.hasPrefix("La toma se detuvo") }
-                    + ["\(AudioSessionError.interrupted(reason).errorDescription ?? "Se cortó el dispositivo") a mitad de la toma: se guardó lo grabado."]
+                let why = AudioSessionError.interrupted(reason).errorDescription ?? "Se cortó el dispositivo"
+                takeNotices = takeNotices.filter { $0.code != "take-cut" }
+                    + [CoreMessage(code: "take-interrupted", message: "\(why) a mitad de la toma: se guardó lo grabado.",
+                                   args: ["detail": .string(why)])]
             }
-            interruptionNote = AudioSessionError.interrupted(reason).errorDescription
+            let note = AudioSessionError.interrupted(reason).errorDescription ?? "Se cortó el dispositivo"
+            interruptionNote = CoreMessage(code: "session-interrupted", message: note, args: ["detail": .string(note)])
             devices.refresh(notify: false)
             closeSession()
             currentSetup = nil
@@ -641,7 +670,7 @@ final class AudioController {
     func calibrate() async {
         guard !calibrationIsRunning, let s = session else { return }
         if let block = RecordingGate.deviceBlock(deviceState) {
-            calibrationPhase = .finished(.error(block.message))
+            calibrationPhase = .finished(.error(block.coreMessage(prefix: "audio")))
             return
         }
         player?.pause()
@@ -662,7 +691,7 @@ final class AudioController {
             calibrationPhase = .finished(await finishCalibration(r, session: s))
         } catch {
             if calibrationCancelled { return }
-            calibrationPhase = .finished(.error((error as? LocalizedError)?.errorDescription ?? "\(error)"))
+            calibrationPhase = .finished(.error(Self.detailMessage("calibration-failed", Self.describe(error))))
         }
     }
 
@@ -682,12 +711,12 @@ final class AudioController {
         let fs = r.key.sampleRate
         let spreadMS = r.spreadSamples / fs * 1000
         if let failure = r.failure { return .failure(failure, spreadMS: spreadMS) }
-        guard let a = settings else { return .error("No hay configuración de audio.") }
+        guard let a = settings else { return .error(CoreMessage(code: "calibration-no-settings", message: "No hay configuración de audio.")) }
         let saved = PortableAudioBridge.calibration(r, audio: a)
         do {
             try modifyProfile { $0.audio?.latency = saved }
         } catch {
-            return .error("No se pudo guardar la calibración: \(error)")
+            return .error(Self.detailMessage("calibration-save-failed", "\(error)"))
         }
         onCalibrationSaved?(saved)
         let corrected = await correctOpenProjectTakes(with: r)
@@ -725,7 +754,7 @@ final class AudioController {
         takeNotices = []
         guard !isRecording, let s = session, let player, let study else { return }
         if let b = recordBlock(playbackRate: playbackRate, loopActive: loopActive) {
-            takeNotices = [b.message]
+            takeNotices = [b.coreMessage(prefix: "audio")]
             return
         }
         let id = takeID
@@ -736,7 +765,7 @@ final class AudioController {
             try s.startRecording(to: url)
         } catch {
             player.pause()
-            takeNotices = ["No se pudo empezar a grabar: \((error as? LocalizedError)?.errorDescription ?? "\(error)")"]
+            takeNotices = [Self.detailMessage("record-start-failed", Self.describe(error))]
             return
         }
         recordingTakeID = id
@@ -753,7 +782,7 @@ final class AudioController {
             player?.pause()
             isRecording = false
             recordingTakeID = nil
-            takeNotices = ["No se pudo guardar la toma: \((error as? LocalizedError)?.errorDescription ?? "\(error)")"]
+            takeNotices = [Self.detailMessage("take-save-failed", Self.describe(error))]
         }
     }
 
@@ -771,16 +800,17 @@ final class AudioController {
         guard let id = recordingTakeID else { return }
         recordingTakeID = nil
         isRecording = false
-        var notices: [String] = []
+        var notices: [CoreMessage] = []
         if cut {
             cutAt = Date()
-            notices.append("La toma se detuvo y se guardó lo grabado.")
+            notices.append(CoreMessage(code: "take-cut", message: "La toma se detuvo y se guardó lo grabado."))
         }
         if t.rigDelayReliable == false {
-            notices.append("No se pudo medir con fiabilidad el retardo del rig en esta toma (mucho delay o reverb): se usó el último valor bueno.")
+            notices.append(CoreMessage(code: "take-rig-delay-unreliable",
+                                       message: "No se pudo medir con fiabilidad el retardo del rig en esta toma (mucho delay o reverb): se usó el último valor bueno."))
         }
         guard let takeSink else {
-            takeNotices = notices + ["No hay dónde guardar la toma."]
+            takeNotices = notices + [CoreMessage(code: "take-no-sink", message: "No hay dónde guardar la toma.")]
             return
         }
         takeNotices = notices

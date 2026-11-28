@@ -2,7 +2,13 @@
   "cameraId" : "sim-camera",
   "cameraName" : "Cámara simulada",
   "fromRecord" : false,
-  "message" : "No se pudo abrir la cámara (FixtureCameraFailure()).",
+  "message" : {
+    "args" : {
+      "detail" : "FixtureCameraFailure()"
+    },
+    "code" : "preview-camera-open-failed",
+    "message" : "No se pudo abrir la cámara (FixtureCameraFailure())."
+  },
   "rotation" : 0,
   "state" : "failed"
 }

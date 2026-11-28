@@ -28,7 +28,6 @@
   "calibration" : {
     "calibrated" : true,
     "date" : "2026-01-01T00:00:00Z",
-    "label" : "Calibrada · 50,01 ms · 3 feb 2026",
     "latencyMS" : 50.009999999999998
   },
   "guitarChoices" : [

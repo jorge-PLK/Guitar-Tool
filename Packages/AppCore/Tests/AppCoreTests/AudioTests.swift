@@ -131,8 +131,11 @@ final class AudioTests: XCTestCase {
         XCTAssertNil(c.session)
         let s = AudioService.settingsResult(c)
         XCTAssertEqual(s.rateMismatch?.canUseDeviceRate, true)
-        XCTAssertEqual(s.rateMismatch?.useLabel, "Usar 44,1 kHz como frecuencia de trabajo")
-        XCTAssertEqual(s.rateMismatch?.message, "El dispositivo está a 44,1 kHz y la frecuencia de trabajo es 48 kHz")
+        XCTAssertEqual(s.rateMismatch?.useLabel.message, "Usar 44,1 kHz como frecuencia de trabajo")
+        XCTAssertEqual(s.rateMismatch?.useLabel.code, "audio-rate-use-device")
+        XCTAssertEqual(s.rateMismatch?.useLabel.args, ["hz": .double(44100)])
+        XCTAssertEqual(s.rateMismatch?.message.args, ["deviceHz": .double(44100), "workingHz": .double(48000)])
+        XCTAssertEqual(s.rateMismatch?.message.message, "El dispositivo está a 44,1 kHz y la frecuencia de trabajo es 48 kHz")
         XCTAssertNotNil(s.calibrateBlock)
     }
 
@@ -282,8 +285,9 @@ final class AudioTests: XCTestCase {
         XCTAssertNotNil(try store.load().audio?.latency)
         let state = AudioService.calibrationState(c.calibrationPhase)
         XCTAssertEqual(state.outcome, "success")
-        XCTAssertEqual(state.success?.rows.first?.label, "Latencia")
-        XCTAssertTrue(AudioService.settingsResult(c).calibration.label.hasPrefix("Calibrada · 50,0"))
+        XCTAssertEqual(state.success?.rows.first?.code, "calibration-row-latency")
+        XCTAssertNotNil(state.success?.rows.first?.args?["ms"])
+        XCTAssertEqual(AudioService.settingsResult(c).calibration.latencyMS ?? 0, 50, accuracy: 0.1)
         // Reabrir la sesión reaplica la calibración guardada.
         try c.updateAudio { $0.chooseInput(nil) }
         XCTAssertNil(c.session)
@@ -341,7 +345,7 @@ final class AudioTests: XCTestCase {
         XCTAssertEqual(c.session?.isOpen, true)
         XCTAssertEqual(c.session?.isCalibrated, false, "la calibración en compartido no se reaplica en exclusivo")
         XCTAssertFalse(c.calibrationValid)
-        XCTAssertEqual(AudioService.settingsResult(c).calibration.label, "Sin calibrar")
+        XCTAssertFalse(AudioService.settingsResult(c).calibration.calibrated)
 
         c.wasapiMode = .shared
         try reopen()
@@ -390,7 +394,7 @@ final class AudioTests: XCTestCase {
         XCTAssertTrue(c.calibrationValid, "recién calibrada no puede salir «Sin calibrar»")
         XCTAssertTrue(AudioService.stateResult(c).calibrationValid)
         XCTAssertTrue(AudioService.settingsResult(c).calibration.calibrated)
-        XCTAssertTrue(AudioService.settingsResult(c).calibration.label.hasPrefix("Calibrada · "))
+        XCTAssertNotNil(AudioService.settingsResult(c).calibration.latencyMS)
 
         // Reabrir (o relanzar la app) reaplica la calibración y sigue valiendo.
         try c.updateAudio { $0.chooseInput(nil) }
@@ -402,7 +406,7 @@ final class AudioTests: XCTestCase {
         try c.updateAudio { $0.guitarIn = [2] }
         XCTAssertEqual(c.session?.isCalibrated, false)
         XCTAssertFalse(c.calibrationValid)
-        XCTAssertEqual(AudioService.settingsResult(c).calibration.label, "Sin calibrar")
+        XCTAssertFalse(AudioService.settingsResult(c).calibration.calibrated)
     }
 
     func testCalibrationWithoutSignalReportsFailure() async throws {
@@ -421,7 +425,8 @@ final class AudioTests: XCTestCase {
         guard case .finished(.failure(let f, _)) = c.calibrationPhase else { return XCTFail("\(c.calibrationPhase)") }
         XCTAssertEqual(f, .noSignal)
         let st = AudioService.calibrationState(c.calibrationPhase)
-        XCTAssertEqual(st.failure?.title, "No llegó la señal de prueba")
+        XCTAssertEqual(st.failure?.title.message, "No llegó la señal de prueba")
+        XCTAssertEqual(st.failure?.title.code, "calibration-failure-noSignal")
         XCTAssertNil(try store.load().audio?.latency)
     }
 
@@ -497,7 +502,8 @@ final class AudioTests: XCTestCase {
 
         var s = try await res(r, "audio.settings")
         XCTAssertNil(s["inputDeviceUID"] as? String)
-        XCTAssertEqual((s["calibration"] as? [String: Any])?["label"] as? String, "Sin calibrar")
+        XCTAssertNil((s["calibration"] as? [String: Any])?["label"])
+        XCTAssertNil((s["calibration"] as? [String: Any])?["latencyMS"] as? Double)
         XCTAssertEqual(s["workingSampleRate"] as? Double, 44100)
 
         s = try await res(r, "audio.setSettings",

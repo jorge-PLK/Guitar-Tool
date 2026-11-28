@@ -113,7 +113,8 @@ final class CameraPreviewModesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let r = await s.start()
         XCTAssertEqual(r.state, "denied")
-        XCTAssertEqual(r.message, "ToneForge no tiene permiso para usar la cámara.")
+        XCTAssertEqual(r.message?.message, "ToneForge no tiene permiso para usar la cámara.")
+        XCTAssertEqual(r.message?.code, "preview-camera-denied")
         XCTAssertNotNil(r.cameraId)
     }
 
@@ -130,7 +131,9 @@ final class CameraPreviewModesTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let r = await s.start()
         XCTAssertEqual(r.state, "failed")
-        XCTAssertTrue(r.message?.hasPrefix("No se pudo abrir la cámara (") == true, "\(String(describing: r.message))")
+        XCTAssertEqual(r.message?.code, "preview-camera-open-failed")
+        XCTAssertNotNil(r.message?.args?["detail"])
+        XCTAssertTrue(r.message?.message.hasPrefix("No se pudo abrir la cámara (") == true, "\(String(describing: r.message))")
         XCTAssertNil(r.width)
     }
 

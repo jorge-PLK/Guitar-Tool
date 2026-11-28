@@ -45,17 +45,18 @@ struct AudioGuitarChoice: Codable, Sendable, Equatable {
 struct AudioRateMismatch: Codable, Sendable, Equatable {
     var deviceRate: Double
     var workingRate: Double
-    var message: String
-    var hint: String
+    /// `audio-rate-mismatch` · `deviceHz`, `workingHz`.
+    var message: CoreMessage
+    /// `audio-rate-mismatch-hint`.
+    var hint: CoreMessage
     /// `deviceRate` es una frecuencia de trabajo permitida: se puede ofrecer el botón.
     var canUseDeviceRate: Bool
-    var useLabel: String
+    /// `audio-rate-use-device` · `hz`.
+    var useLabel: CoreMessage
 }
 
 struct AudioCalibrationInfo: Codable, Sendable, Equatable {
     var calibrated: Bool
-    /// «Sin calibrar» o «Calibrada · 2,05 ms · 3 feb 2026».
-    var label: String
     var latencyMS: Double?
     var date: Date?
 }
@@ -91,9 +92,9 @@ struct AudioSettingsResult: Codable, Sendable, Equatable {
 
 struct AudioStateResult: Codable, Sendable, Equatable {
     var sessionOpen: Bool
-    var sessionError: String?
-    var interruptionNote: String?
-    var hostError: String?
+    var sessionError: CoreMessage?
+    var interruptionNote: CoreMessage?
+    var hostError: CoreMessage?
     /// El reproductor de estudio suena por la sesión (necesario para grabar).
     var hosting: Bool
     var metersVisible: Bool
@@ -103,7 +104,7 @@ struct AudioStateResult: Codable, Sendable, Equatable {
     var calibrateBlock: String?
     /// `calibrateBlock` por código `audio-block-<motivo>`.
     var calibrateBlockMessage: CoreMessage?
-    var recordingNotices: [String]
+    var recordingNotices: [CoreMessage]
     var mismatchedRate: Double?
     var workingSampleRate: Double
 }
@@ -115,21 +116,18 @@ struct AudioCalibrationSuccess: Codable, Sendable, Equatable {
     var spreadSamples: Double
     var rigDelayMS: Double?
     var correctedTakes: Int
-    /// Filas de la hoja del Mac, ya con su texto.
-    var rows: [AudioCalibrationRow]
-}
-
-struct AudioCalibrationRow: Codable, Sendable, Equatable {
-    var label: String
-    var value: String
+    /// Filas de la hoja por código `calibration-row-*` con los números en `args` (Dart da formato).
+    var rows: [CoreMessage]
 }
 
 struct AudioCalibrationFailure: Codable, Sendable, Equatable {
     /// `noSignal` | `saturated` | `unstable`.
     var reason: String
     var spreadMS: Double
-    var title: String
-    var hint: String
+    /// `calibration-failure-<razón>` (`unstable` lleva `spreadMS`).
+    var title: CoreMessage
+    /// `calibration-hint-<razón>`.
+    var hint: CoreMessage
 }
 
 struct AudioCalibrationState: Codable, Sendable, Equatable {
@@ -140,7 +138,7 @@ struct AudioCalibrationState: Codable, Sendable, Equatable {
     var outcome: String? = nil
     var success: AudioCalibrationSuccess? = nil
     var failure: AudioCalibrationFailure? = nil
-    var error: String? = nil
+    var error: CoreMessage? = nil
 }
 
 struct AudioLevelsEvent: Codable, Sendable, Equatable {
@@ -325,7 +323,8 @@ final class AudioService {
         } catch is AudioSettingsError {
             throw RPCError(code: "bad-params", message: RecordBlock.invalidChannels.message)
         } catch {
-            throw RPCError(code: "internal", message: "No se pudo guardar el perfil: \(error)")
+            throw RPCError(code: "profile-save-failed", message: "No se pudo guardar el perfil: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
         return Self.settingsResult(c)
     }
@@ -358,6 +357,12 @@ final class AudioService {
             systemDefault: d.systemDefault.map { item($0, channels: $0.outputChannels) })
     }
 
+    /// Redondeo a los decimales que se muestran (los `args` de las filas no llevan ruido de medición).
+    static func rounded(_ v: Double, _ digits: Int) -> Double {
+        let f = pow(10, Double(digits))
+        return (v * f).rounded() / f
+    }
+
     static func number(_ v: Double, _ digits: Int) -> String {
         String(format: "%.\(digits)f", v).replacingOccurrences(of: ".", with: ",")
     }
@@ -377,19 +382,24 @@ final class AudioService {
         let calibration: AudioCalibrationInfo
         if let l = c.validCalibration {
             let ms = l.latencySamples / rate * 1000
-            calibration = AudioCalibrationInfo(calibrated: true, label: "Calibrada · \(number(ms, 2)) ms · \(dateText(l.date))",
-                                               latencyMS: ms, date: l.date)
+            calibration = AudioCalibrationInfo(calibrated: true, latencyMS: ms, date: l.date)
         } else {
-            calibration = AudioCalibrationInfo(calibrated: false, label: "Sin calibrar", latencyMS: nil, date: nil)
+            calibration = AudioCalibrationInfo(calibrated: false, latencyMS: nil, date: nil)
         }
         var mismatch: AudioRateMismatch?
         if let m = c.mismatchedRate {
             mismatch = AudioRateMismatch(
                 deviceRate: m, workingRate: rate,
-                message: "El dispositivo está a \(AudioController.rateText(m)) y la frecuencia de trabajo es \(AudioController.rateText(rate))",
-                hint: "Grabar y calibrar quedan bloqueados; el backing suena igual.",
+                message: CoreMessage(
+                    code: "audio-rate-mismatch",
+                    message: "El dispositivo está a \(AudioController.rateText(m)) y la frecuencia de trabajo es \(AudioController.rateText(rate))",
+                    args: ["deviceHz": .double(m), "workingHz": .double(rate)]),
+                hint: CoreMessage(code: "audio-rate-mismatch-hint",
+                                  message: "Grabar y calibrar quedan bloqueados; el backing suena igual."),
                 canUseDeviceRate: EquipmentProfile.allowedSampleRates.contains(m),
-                useLabel: "Usar \(AudioController.rateText(m)) como frecuencia de trabajo")
+                useLabel: CoreMessage(code: "audio-rate-use-device",
+                                      message: "Usar \(AudioController.rateText(m)) como frecuencia de trabajo",
+                                      args: ["hz": .double(m)]))
         }
         return AudioSettingsResult(
             outputDeviceUID: a.outputDeviceUID, inputDeviceUID: a.inputDeviceUID,
@@ -418,18 +428,23 @@ final class AudioService {
             workingSampleRate: c.workingRate)
     }
 
-    /// Título y qué hacer ante cada fallo (`CalibrationSheet.failure`).
-    static func failureTexts(_ f: LatencyFailure, spreadMS: Double) -> (title: String, hint: String) {
+    /// Título y qué hacer ante cada fallo (`CalibrationSheet.failure`), por código.
+    static func failureTexts(_ f: LatencyFailure, spreadMS: Double) -> (title: CoreMessage, hint: CoreMessage) {
         switch f {
         case .noSignal:
-            ("No llegó la señal de prueba",
-             "Comprueba el cable de una salida del dispositivo a la entrada de guitarra, y que la entrada elegida sea esa. Después repite.")
+            (CoreMessage(code: "calibration-failure-noSignal", message: "No llegó la señal de prueba"),
+             CoreMessage(code: "calibration-hint-noSignal",
+                         message: "Comprueba el cable de una salida del dispositivo a la entrada de guitarra, y que la entrada elegida sea esa. Después repite."))
         case .saturated:
-            ("La señal llegó saturada",
-             "Baja el volumen de salida del dispositivo (con una pedalera, el del rig o el de la salida) y repite.")
+            (CoreMessage(code: "calibration-failure-saturated", message: "La señal llegó saturada"),
+             CoreMessage(code: "calibration-hint-saturated",
+                         message: "Baja el volumen de salida del dispositivo (con una pedalera, el del rig o el de la salida) y repite."))
         case .unstable:
-            ("Las medidas no coinciden entre sí (dispersión de \(number(spreadMS, 2)) ms)",
-             "Carga un rig vacío o sin delay ni reverb, cierra otras apps de audio y repite.")
+            (CoreMessage(code: "calibration-failure-unstable",
+                         message: "Las medidas no coinciden entre sí (dispersión de \(number(spreadMS, 2)) ms)",
+                         args: ["spreadMS": .double(spreadMS)]),
+             CoreMessage(code: "calibration-hint-unstable",
+                         message: "Carga un rig vacío o sin delay ni reverb, cierra otras apps de audio y repite."))
         }
     }
 
@@ -446,16 +461,25 @@ final class AudioService {
             return AudioCalibrationState(phase: "finished", outcome: "failure",
                                          failure: AudioCalibrationFailure(reason: f.rawValue, spreadMS: spread, title: t.title, hint: t.hint))
         case .finished(.success(let s)):
-            var rows = [AudioCalibrationRow(label: "Latencia", value: "\(number(s.latencyMS, 2)) ms · \(number(s.latencySamples, 1)) muestras"),
-                        AudioCalibrationRow(label: "Dispersión", value: "\(number(s.spreadMS, 3)) ms · \(number(s.spreadSamples, 1)) muestras")]
+            var rows = [
+                CoreMessage(code: "calibration-row-latency",
+                            message: "Latencia: \(number(s.latencyMS, 2)) ms · \(number(s.latencySamples, 1)) muestras",
+                            args: ["ms": .double(rounded(s.latencyMS, 2)), "samples": .double(rounded(s.latencySamples, 1))]),
+                CoreMessage(code: "calibration-row-spread",
+                            message: "Dispersión: \(number(s.spreadMS, 3)) ms · \(number(s.spreadSamples, 1)) muestras",
+                            args: ["ms": .double(rounded(s.spreadMS, 3)), "samples": .double(rounded(s.spreadSamples, 1))])]
             if let rig = s.rigDelayMS {
-                rows.append(AudioCalibrationRow(label: "Retardo del rig", value: "\(number(rig, 2)) ms · se corregirá en cada toma"))
+                rows.append(CoreMessage(code: "calibration-row-rig-delay",
+                                        message: "Retardo del rig: \(number(rig, 2)) ms · se corregirá en cada toma",
+                                        args: ["ms": .double(rounded(rig, 2))]))
             } else {
-                rows.append(AudioCalibrationRow(label: "Retardo del rig",
-                                                value: "sin canal de referencia: la latencia calibrada vale tal cual"))
+                rows.append(CoreMessage(code: "calibration-row-rig-delay-none",
+                                        message: "Retardo del rig: sin canal de referencia: la latencia calibrada vale tal cual"))
             }
             if s.correctedTakes > 0 {
-                rows.append(AudioCalibrationRow(label: "Tomas corregidas", value: "\(s.correctedTakes) de este tema, hechas sin calibrar"))
+                rows.append(CoreMessage(code: "calibration-row-corrected-takes",
+                                        message: "Tomas corregidas: \(s.correctedTakes) de este tema, hechas sin calibrar",
+                                        args: ["count": .int(Int64(s.correctedTakes))]))
             }
             return AudioCalibrationState(
                 phase: "finished", outcome: "success",

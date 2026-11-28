@@ -11,7 +11,7 @@ struct CameraPreviewResult: Codable, Sendable, Equatable {
     /// `idle | live | simulated | noCamera | denied | failed`.
     var state: String
     /// Texto del Mac para `noCamera`/`denied`/`failed`; nil si hay imagen.
-    var message: String?
+    var message: CoreMessage?
     var cameraId: String?
     var cameraName: String?
     var width: Int?
@@ -46,7 +46,8 @@ struct SystemCameraPrivacy: CameraPrivacyOpening {
         p.arguments = [Self.url]
         #endif
         do { try p.run() } catch {
-            throw RPCError(code: "internal", message: "No se pudieron abrir los ajustes del sistema: \(error)")
+            throw RPCError(code: "camera-privacy-open-failed", message: "No se pudieron abrir los ajustes del sistema: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
     }
 }
@@ -56,7 +57,7 @@ struct CameraPrivacyResult: Codable, Sendable, Equatable { var opened: Bool }
 @MainActor
 final class CameraPreviewService {
     /// Texto del Mac con el permiso denegado (`VideoSettingsView.previewBox`).
-    nonisolated static let deniedMessage = "ToneForge no tiene permiso para usar la cámara."
+    nonisolated static let deniedMessage = CoreMessage(code: "preview-camera-denied", message: "ToneForge no tiene permiso para usar la cámara.")
     /// Sustituible en tests.
     nonisolated(unsafe) var privacy: any CameraPrivacyOpening = SystemCameraPrivacy()
     private let profile: ProfileStore
@@ -150,7 +151,8 @@ final class CameraPreviewService {
                 result.message = Self.deniedMessage
             } else {
                 result.state = "failed"
-                result.message = "No se pudo abrir la cámara (\(e))."
+                result.message = CoreMessage(code: "preview-camera-open-failed", message: "No se pudo abrir la cámara (\(e)).",
+                                             args: ["detail": .string("\(e)")])
             }
         }
         return result
@@ -169,7 +171,9 @@ final class CameraPreviewService {
 
     static func noCamera(_ v: VideoSettings) -> CameraPreviewResult {
         CameraPreviewResult(state: "noCamera",
-                            message: v.cameraUID == nil ? "No hay ninguna cámara conectada." : "La cámara elegida está desconectada.",
+                            message: v.cameraUID == nil
+                                ? CoreMessage(code: "preview-camera-none", message: "No hay ninguna cámara conectada.")
+                                : CoreMessage(code: "preview-camera-chosen-missing", message: "La cámara elegida está desconectada."),
                             cameraId: v.cameraUID, rotation: v.cameraUID.map { v.defaultRotation(for: $0) } ?? 0, fromRecord: false)
     }
 }

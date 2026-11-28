@@ -107,7 +107,7 @@ struct RecordCameraEntry: Codable, Sendable, Equatable {
 struct RecordCameraInfo: Codable, Sendable, Equatable {
     /// `idle` | `none` | `denied` | `simulated` | `failed` | `live`.
     var state: String
-    var message: String?
+    var message: CoreMessage?
     var name: String?
     var label: String?
     var width: Int?
@@ -162,11 +162,11 @@ struct RecordSnapshot: Codable, Sendable {
     var blockReason: String?
     /// `blockReason` por código: `{code:"record-block-…", message, args?}`; nil si se puede grabar.
     var block: CoreMessage?
-    var loadError: String?
-    var messages: [String]
+    var loadError: CoreMessage?
+    var messages: [CoreMessage]
     /// Avisos de la última toma del dispositivo (`AudioController.takeNotices`).
-    var notices: [String]
-    var takeSaveError: String?
+    var notices: [CoreMessage]
+    var takeSaveError: CoreMessage?
     var countIn: Bool
     var preRollBars: Int
     var startSectionId: String?
@@ -392,7 +392,7 @@ final class RecordService {
 
     private func deleteTake(_ p: RecordTakeParams) async throws -> RecordSnapshot {
         let id = try takeID(p)
-        if let message = await controller?.deleteTake(id) { throw RPCError(code: "internal", message: message) }
+        if let m = await controller?.deleteTake(id) { throw RPCError(code: m.code, message: m.message, args: m.args ?? [:]) }
         return try await with { _ in }
     }
 

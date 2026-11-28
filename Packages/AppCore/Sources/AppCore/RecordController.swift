@@ -98,7 +98,7 @@ struct OffsetRequest {
     var audioRelative: String = ""
 }
 
-struct RecordFailure: Error { let message: String }
+struct RecordFailure: Error { let message: CoreMessage }
 
 enum RecordPhase: Equatable {
     case idle, counting(Int), recording, finishing, adjusting
@@ -115,7 +115,7 @@ enum RecordPhase: Equatable {
 }
 
 enum RecordCameraState: Equatable {
-    case idle, none(String), denied, simulated, failed(String), live
+    case idle, none(CoreMessage), denied, simulated, failed(CoreMessage), live
 
     var name: String {
         switch self {
@@ -219,8 +219,8 @@ final class RecordController {
     var state: RecordingState { didSet { onChange?() } }
     private(set) var activePartID: UUID? { didSet { onChange?() } }
     var phase: RecordPhase = .idle { didSet { if phase != oldValue { onChange?() } } }
-    private(set) var loadError: String? { didSet { onChange?() } }
-    private(set) var messages: [String] = [] { didSet { onChange?() } }
+    private(set) var loadError: CoreMessage? { didSet { onChange?() } }
+    private(set) var messages: [CoreMessage] = [] { didSet { onChange?() } }
     /// true = proyecto degradado sin índice recuperable: no se guarda `recording` (ni automáticamente ni por edición).
     private var savesBlocked = false
     var selectedTakeID: UUID? { didSet { onChange?() } }
@@ -298,7 +298,8 @@ final class RecordController {
                                uniquingKeysWith: { _, b in b })
         if orphaned && rebuilt == nil {
             savesBlocked = true
-            messages = ["Este proyecto tiene tomas en disco sin índice; no se ha modificado. Restaura `project.json` desde la copia `.bak`."]
+            messages = [CoreMessage(code: "project-orphan-takes",
+                                    message: "Este proyecto tiene tomas en disco sin índice; no se ha modificado. Restaura `project.json` desde la copia `.bak`.")]
         } else if orphaned || session.project.recording == nil {
             scheduleSave()
         }
@@ -317,7 +318,7 @@ final class RecordController {
                 change(&v)
                 $0.video = v
             }
-        } catch { messages.append("No se pudo guardar el perfil (\(error)).") }
+        } catch { messages.append(AudioController.detailMessage("profile-save-failed", "\(error)")) }
         onChange?()
     }
 
@@ -522,11 +523,11 @@ final class RecordController {
             loadedTrackIDs = Set(tracks.map(\.id))
             loadError = nil
         } catch {
-            loadError = "No se pudieron cargar los stems (\(error))."
+            loadError = AudioController.detailMessage("load-stems-failed", "\(error)")
             return
         }
         do { try studyAudio.prepare(firstTrack: first.url) } catch {
-            loadError = "No se pudo abrir la salida de audio (\(BackingController.describe(error)))."
+            loadError = AudioController.detailMessage("load-audio-output-failed", BackingController.describe(error))
         }
         audio.refreshHosting()
         applyAllMixes()
@@ -579,7 +580,7 @@ final class RecordController {
             tracks.append(TakeTrack(id: Self.punchBaseTrackID, url: session.layout.url(relative: rel), songStart: start,
                                     silencedFrom: from))
         }
-        do { try player.setTakes(tracks) } catch { loadError = "No se pudieron cargar tus tomas anteriores (\(error))." }
+        do { try player.setTakes(tracks) } catch { loadError = AudioController.detailMessage("load-takes-failed", "\(error)") }
     }
 
     // MARK: Cámara
@@ -629,14 +630,17 @@ final class RecordController {
         cameraGeneration += 1
         let mine = cameraGeneration
         guard let source = cameras else {
-            cameraState = .none("No hay ninguna cámara conectada.")
+            cameraState = .none(CoreMessage(code: "record-camera-none", message: "No hay ninguna cámara conectada. Se grabará solo el audio."))
             return
         }
         let video = self.video
         let device: CameraDevice?
         if let uid = video.cameraUID { device = source.provider.camera(id: uid) } else { device = source.provider.defaultCamera() }
         guard let device else {
-            cameraState = .none(video.cameraUID == nil ? "No hay ninguna cámara conectada." : "La cámara elegida en Ajustes no está conectada.")
+            cameraState = .none(video.cameraUID == nil
+                ? CoreMessage(code: "record-camera-none", message: "No hay ninguna cámara conectada. Se grabará solo el audio.")
+                : CoreMessage(code: "record-camera-chosen-missing",
+                              message: "La cámara elegida en Ajustes no está conectada. Se grabará solo el audio."))
             return
         }
         cameraName = device.name
@@ -670,7 +674,7 @@ final class RecordController {
         case .failure(let e):
             if mine == cameraGeneration {
                 if let ce = e as? CameraError, ce == .noAccess { cameraState = .denied } else {
-                    cameraState = .failed("No se pudo abrir la cámara (\(e)).")
+                    cameraState = .failed(AudioController.detailMessage("record-camera-open-failed", "\(e)"))
                 }
             }
         }
@@ -694,19 +698,19 @@ final class RecordController {
         switch cameraState {
         case .idle, .denied: break
         case .none: if present { cameraTask = Task { await startCamera() } }
-        default: if !present { stopCamera(); cameraState = .none("Se desconectó la cámara: se grabará solo el audio.") }
+        default: if !present { stopCamera(); cameraState = .none(CoreMessage(code: "record-camera-disconnected", message: "Se desconectó la cámara. Se grabará solo el audio.")) }
         }
     }
 
     /// Texto de la línea de estado de la cámara (los literales del Mac); nil con cámara en marcha o sin estado.
-    var cameraMessage: String? {
+    var cameraMessage: CoreMessage? {
         switch cameraState {
-        case .none(let m), .failed(let m): return "\(m) Se grabará solo el audio."
+        case .none(let m), .failed(let m): return m
         case .denied:
             #if os(Windows)
-            return "Sin permiso de cámara: se grabará solo el audio. Concédelo en Configuración de Windows > Privacidad y seguridad > Cámara."
+            return CoreMessage(code: "record-camera-denied", message: "Sin permiso de cámara: se grabará solo el audio. Concédelo en Configuración de Windows > Privacidad y seguridad > Cámara.")
             #else
-            return "Sin permiso de cámara: se grabará solo el audio. Concédelo en Ajustes del Sistema > Privacidad > Cámara."
+            return CoreMessage(code: "record-camera-denied", message: "Sin permiso de cámara: se grabará solo el audio. Concédelo en Ajustes del Sistema > Privacidad > Cámara.")
             #endif
         case .idle, .simulated, .live: return nil
         }
@@ -798,7 +802,7 @@ final class RecordController {
         let fm = FileManager.default
         let newTake = plan.punch == nil
         do {
-            guard let audioSession = audio.session else { throw RecordFailure(message: "El dispositivo no está abierto.") }
+            guard let audioSession = audio.session else { throw RecordFailure(message: CoreMessage(code: "record-device-closed", message: "El dispositivo no está abierto.")) }
             try fm.createDirectory(at: plan.audioURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             player.pause()
             if let p = plan.punch, let t = take(plan.takeID) { reloadTakeTracks(punch: (t, p.start)) } else { reloadTakeTracks() }
@@ -824,7 +828,7 @@ final class RecordController {
             phase = .recording
             audio.startRecording(playbackRate: 1, loopActive: false, takeID: plan.takeID, url: plan.audioURL)
             guard audio.isRecording else {
-                throw RecordFailure(message: audio.takeNotices.first ?? "No se pudo empezar a grabar.")
+                throw RecordFailure(message: audio.takeNotices.first ?? CoreMessage(code: "record-start-failed", message: "No se pudo empezar a grabar."))
             }
             while audio.isRecording {
                 feeder?.feed()
@@ -837,9 +841,9 @@ final class RecordController {
             phase = .finishing
             if audio.isRecording { audio.stopRecording() }
             guard let (_, rec, cut) = recorded else {
-                throw RecordFailure(message: audio.takeNotices.first ?? "No se pudo guardar la toma.")
+                throw RecordFailure(message: audio.takeNotices.first ?? CoreMessage(code: "take-save-failed", message: "No se pudo guardar la toma."))
             }
-            if cut { messages.append("La toma se detuvo y se guardó lo grabado.") }
+            if cut { messages.append(CoreMessage(code: "take-cut", message: "La toma se detuvo y se guardó lo grabado.")) }
             // Cola de vídeo: los fotogramas llegan con retraso; se sigue ~0,5 s o hasta uno posterior al fin.
             let endSong = rec.songStart + Double(rec.frameCount) / rec.sampleRate
             let t0 = ContinuousClock.now
@@ -856,7 +860,7 @@ final class RecordController {
             var format: VideoFormat?
             if let s = summary, s.framesWritten > 0 { format = s.format } else if writer != nil {
                 try? fm.removeItem(at: plan.videoURL)
-                messages.append("No llegaron fotogramas de la cámara: la toma es solo de audio.")
+                messages.append(CoreMessage(code: "record-no-camera-frames", message: "No llegaron fotogramas de la cámara: la toma es solo de audio."))
             }
             audio.takeSink = nil
             if let p = plan.punch {
@@ -874,7 +878,7 @@ final class RecordController {
             if newTake { try? fm.removeItem(at: session.layout.takeDirectory(takeId: plan.takeID)) }
             else if let p = plan.punch { try? fm.removeItem(at: session.layout.punchDirectory(takeId: plan.takeID, n: p.n)) }
             if !(error is CancellationError) {
-                messages.append((error as? RecordFailure)?.message ?? "No se pudo grabar la toma (\(error)).")
+                messages.append((error as? RecordFailure)?.message ?? AudioController.detailMessage("record-failed", "\(error)"))
             }
             phase = .idle
         }
@@ -1059,9 +1063,9 @@ final class RecordController {
         return true
     }
 
-    /// Borra la toma (carpeta y rastro en `project.json`). Devuelve el error del Mac («No se pudo borrar la toma…») o nil.
+    /// Borra la toma (carpeta y rastro en `project.json`). Devuelve el error (`take-delete-failed`) o nil.
     @discardableResult
-    func deleteTake(_ takeID: UUID) async -> String? {
+    func deleteTake(_ takeID: UUID) async -> CoreMessage? {
         guard phase == .idle else { return nil }
         await flush()
         // El reproductor puede tener abierta la toma como canal «Tú · parte» (mejor toma de otra parte). En Windows no se
@@ -1071,7 +1075,7 @@ final class RecordController {
             try await deleteTakeFiles(takeID)
         } catch {
             reloadTakeTracks()
-            let m = "No se pudo borrar la toma (\(error))."
+            let m = AudioController.detailMessage("take-delete-failed", "\(error)")
             messages = [m]
             return m
         }
@@ -1104,7 +1108,7 @@ final class RecordController {
     }
 
     private func commitPunch(_ plan: TakePlan, _ p: TakePlan.Punch, _ rec: RecordedTake, _ format: VideoFormat?) async throws {
-        guard var t = take(plan.takeID), let start = t.songStart else { throw RecordFailure(message: "No se encontró la toma del punch.") }
+        guard var t = take(plan.takeID), let start = t.songStart else { throw RecordFailure(message: CoreMessage(code: "punch-take-not-found", message: "No se encontró la toma del punch.")) }
         let layout = session.layout, fm = FileManager.default
         let processed = layout.processedURL(takeId: t.id)
         // El reproductor aún tiene abierta la toma (pista `take-self` del punch y, si es la mejor de otra parte, su

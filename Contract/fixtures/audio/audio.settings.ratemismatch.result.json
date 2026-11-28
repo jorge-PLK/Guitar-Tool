@@ -35,8 +35,7 @@
     "La prueba son 10 pitidos agudos en unos 5 segundos. Mide el retardo de ida y vuelta, que es el desfase que tendrá una toma respecto al backing que se oye."
   ],
   "calibration" : {
-    "calibrated" : false,
-    "label" : "Sin calibrar"
+    "calibrated" : false
   },
   "guitarChoices" : [
     {
@@ -68,9 +67,25 @@
   "rateMismatch" : {
     "canUseDeviceRate" : true,
     "deviceRate" : 44100,
-    "hint" : "Grabar y calibrar quedan bloqueados; el backing suena igual.",
-    "message" : "El dispositivo está a 44,1 kHz y la frecuencia de trabajo es 48 kHz",
-    "useLabel" : "Usar 44,1 kHz como frecuencia de trabajo",
+    "hint" : {
+      "code" : "audio-rate-mismatch-hint",
+      "message" : "Grabar y calibrar quedan bloqueados; el backing suena igual."
+    },
+    "message" : {
+      "args" : {
+        "deviceHz" : 44100,
+        "workingHz" : 48000
+      },
+      "code" : "audio-rate-mismatch",
+      "message" : "El dispositivo está a 44,1 kHz y la frecuencia de trabajo es 48 kHz"
+    },
+    "useLabel" : {
+      "args" : {
+        "hz" : 44100
+      },
+      "code" : "audio-rate-use-device",
+      "message" : "Usar 44,1 kHz como frecuencia de trabajo"
+    },
     "workingRate" : 48000
   },
   "workingSampleRate" : 48000

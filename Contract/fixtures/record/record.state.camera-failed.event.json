@@ -19,7 +19,13 @@
     ],
     "chosenId" : "sim-camera",
     "defaultOffsetMs" : 0,
-    "message" : "No se pudo abrir la cámara.",
+    "message" : {
+      "args" : {
+        "detail" : "no responde"
+      },
+      "code" : "record-camera-open-failed",
+      "message" : "No se pudo abrir la cámara (no responde). Se grabará solo el audio."
+    },
     "name" : "Cámara simulada",
     "rotation" : 90,
     "state" : "failed"

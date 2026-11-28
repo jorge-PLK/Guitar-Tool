@@ -31,8 +31,7 @@
     "La prueba son 10 pitidos agudos en unos 5 segundos. Mide el retardo de ida y vuelta, que es el desfase que tendrá una toma respecto al backing que se oye."
   ],
   "calibration" : {
-    "calibrated" : false,
-    "label" : "Sin calibrar"
+    "calibrated" : false
   },
   "guitarChoices" : [
 

@@ -362,7 +362,9 @@ final class RecordTests: XCTestCase {
         c.openCountInAudio = { _, _, _ in throw NoOutput() }
         _ = try await snap(r, "record.start")
         let s = try await until(r) { $0.phase == "idle" }
-        XCTAssertEqual(s.messages, ["No se pudo grabar la toma (salida ocupada)."])
+        XCTAssertEqual(s.messages.map(\.message), ["No se pudo grabar la toma (salida ocupada)."])
+        XCTAssertEqual(s.messages.first?.code, "record-failed")
+        XCTAssertEqual(s.messages.first?.args, ["detail": .string("salida ocupada")])
         XCTAssertEqual(s.parts.first?.takes.count, 0)
         XCTAssertNotEqual(s.audio.recording, true)
         let takes = r.layout.folder.appendingPathComponent("takes")
@@ -394,7 +396,8 @@ final class RecordTests: XCTestCase {
         s = try await snap(r, "record.setPreRoll", "{\"bars\":1}")
         XCTAssertEqual(try XCTUnwrap(s.plannedStop), 4.0, accuracy: 1e-9, "final + 1 compás (2 s a 120 BPM)")
         s = try await snap(r, "record.setPreRoll", "{\"bars\":0}")
-        XCTAssertEqual(s.camera.message, "No hay ninguna cámara conectada. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.message, "No hay ninguna cámara conectada. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.code, "record-camera-none")
         s = try await snap(r, "record.start")
         XCTAssertEqual(s.phase, "recording")
         let t0 = Date()
@@ -602,7 +605,8 @@ final class RecordTests: XCTestCase {
         let provider = SimulatedCameraProvider(cameras: [])
         let r = try await makeRig(cameras: .simulated(provider: provider))
         var s = try await openRecord(r, camera: "none")
-        XCTAssertEqual(s.camera.message, "No hay ninguna cámara conectada. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.message, "No hay ninguna cámara conectada. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.code, "record-camera-none")
         XCTAssertTrue(s.camera.cameras.isEmpty)
         // Se conecta: el sondeo (2 s) la reacopla.
         provider.setCameras([.simulated])
@@ -614,7 +618,7 @@ final class RecordTests: XCTestCase {
         provider.setCameras([])
         controller.pollCamera()
         s = try await until(r) { $0.camera.state == "none" }
-        XCTAssertEqual(s.camera.message, "Se desconectó la cámara: se grabará solo el audio. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.code, "record-camera-disconnected")
         _ = await call(r.router, "record.close")
     }
 
@@ -672,7 +676,8 @@ final class RecordTests: XCTestCase {
         _ = r.svc   // el controlador de audio relee el perfil al abrir Grabar
         await r.bridge.studyService.audioService?.controller().reloadProfile()
         let s = try await openRecord(r, camera: "none")
-        XCTAssertEqual(s.camera.message, "La cámara elegida en Ajustes no está conectada. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.message, "La cámara elegida en Ajustes no está conectada. Se grabará solo el audio.")
+        XCTAssertEqual(s.camera.message?.code, "record-camera-chosen-missing")
         _ = await call(r.router, "record.close")
     }
 
@@ -785,7 +790,9 @@ final class RecordTests: XCTestCase {
         _ = await call(r.bridge.router, "video.setSettings", #"{"cameraUID":"desconectada-1"}"#)
         let gone = (await call(r.bridge.router, "video.preview.start"))["result"] as? [String: Any] ?? [:]
         XCTAssertEqual(gone["state"] as? String, "noCamera", "\(gone)")
-        XCTAssertEqual(gone["message"] as? String, "La cámara elegida está desconectada.")
+        let goneMessage = gone["message"] as? [String: Any]
+        XCTAssertEqual(goneMessage?["code"] as? String, "preview-camera-chosen-missing")
+        XCTAssertEqual(goneMessage?["message"] as? String, "La cámara elegida está desconectada.")
         XCTAssertEqual(gone["cameraId"] as? String, "desconectada-1")
         await sleep(0.2)
         let idle = frames.value
@@ -840,6 +847,7 @@ final class RecordTests: XCTestCase {
         let s2 = StudySession(project: try r.project, folder: r.folder, store: FailingStudyStore())
         s2.saveTakes([Take()])
         XCTAssertNotNil(s2.takeSaveError)
-        XCTAssertTrue(s2.takeSaveError?.hasPrefix("No se pudo guardar la toma en el proyecto") == true)
+        XCTAssertTrue(s2.takeSaveError?.message.hasPrefix("No se pudo guardar la toma en el proyecto") == true)
+        XCTAssertEqual(s2.takeSaveError?.code, "take-project-save-unsupported")
     }
 }

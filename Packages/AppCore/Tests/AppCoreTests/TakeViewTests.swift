@@ -191,7 +191,7 @@ final class TakeViewTests: XCTestCase {    struct Rig {
         let after = await call(r, "takeview.play")
         XCTAssertEqual((after["error"] as? [String: Any])?["code"] as? String, "not-open")
         let nf = await call(r, "takeview.open", "{\"projectId\":\"\(r.project.id.uuidString)\",\"takeId\":\"\(UUID().uuidString)\"}")
-        XCTAssertEqual((nf["error"] as? [String: Any])?["code"] as? String, "not-found")
+        XCTAssertEqual((nf["error"] as? [String: Any])?["code"] as? String, "take-no-audio")
     }
 
     // MARK: Reloj del núcleo

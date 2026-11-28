@@ -226,9 +226,11 @@ final class ContractFixturesRecordTests: XCTestCase {
         var adjusting = base; adjusting.phase = "adjusting"; adjusting.busy = true; adjusting.offset = adjustSnap.offset
         XCTAssertNotNil(adjusting.offset)
         try rig.variantEvent("record.state", variant: "adjusting", adjusting)
-        for (state, message): (String, String?) in [("none", "No hay ninguna cámara conectada. Se grabará solo el audio."),
-                                                   ("denied", "ToneForge no tiene permiso para usar la cámara."),
-                                                   ("failed", "No se pudo abrir la cámara."), ("live", nil)] {
+        for (state, message): (String, CoreMessage?) in [
+            ("none", CoreMessage(code: "record-camera-none", message: "No hay ninguna cámara conectada. Se grabará solo el audio.")),
+            ("denied", CoreMessage(code: "record-camera-denied", message: "Sin permiso de cámara: se grabará solo el audio. Concédelo en Ajustes del Sistema > Privacidad > Cámara.")),
+            ("failed", CoreMessage(code: "record-camera-open-failed", message: "No se pudo abrir la cámara (no responde). Se grabará solo el audio.", args: ["detail": .string("no responde")])),
+            ("live", nil)] {
             var s = base
             s.camera.state = state
             s.camera.message = message

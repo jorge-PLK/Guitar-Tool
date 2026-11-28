@@ -19,7 +19,10 @@
     ],
     "chosenId" : "sim-camera",
     "defaultOffsetMs" : 0,
-    "message" : "ToneForge no tiene permiso para usar la cámara.",
+    "message" : {
+      "code" : "record-camera-denied",
+      "message" : "Sin permiso de cámara: se grabará solo el audio. Concédelo en Ajustes del Sistema > Privacidad > Cámara."
+    },
     "name" : "Cámara simulada",
     "rotation" : 90,
     "state" : "denied"

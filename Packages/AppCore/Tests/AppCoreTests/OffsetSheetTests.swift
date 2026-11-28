@@ -92,4 +92,33 @@ extension RecordTests {
         _ = try await snap(r, "record.finishOffset", "{\"save\":true,\"makeDefault\":false}")
         _ = await call(r.router, "record.close")
     }
+
+    /// Cambiar el desfase en la hoja no toca el audio del núcleo: ni reinicia ni salta (misma época de reloj, sin seek),
+    /// la posición de `takeview.position` sigue avanzando y el reproductor sigue sonando; el desfase solo lo aplica el vídeo.
+    func testOffsetChangeDoesNotTouchCoreAudio() async throws {
+        let (r, _) = try await recordToOffsetSheet(seconds: 2.0)
+        let opened = try await takeView(r, "takeview.openOffset")
+        let duration = try XCTUnwrap(opened["duration"] as? Double)
+        XCTAssertGreaterThan(duration, 1.0)
+        _ = try await takeView(r, "takeview.play")
+        let session = try XCTUnwrap(r.bridge.takeViewService.current)
+        let epoch = session.epoch
+        await sleep(0.2)
+        let snap0 = try await takeView(r, "takeview.snapshot")
+        var last = try XCTUnwrap(snap0["position"] as? Double)
+        for ms in [40.0, -80.0, 15.0] {
+            _ = try await snap(r, "record.setOffset", "{\"deltaMs\":\(ms)}")
+            await sleep(0.1)
+            let snap1 = try await takeView(r, "takeview.snapshot")
+            let now = try XCTUnwrap(snap1["position"] as? Double)
+            XCTAssertGreaterThanOrEqual(now, last, "la posición no retrocede al cambiar el desfase")
+            XCTAssertLessThan(now - last, 0.5, "sin salto de audio")
+            last = now
+            XCTAssertEqual(session.epoch, epoch, "sin seek ni reinicio del reloj")
+            XCTAssertTrue(session.isPlaying)
+        }
+        await r.bridge.closeTakeView()
+        _ = try await snap(r, "record.finishOffset", "{\"save\":false}")
+        _ = await call(r.router, "record.close")
+    }
 }

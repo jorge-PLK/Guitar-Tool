@@ -391,14 +391,15 @@ final class TakeViewService {
         let folder = try lib.folder(id: pid)
         let project: Project
         do { project = try ProjectFile.load(folder: folder) } catch {
-            throw RPCError(code: "internal", message: "No se pudo leer project.json: \(error)")
+            throw RPCError(code: "project-read-failed", message: "No se pudo leer project.json: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
         guard let take = project.takes.first(where: { $0.id == tid }), let rel = take.processedFile, take.songStart != nil else {
-            throw RPCError(code: "not-found", message: TakeViewConstants.noAudioMessage)
+            throw RPCError(code: "take-no-audio", message: TakeViewConstants.noAudioMessage)
         }
         let takeURL = ProjectLayout(folder: folder).url(relative: rel)
         guard let duration = LibraryService.duration(of: takeURL), duration > 0 else {
-            throw RPCError(code: "not-found", message: TakeViewConstants.noAudioMessage)
+            throw RPCError(code: "take-no-audio", message: TakeViewConstants.noAudioMessage)
         }
         let backing = try lib.takeBacking(id: pid, takeId: tid)
         await close()
@@ -431,7 +432,7 @@ final class TakeViewService {
             }
         } catch {
             audio.shutdown()
-            throw RPCError(code: "load-failed", message: "No se pudo preparar la toma (\(BackingController.describe(error))).")
+            throw Self.loadFailed(error)
         }
         // Parada exacta al final de la toma por muestras, en el reproductor (el ticker solo actualiza el estado).
         audio.player.endTime = base + duration
@@ -464,7 +465,7 @@ final class TakeViewService {
     func openOffset() async throws -> TakeViewSnapshot {
         guard let src = offsetSource?() else { throw RPCError(code: "no-offset", message: TakeViewConstants.noOffsetMessage) }
         guard let duration = LibraryService.duration(of: src.audioURL), duration > 0 else {
-            throw RPCError(code: "not-found", message: TakeViewConstants.noAudioMessage)
+            throw RPCError(code: "take-no-audio", message: TakeViewConstants.noAudioMessage)
         }
         await close()
         pauseOthers()
@@ -473,7 +474,7 @@ final class TakeViewService {
             try audio.player.load(tracks: [Track(id: TakeViewConstants.takeTrackID, url: src.audioURL)])
         } catch {
             audio.shutdown()
-            throw RPCError(code: "load-failed", message: "No se pudo preparar la toma (\(BackingController.describe(error))).")
+            throw Self.loadFailed(error)
         }
         audio.player.endTime = duration
         let (audioError, audioErrorCode) = Self.prepare(audio, first: src.audioURL)
@@ -512,6 +513,12 @@ final class TakeViewService {
         let output = OutputSelection(deviceUID: profile.audio?.outputDeviceUID,
                                      left: profile.audio?.backingOut.left ?? 1, right: profile.audio?.backingOut.right ?? 2)
         return StudyAudio(mode: options.audio, output: output)
+    }
+
+    /// `take-load-failed` · `detail`: el reproductor no pudo cargar la toma.
+    static func loadFailed(_ error: Error) -> RPCError {
+        let d = BackingController.describe(error)
+        return RPCError(code: "take-load-failed", message: "No se pudo preparar la toma (\(d)).", args: ["detail": .string(d)])
     }
 
     private static func prepare(_ audio: StudyAudio, first: URL) -> (message: String?, code: String?) {

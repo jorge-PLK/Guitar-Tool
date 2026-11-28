@@ -332,6 +332,13 @@ final class VideoConversionTests: XCTestCase {    // MARK: MP4 sintéticos
         XCTAssertEqual(try codec(r.video), .hevc)
         XCTAssertFalse(FileManager.default.fileExists(atPath: r.temp.path))
         XCTAssertEqual(r.jobs.value.last?.state, "failed")
+        let failure = try XCTUnwrap(r.jobs.value.last?.error)
+        XCTAssertEqual(failure.code, "video-verification-failed")
+        XCTAssertNotNil(failure.args?["detail"])
+        let info = try XCTUnwrap(TakeVideoStatusInfo(takeId: r.takeId, state: .failed(m)))
+        XCTAssertEqual(info.code, "video-failed")
+        XCTAssertEqual(info.args?["detail"], .string(m))
+        XCTAssertNil(TakeVideoStatusInfo(takeId: r.takeId, state: .awaitingRelease)?.args)
         if case .failed = start(r) {} else { XCTFail("el fallo se recuerda") }
         XCTAssertEqual(r.runner.requests.count, 1)
         r.engine.forget(takeIds: [r.takeId])

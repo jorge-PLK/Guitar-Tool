@@ -337,7 +337,7 @@ final class StudySession {
     // MARK: Tomas (mini-spec Fase 3, «Grabación»; W2-R1, copia de `App/Sources/StudySession.swift`)
 
     /// Último fallo al guardar tomas en `project.json` (nil si fue bien).
-    private(set) var takeSaveError: String?
+    private(set) var takeSaveError: CoreMessage?
     private var takeSaves: [Task<Void, Never>] = []
 
     /// Tomas con fichero alineado que se pueden oír, de la más antigua a la más reciente.
@@ -352,7 +352,7 @@ final class StudySession {
             if let i = project.takes.firstIndex(where: { $0.id == t.id }) { project.takes[i] = t } else { project.takes.append(t) }
         }
         guard let writer = store as? any TakeStoring else {
-            takeSaveError = "No se pudo guardar la toma en el proyecto (este almacén no guarda tomas)."
+            takeSaveError = CoreMessage(code: "take-project-save-unsupported", message: "No se pudo guardar la toma en el proyecto (este almacén no guarda tomas).")
             return
         }
         let id = projectID
@@ -361,7 +361,7 @@ final class StudySession {
                 try await writer.saveTakes(id: id, takes)
                 self?.takeSaveError = nil
             } catch {
-                self?.takeSaveError = "No se pudo guardar la toma en el proyecto (\(error))."
+                self?.takeSaveError = CoreMessage(code: "take-project-save-failed", message: "No se pudo guardar la toma en el proyecto (\(error)).", args: ["detail": .string("\(error)")])
             }
             self?.onChange?()
         })

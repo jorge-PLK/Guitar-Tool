@@ -19,7 +19,10 @@
     ],
     "chosenId" : "sim-camera",
     "defaultOffsetMs" : 0,
-    "message" : "No hay ninguna cámara conectada. Se grabará solo el audio.",
+    "message" : {
+      "code" : "record-camera-none",
+      "message" : "No hay ninguna cámara conectada. Se grabará solo el audio."
+    },
     "name" : "Cámara simulada",
     "rotation" : 90,
     "state" : "none"

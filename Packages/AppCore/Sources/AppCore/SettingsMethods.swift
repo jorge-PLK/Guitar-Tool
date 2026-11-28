@@ -386,7 +386,7 @@ final class SettingsService: @unchecked Sendable {
                 }
             } catch let e {
                 let text = (e as? LocalizedError)?.errorDescription ?? "\(e)"
-                failure = .obj(["code": .str("model-failed"), "message": .str(text)])
+                failure = .obj(["code": .str("model-failed"), "message": .str(text), "args": .obj(["detail": .str(text)])])
             }
             sinkLock.withLock { _ = downloading.remove(id) }
             emit("models.changed", SJ.obj(["models": .arr([await modelEntry()]), "error": failure]))

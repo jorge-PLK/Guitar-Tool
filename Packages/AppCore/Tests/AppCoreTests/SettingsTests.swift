@@ -424,6 +424,8 @@ final class SettingsTests: XCTestCase {
         for _ in 0..<500 where rig.events.named("models.changed").isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
         let changed = try XCTUnwrap(rig.events.named("models.changed").last)
         XCTAssertEqual((changed["error"] as? [String: Any])?["code"] as? String, "model-failed", "\(changed)")
+        let args = try XCTUnwrap((changed["error"] as? [String: Any])?["args"] as? [String: Any])
+        XCTAssertFalse((args["detail"] as? String ?? "").isEmpty)
         let m = try XCTUnwrap((changed["models"] as? [[String: Any]])?.first)
         XCTAssertEqual(m["state"] as? String, "failed")
         // Tras fallar se puede reintentar.

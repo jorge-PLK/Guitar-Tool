@@ -78,6 +78,8 @@ struct TakeVideoStatusInfo: Codable, Sendable, Equatable {
     var jobId: String
     var progress: Double?
     var message: String
+    /// `detail` (causa del sistema) en `video-failed`; `nil` en el resto.
+    var args: [String: JSONValue]?
 
     init?(takeId: UUID, state: TakeVideoState) {
         self.takeId = takeId.uuidString
@@ -96,11 +98,12 @@ struct TakeVideoStatusInfo: Codable, Sendable, Equatable {
             code = VideoConversionConstants.failedCode
             progress = nil
             message = VideoConversionEngine.failedMessage(m)
+            args = ["detail": .string(m)]
         }
     }
 
     /// Error del puente con el mismo texto (`montage.framingFrame`).
-    var rpcError: RPCError { RPCError(code: code, message: message) }
+    var rpcError: RPCError { RPCError(code: code, message: message, args: args ?? [:]) }
 }
 
 /// Fallo de una conversión (texto del trabajo fallido; el original HEVC se queda).
@@ -108,6 +111,22 @@ enum VideoConversionError: Error, Equatable, CustomStringConvertible {
     case unreadable(String)
     case ffmpeg(String)
     case verification(String)
+
+    /// Código del fallo del trabajo (`jobs.progress` `error.code`); el detalle va en `args.detail`.
+    var code: String {
+        switch self {
+        case .unreadable: "video-unreadable"
+        case .ffmpeg: "video-ffmpeg-failed"
+        case .verification: "video-verification-failed"
+        }
+    }
+
+    /// Causa sin el texto de la frase (va en `args.detail`).
+    var detail: String {
+        switch self {
+        case .unreadable(let s), .ffmpeg(let s), .verification(let s): s
+        }
+    }
 
     var description: String {
         switch self {
@@ -481,7 +500,9 @@ final class VideoConversionEngine: @unchecked Sendable {
             if holdsSlot { await gate.release() }
             for s in made { try? FileManager.default.removeItem(at: s.converted) }
             let message = (error as? VideoConversionError)?.description ?? JobEngine.describe(error)
-            jobs.update(key, title: title, stage: stage, state: "failed", error: JobEngine.stageFailure("video-conversion-failed", message), text: "No se pudo convertir el vídeo")
+            let failure = (error as? VideoConversionError).map { JobEngine.stageFailure($0.code, $0.detail) }
+                ?? JobEngine.stageFailure("video-conversion-failed", message)
+            jobs.update(key, title: title, stage: stage, state: "failed", error: failure, text: "No se pudo convertir el vídeo")
             finish(takeId, .failed(message), remember: true)
         }
     }

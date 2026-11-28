@@ -1,5 +1,8 @@
 {
   "error" : {
+    "args" : {
+      "detail" : "La suma SHA-256 no coincide (esperada faa91950a15c…, obtenida b52607e3c746…)."
+    },
     "code" : "model-failed",
     "message" : "La suma SHA-256 no coincide (esperada faa91950a15c…, obtenida b52607e3c746…)."
   },
