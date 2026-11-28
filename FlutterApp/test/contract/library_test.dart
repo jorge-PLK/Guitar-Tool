@@ -177,7 +177,10 @@ void main() {
         final deleteTake = CoreError.fromJson(
           await _fixture('library.deleteTake.error.json'),
         );
-        expect(deleteTake.code, 'not-found');
+        expect(deleteTake.code, 'take-not-found');
+        final reveal = CoreError.fromJson(await _fixture('library.reveal.error.json'));
+        expect(reveal.code, 'not-found');
+        expect(reveal.args['id'], isA<String>());
         final trash = CoreError.fromJson(
           await _fixture('library.trash.error.json'),
         );

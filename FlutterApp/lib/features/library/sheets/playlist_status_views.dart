@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/playlist.dart';
 import 'package:toneforge/features/library/playlist_store.dart';
 import 'package:toneforge/features/library/sheets/playlist_table.dart';
+import 'package:toneforge/features/library/source_messages.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/fmt.dart';
 import 'package:toneforge/theme/icons.dart';
@@ -115,11 +116,11 @@ class PlaylistErrorView extends ConsumerWidget {
                 spacing: TfSpace.s6,
                 children: [
                   Text(
-                    error?.title ?? l.library_importFailTitle,
+                    error == null ? l.library_importFailTitle : playlistErrorTexts(l, error).title,
                     style: TfText.body(TfSize.font15, TfWeight.semibold).copyWith(color: TfColors.text),
                   ),
-                  if (error != null && error.detail.isNotEmpty)
-                    Text(error.detail, style: TfText.body(TfSize.font13).copyWith(color: TfColors.muted)),
+                  if (error != null && playlistErrorTexts(l, error).detail.isNotEmpty)
+                    Text(playlistErrorTexts(l, error).detail, style: TfText.body(TfSize.font13).copyWith(color: TfColors.muted)),
                 ],
               ),
             ),

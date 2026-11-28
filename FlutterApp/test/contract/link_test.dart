@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toneforge/contract/link.dart';
-import 'package:toneforge/core/core_client.dart' show Json;
+import 'package:toneforge/core/core_client.dart' show CoreError, Json;
 import 'package:toneforge/core/mock_core.dart';
 
 Future<Json> _fixture(String name) async {
@@ -180,6 +180,21 @@ void main() {
       final event = LinkFinished.fromJson(json);
       expect(event.id, isNull);
       expect(event.error?.code, 'private-video');
+    });
+
+    test('link.finished.error: error conserva args (CoreMessage)', () async {
+      final json = await _fixture('link.finished.error.event.json');
+      final event = LinkFinished.fromJson(json);
+      expect(event.error?.args, (json['error'] as Json)['args'] ?? isEmpty);
+    });
+
+    test('link.search.{rejected,rateLimited}.error: CoreError con args', () async {
+      final r = CoreError.fromJson(await _fixture('link.search.rejected.error.json'));
+      expect(r.code, 'spotify-rejected');
+      expect(r.args.containsKey('status'), isTrue);
+      final l = CoreError.fromJson(await _fixture('link.search.rateLimited.error.json'));
+      expect(l.code, 'spotify-rate-limited');
+      expect(l.args['retryAfter'], 30);
     });
 
     test('valores no previstos caen en unknown', () {

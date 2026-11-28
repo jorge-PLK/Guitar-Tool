@@ -285,7 +285,7 @@ class LinkImportStore extends Notifier<LinkImportState> {
       if (err.code == 'cancelled') {
         _back();
       } else {
-        _showError(CoreError(err.code, err.message));
+        _showError(CoreError(err.code, err.message, err.args));
       }
     } else if (f.duplicate) {
       state = LinkImportState(duplicateOf: f.id ?? state.duplicateOf);

@@ -6,6 +6,8 @@ import 'package:toneforge/contract/jobs.dart';
 import 'package:toneforge/contract/library.dart';
 import 'package:toneforge/core/core_client.dart';
 import 'package:toneforge/core/core_providers.dart';
+import 'package:toneforge/features/library/source_messages.dart';
+import 'package:toneforge/l10n/app_localizations.dart';
 
 const Object _keep = Object();
 
@@ -18,12 +20,13 @@ bool isImportablePath(String path) {
   return dot > 0 && importableExtensions.contains(name.substring(dot + 1).toLowerCase());
 }
 
-/// Aviso genérico (`notice`): error del núcleo con código y mensaje.
+/// Aviso genérico (`notice`): el error del núcleo tal cual; la alerta lo traduce por código.
 class ImportNotice {
-  const ImportNotice({required this.code, required this.message});
+  const ImportNotice(this.error);
 
-  final String code;
-  final String message;
+  final CoreError error;
+
+  String get code => error.code;
 }
 
 /// Estado de las importaciones y de los trabajos vivos. Inmutable.
@@ -71,9 +74,13 @@ class ImportState {
   }
 
   /// Motivo del tooltip «Error»: el de `jobs.progress` `failed`; si no, el de la lista.
-  String? separationErrorFor(ProjectSummary p) {
+  /// El de `jobs.progress` se traduce por código; el de la lista es texto persistido (sin código).
+  String? separationErrorFor(AppLocalizations l, ProjectSummary p) {
     final j = jobs[p.id];
-    if (j != null && j.state == JobState.failed && j.error != null) return j.error;
+    final e = j?.error;
+    if (j != null && j.state == JobState.failed && e != null) {
+      return sourceOrCoreText(l, e.code, e.message, e.args);
+    }
     return p.separationError;
   }
 
@@ -170,6 +177,6 @@ class ImportStore extends Notifier<ImportState> {
   }
 
   void _fail(CoreError e) {
-    if (ref.mounted) state = state.copyWith(notice: ImportNotice(code: e.code, message: e.message));
+    if (ref.mounted) state = state.copyWith(notice: ImportNotice(e));
   }
 }

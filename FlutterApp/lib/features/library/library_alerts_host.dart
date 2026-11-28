@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:toneforge/core/core_client.dart';
 
 import 'dialogs/duplicate_dialog.dart';
 import 'import_store.dart';
@@ -51,7 +50,7 @@ class _LibraryAlertsHostState extends ConsumerState<LibraryAlertsHost> {
 
   void _notice(ImportNotice n) {
     ref.read(importStoreProvider.notifier).dismissNotice();
-    _queue.add(() => showCoreErrorAlert(context, CoreError(n.code, n.message)));
+    _queue.add(() => showCoreErrorAlert(context, n.error));
     _drain();
   }
 

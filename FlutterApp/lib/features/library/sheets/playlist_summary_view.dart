@@ -4,6 +4,7 @@ import 'package:toneforge/contract/playlist.dart';
 import 'package:toneforge/features/library/library_metrics.dart';
 import 'package:toneforge/features/library/playlist_store.dart';
 import 'package:toneforge/features/library/sheets/playlist_table.dart';
+import 'package:toneforge/features/library/source_messages.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
 import 'package:toneforge/theme/typography.dart';
@@ -105,6 +106,7 @@ class _FailedRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final e = item.error;
     return PlaylistRow(
       child: Row(
@@ -121,10 +123,10 @@ class _FailedRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: TfSpace.s2,
                 children: [
-                  Text(e.title, style: TfText.body(TfSize.font13, TfWeight.semibold).copyWith(color: TfColors.danger)),
-                  if (e.detail.isNotEmpty)
+                  Text(playlistErrorTexts(l, e).title, style: TfText.body(TfSize.font13, TfWeight.semibold).copyWith(color: TfColors.danger)),
+                  if (playlistErrorTexts(l, e).detail.isNotEmpty)
                     Text(
-                      e.detail,
+                      playlistErrorTexts(l, e).detail,
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TfText.body(TfSize.font12).copyWith(color: TfColors.muted),

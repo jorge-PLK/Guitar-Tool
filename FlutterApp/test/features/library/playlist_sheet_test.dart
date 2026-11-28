@@ -249,6 +249,39 @@ void main() {
     expect(_store.calls, ['close true', 'close false']);
   });
 
+  testWidgets('error de lista traducido por código y args, no por el texto del núcleo', (tester) async {
+    final j = await _fixture(tester, 'error');
+    j['error'] = {
+      'code': 'http-status',
+      'title': 'TITULO CRUDO',
+      'detail': 'DETALLE CRUDO',
+      'suggestsUpdate': false,
+      'args': {'status': 503},
+    };
+    await _open(tester, j);
+    expect(find.text(_l.library_srcHttpStatusTitle), findsOneWidget);
+    expect(find.text(_l.library_srcHttpStatusDetail(503)), findsOneWidget);
+    expect(find.text('TITULO CRUDO'), findsNothing);
+    expect(find.text('DETALLE CRUDO'), findsNothing);
+  });
+
+  testWidgets('fila de lista fallida: chip por código del error del tema', (tester) async {
+    final base = await _fixture(tester, 'running');
+    final j = _withItems(base, (items) {
+      items[0]['status'] = 'failed';
+      items[0]['error'] = {
+        'code': 'http-status',
+        'title': 'CRUDO',
+        'detail': 'CRUDO',
+        'suggestsUpdate': false,
+        'args': {'status': 404},
+      };
+    });
+    await _open(tester, j);
+    expect(find.text(_l.library_srcHttpStatusTitle), findsWidgets);
+    expect(find.text('CRUDO'), findsNothing);
+  });
+
   testWidgets('golden de elegir temas', (tester) async {
     final base = _totals(await _fixture(tester, 'tracks'), selected: 2, inLibrary: 1);
     final j = _withItems(base, (items) {

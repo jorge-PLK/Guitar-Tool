@@ -126,6 +126,16 @@ void main() {
       _coreError(name);
     }
 
+    _roundTrip('playlist.changed.warnings.event.json', PlaylistSnapshot.fromJson, (s) => s.toJson());
+
+    test('playlist.changed.warnings: warnings y update.error son CoreMessage', () async {
+      final s = PlaylistSnapshot.fromJson(await _fixture('playlist.changed.warnings.event.json'));
+      expect(s.warnings.single.code, 'playlist-separate-failed');
+      expect(s.warnings.single.args['title'], 'Luna');
+      expect(s.update.error?.code, 'update-failed');
+      expect(s.update.error?.args['detail'], 'sin red');
+    });
+
     test('link.resolve.playlist: playlistSnapshot decodifica el campo crudo',
         () async {
       final json = await _fixtureAt('link/link.resolve.playlist.result.json');

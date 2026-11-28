@@ -5857,6 +5857,138 @@ abstract class AppLocalizations {
   /// **'Error desconocido'**
   String get error_unknown;
 
+  /// Mensaje del núcleo (código import-notice-m4a-fallback).
+  ///
+  /// In es, this message translates to:
+  /// **'Sin Opus: descargado en M4A, agudos hasta ~16 kHz'**
+  String get error_importNoticeM4aFallback;
+
+  /// Mensaje del núcleo (código separation-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail}'**
+  String error_separationFailed(String detail);
+
+  /// Mensaje del núcleo (código analysis-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail}'**
+  String error_analysisFailed(String detail);
+
+  /// Mensaje del núcleo (código guitar-split-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail}'**
+  String error_guitarSplitFailed(String detail);
+
+  /// Mensaje del núcleo (código video-conversion-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail}'**
+  String error_videoConversionFailed(String detail);
+
+  /// Mensaje del núcleo (código playlist-separate-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo separar {title}: {detail}'**
+  String error_playlistSeparateFailed(String title, String detail);
+
+  /// Mensaje del núcleo (código import-unsupported-format).
+  ///
+  /// In es, this message translates to:
+  /// **'Formato no admitido (wav, flac o mp3): {name}'**
+  String error_importUnsupportedFormat(String name);
+
+  /// Mensaje del núcleo (código import-file-not-found).
+  ///
+  /// In es, this message translates to:
+  /// **'No existe el fichero: {path}'**
+  String error_importFileNotFound(String path);
+
+  /// Mensaje del núcleo (código take-not-found).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay ninguna toma con id {takeId}.'**
+  String error_takeNotFound(String takeId);
+
+  /// Mensaje del núcleo (código take-audio-missing).
+  ///
+  /// In es, this message translates to:
+  /// **'La toma no existe o no tiene audio procesado.'**
+  String get error_takeAudioMissing;
+
+  /// Mensaje del núcleo (código delete-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo eliminar del disco: {detail}'**
+  String error_deleteFailed(String detail);
+
+  /// Mensaje del núcleo (código trash-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo mover a la Papelera: {detail}'**
+  String error_trashFailed(String detail);
+
+  /// Mensaje del núcleo (código internal).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail}'**
+  String error_internal(String detail);
+
+  /// Mensaje del núcleo (código relocate-in-progress).
+  ///
+  /// In es, this message translates to:
+  /// **'Ya se está cambiando la carpeta.'**
+  String get error_relocateInProgress;
+
+  /// Mensaje del núcleo (código project-folder-missing).
+  ///
+  /// In es, this message translates to:
+  /// **'La carpeta del tema no existe.'**
+  String get error_projectFolderMissing;
+
+  /// Mensaje del núcleo (código library-reveal-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir la carpeta: {detail}'**
+  String error_libraryRevealFailed(String detail);
+
+  /// Mensaje del núcleo (código reveal-file-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo mostrar el fichero: {detail}'**
+  String error_revealFileFailed(String detail);
+
+  /// Mensaje del núcleo (código no-projects-folder).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay carpeta de proyectos configurada.'**
+  String get error_noProjectsFolder;
+
+  /// Mensaje del núcleo (código no-projects-folder).
+  ///
+  /// In es, this message translates to:
+  /// **'La carpeta de proyectos no existe: {path}'**
+  String error_projectsFolderMissing(String path);
+
+  /// Mensaje del núcleo (código projects-folder-save-failed).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la carpeta de proyectos: {detail}'**
+  String error_projectsFolderSaveFailed(String detail);
+
+  /// Mensaje del núcleo (código playlist-item-not-found).
+  ///
+  /// In es, this message translates to:
+  /// **'Ese tema no está en la lista ({id}).'**
+  String error_playlistItemNotFound(String id);
+
+  /// Mensaje del núcleo (código playlist-candidate-not-found).
+  ///
+  /// In es, this message translates to:
+  /// **'Ese candidato no es de este tema.'**
+  String get error_playlistCandidateNotFound;
+
   /// No description provided for @audioErrorNotConnected.
   ///
   /// In es, this message translates to:

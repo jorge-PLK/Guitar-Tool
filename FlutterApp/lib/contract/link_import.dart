@@ -1,4 +1,5 @@
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 import 'json_read.dart';
 import 'link_resolve.dart';
 
@@ -206,23 +207,6 @@ class CancelledResult {
   Json toJson() => {'cancelled': cancelled};
 }
 
-/// Error de `link.finished` (`error.code`, `error.message`).
-class LinkFailure {
-  const LinkFailure({required this.code, required this.message});
-
-  factory LinkFailure.fromJson(Json json) => LinkFailure(
-    code: json['code'] as String,
-    message: json['message'] as String,
-  );
-
-  final String code;
-
-  /// `"<título>\n<detalle>"` o solo el título.
-  final String message;
-
-  Json toJson() => {'code': code, 'message': message};
-}
-
 /// Evento `link.finished`: uno por cada `link.import` al terminar.
 class LinkFinished {
   const LinkFinished({
@@ -237,10 +221,12 @@ class LinkFinished {
     jobId: json['jobId'] as String,
     id: json['id'] as String?,
     duplicate: json['duplicate'] as bool,
-    notices: List.unmodifiable((json['notices'] as List<Object?>).cast<String>()),
+    notices: List.unmodifiable([
+      for (final n in json['notices'] as List<Object?>) CoreMessage.fromJson(n as Json),
+    ]),
     error: json['error'] == null
         ? null
-        : LinkFailure.fromJson(json['error'] as Json),
+        : CoreMessage.fromJson(json['error'] as Json),
   );
 
   final String jobId;
@@ -250,16 +236,16 @@ class LinkFinished {
   final bool duplicate;
 
   /// Avisos no fatales de la descarga.
-  final List<String> notices;
+  final List<CoreMessage> notices;
 
   /// Ausente si es nulo. Si se canceló, `code == "cancelled"`.
-  final LinkFailure? error;
+  final CoreMessage? error;
 
   Json toJson() => {
     'jobId': jobId,
     if (id != null) 'id': id,
     'duplicate': duplicate,
-    'notices': notices,
+    'notices': [for (final n in notices) n.toJson()],
     if (error != null) 'error': error?.toJson(),
   };
 }

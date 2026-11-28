@@ -85,4 +85,37 @@ void main() {
     await tester.pump(_ms);
     expect(find.text(_l.library_noticeOk), findsNothing);
   });
+
+  testWidgets('host: aviso de importación traducido por código con título library_noticeTitle', (tester) async {
+    late ProviderContainer c;
+    late MockCore core;
+    await tester.runAsync(() async {
+      await loadTfFonts();
+      final r = await setup(projects: [project('00000000-0000-0000-0000-000000000005', 'Delta')]);
+      c = r.$1;
+      core = r.$2;
+    });
+    setTestSurface(tester, const Size(800, 600));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: c,
+        child: WidgetsApp(
+          color: TfColors.bg,
+          locale: const Locale('es'),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          pageRouteBuilder: <T>(RouteSettings s, WidgetBuilder b) =>
+              PageRouteBuilder<T>(settings: s, pageBuilder: (ctx, a, b2) => b(ctx)),
+          home: const LibraryAlertsHost(child: SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pump();
+    core.failWith('import.file', const CoreError('import-unsupported-format', 'crudo', {'name': 'a.wav'}));
+    await tester.runAsync(() => c.read(importStoreProvider.notifier).importPaths(['/x/a.wav']));
+    await tester.pump(_ms);
+    expect(find.text(_l.library_noticeTitle), findsOneWidget);
+    expect(find.text(_l.error_importUnsupportedFormat('a.wav')), findsOneWidget);
+    expect(find.text('crudo'), findsNothing);
+  });
 }

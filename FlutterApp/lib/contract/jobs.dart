@@ -1,4 +1,5 @@
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 
 /// Etapa de un trabajo (`JobInfo.stage`). Valor no previsto → [unknown].
 enum JobStage {
@@ -59,7 +60,7 @@ class JobInfo {
         state: JobState.fromRaw(json['state'] as String),
         fraction: (json['fraction'] as num?)?.toDouble(),
         text: json['text'] as String,
-        error: json['error'] as String?,
+        error: json['error'] == null ? null : CoreMessage.fromJson(json['error'] as Json),
       );
 
   /// UUID del tema, `import-N`, `link-N` o `playlist-<id>`.
@@ -73,7 +74,7 @@ class JobInfo {
   final String text;
 
   /// Ausente si es nulo.
-  final String? error;
+  final CoreMessage? error;
 
   bool get isLinkJob => id.startsWith('link-');
   bool get isPlaylistJob => id.startsWith('playlist-');
@@ -86,7 +87,7 @@ class JobInfo {
         'state': state.raw,
         if (fraction != null) 'fraction': fraction,
         'text': text,
-        if (error != null) 'error': error,
+        if (error != null) 'error': error!.toJson(),
       };
 }
 

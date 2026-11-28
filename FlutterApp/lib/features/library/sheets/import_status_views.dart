@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/library/link_import_store.dart';
 import 'package:toneforge/features/library/sheets/import_banner.dart';
 import 'package:toneforge/features/library/source_messages.dart';
@@ -175,7 +176,7 @@ class ImportDoneView extends ConsumerWidget {
         const _Headline(TfIcon.checkmarkCircleFill),
         for (final n in notices) ...[
           const SizedBox(height: TfSpace.s14),
-          ImportBanner(text: n, tone: ImportBannerTone.warning),
+          ImportBanner(text: coreMessageText(l, n), tone: ImportBannerTone.warning),
         ],
         const SizedBox(height: TfSpace.s14),
         _Actions([TfPrimaryButton(label: l.library_importClose, onPressed: onClose)]),

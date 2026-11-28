@@ -3525,6 +3525,107 @@ class AppLocalizationsEn extends AppLocalizations {
   String get error_unknown => 'Unknown error';
 
   @override
+  String get error_importNoticeM4aFallback =>
+      'No Opus: downloaded as M4A, highs up to ~16 kHz';
+
+  @override
+  String error_separationFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_analysisFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_guitarSplitFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_videoConversionFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_playlistSeparateFailed(String title, String detail) {
+    return 'Could not separate $title: $detail';
+  }
+
+  @override
+  String error_importUnsupportedFormat(String name) {
+    return 'Unsupported format (wav, flac or mp3): $name';
+  }
+
+  @override
+  String error_importFileNotFound(String path) {
+    return 'File not found: $path';
+  }
+
+  @override
+  String error_takeNotFound(String takeId) {
+    return 'There is no take with id $takeId.';
+  }
+
+  @override
+  String get error_takeAudioMissing =>
+      'The take does not exist or has no processed audio.';
+
+  @override
+  String error_deleteFailed(String detail) {
+    return 'Could not delete from disk: $detail';
+  }
+
+  @override
+  String error_trashFailed(String detail) {
+    return 'Could not move to the Trash: $detail';
+  }
+
+  @override
+  String error_internal(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String get error_relocateInProgress => 'The folder is already being changed.';
+
+  @override
+  String get error_projectFolderMissing => 'The song folder does not exist.';
+
+  @override
+  String error_libraryRevealFailed(String detail) {
+    return 'Could not open the folder: $detail';
+  }
+
+  @override
+  String error_revealFileFailed(String detail) {
+    return 'Could not show the file: $detail';
+  }
+
+  @override
+  String get error_noProjectsFolder => 'No projects folder is set.';
+
+  @override
+  String error_projectsFolderMissing(String path) {
+    return 'The projects folder does not exist: $path';
+  }
+
+  @override
+  String error_projectsFolderSaveFailed(String detail) {
+    return 'Could not save the projects folder: $detail';
+  }
+
+  @override
+  String error_playlistItemNotFound(String id) {
+    return 'That song is not in the list ($id).';
+  }
+
+  @override
+  String get error_playlistCandidateNotFound =>
+      'That candidate does not belong to this song.';
+
+  @override
   String get audioErrorNotConnected =>
       'Could not play: the audio output is not connected. Check it in Settings.';
 

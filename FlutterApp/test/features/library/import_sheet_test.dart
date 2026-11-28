@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/link_import.dart';
 import 'package:toneforge/core/core_client.dart';
 import 'package:toneforge/core/core_providers.dart';
@@ -204,7 +205,7 @@ void main() {
 
   testWidgets('hecho sin avisos cierra; con avisos no', (tester) async {
     await _open(tester, const LinkImportState());
-    await _put(tester, const LinkImportState(screen: LinkImportScreen.done, notices: ['aviso']));
+    await _put(tester, const LinkImportState(screen: LinkImportScreen.done, notices: [CoreMessage(code: 'import-notice-m4a-fallback', message: 'aviso')]));
     expect(find.byType(ImportSheetBody), findsOneWidget);
     await _put(tester, const LinkImportState(screen: LinkImportScreen.empty));
     await _put(tester, const LinkImportState(screen: LinkImportScreen.done));

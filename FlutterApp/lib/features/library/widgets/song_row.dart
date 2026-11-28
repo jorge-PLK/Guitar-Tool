@@ -144,7 +144,7 @@ class _StateChip extends ConsumerWidget {
         ),
       SeparationState.done => TfChip(l.library_stateDone, kind: TfChipKind.ok),
       SeparationState.failed => TfTooltip(
-          message: imports.separationErrorFor(entry) ?? l.library_stateFailedUnknown,
+          message: imports.separationErrorFor(l, entry) ?? l.library_stateFailedUnknown,
           child: TfChip(l.library_stateFailed, kind: TfChipKind.error),
         ),
       _ => TfChip(l.library_stateImported, kind: TfChipKind.neutral),

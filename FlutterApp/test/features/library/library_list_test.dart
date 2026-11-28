@@ -22,6 +22,7 @@ import 'package:toneforge/theme/typography.dart';
 import 'package:toneforge/widgets/tf_chip.dart';
 import 'package:toneforge/widgets/tf_list_row.dart';
 import 'package:toneforge/widgets/tf_song_cover.dart';
+import 'package:toneforge/widgets/tf_tooltip.dart';
 
 import '../../support/harness.dart';
 
@@ -198,6 +199,28 @@ void main() {
     await _pump(tester, const ImportingRow(job: job));
     expect(find.text('riff.wav'), findsOneWidget);
     expect(find.text('Importando 40 %'), findsOneWidget);
+  });
+
+  testWidgets('chip Error: tooltip por código del trabajo (separation-failed) y respaldo de la lista', (tester) async {
+    await _pump(tester, const LibraryScreen());
+    final l = AppLocalizations.of(tester.element(find.byType(SongTable)));
+    String? tip() => tester
+        .widgetList<TfTooltip>(find.byType(TfTooltip))
+        .map((t) => t.message)
+        .where((m) => m.contains('Sin memoria') || m.contains('modelo roto'))
+        .firstOrNull;
+    expect(tip(), 'Sin memoria');
+    _core.emit('jobs.progress', {
+      'id': '4',
+      'title': 'Wonderwall',
+      'stage': 'separation',
+      'state': 'failed',
+      'text': '',
+      'error': {'code': 'separation-failed', 'message': 'crudo', 'args': {'detail': 'modelo roto'}},
+    });
+    await tester.runAsync(() async => pumpEventQueue());
+    await tester.pump();
+    expect(tip(), l.error_separationFailed('modelo roto'));
   });
 
   testWidgets('indicador: oculto sin lista y texto traducido por paso', (tester) async {

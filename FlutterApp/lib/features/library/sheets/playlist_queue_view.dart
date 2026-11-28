@@ -5,6 +5,7 @@ import 'package:toneforge/features/library/library_metrics.dart';
 import 'package:toneforge/features/library/playlist_store.dart';
 import 'package:toneforge/features/library/sheets/import_banner.dart';
 import 'package:toneforge/features/library/sheets/playlist_table.dart';
+import 'package:toneforge/features/library/source_messages.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/fmt.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -51,11 +52,11 @@ class PlaylistQueueView extends ConsumerWidget {
         TfAccentBar(value: progress),
         if (stopped && err != null) ...[
           ImportBanner(
-            text: '${err.title}. ${err.code == 'rate-limited' ? l.library_plRateLimitedHint : err.detail}',
+            text: '${playlistErrorTexts(l, err).title}. ${err.code == 'rate-limited' ? l.library_plRateLimitedHint : playlistErrorTexts(l, err).detail}',
           ),
           if (snap!.update.alreadyLatest)
             ImportBanner(text: l.library_plLatestKept, tone: ImportBannerTone.warning),
-          if (snap.update.error != null) ImportBanner(text: snap.update.error!),
+          if (snap.update.error != null) ImportBanner(text: sourceOrCoreText(l, snap.update.error!.code, snap.update.error!.message, snap.update.error!.args)),
         ],
         Expanded(child: PlaylistTable(children: [for (final i in s.queueRows) PlaylistQueueRow(item: i)])),
         PlaylistActions(
@@ -106,7 +107,7 @@ class PlaylistQueueRow extends StatelessWidget {
       PlaylistItemStatus.imported => TfChip(l.library_plQImported, kind: TfChipKind.ok),
       PlaylistItemStatus.skipped => TfChip(l.library_plQSkipped, kind: TfChipKind.neutral),
       PlaylistItemStatus.inLibrary => TfChip(l.library_plQInLibrary, kind: TfChipKind.neutral),
-      PlaylistItemStatus.failed => TfChip(item.error?.title ?? '', kind: TfChipKind.error),
+      PlaylistItemStatus.failed => TfChip(item.error == null ? '' : playlistErrorTexts(l, item.error!).title, kind: TfChipKind.error),
       _ => Text(l.library_plQQueued, style: TfText.body(TfSize.font12).copyWith(color: TfColors.muted)),
     };
     return PlaylistRow(

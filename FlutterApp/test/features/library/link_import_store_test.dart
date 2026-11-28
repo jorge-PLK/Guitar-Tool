@@ -44,7 +44,7 @@ Json spotifyTrack() => {
   'appURL': 'spotify:track:1',
 };
 
-Json finished({String jobId = 'link-1', bool dup = false, Json? error, List<String> notices = const []}) => {
+Json finished({String jobId = 'link-1', bool dup = false, Json? error, List<Json> notices = const []}) => {
   'jobId': jobId,
   'id': ?(error == null ? kUuid : null),
   'duplicate': dup,
@@ -212,10 +212,10 @@ void main() {
       await pumpEventQueue();
       expect(sv(c).workPhase, LinkWorkPhase.importing);
       expect(sv(c).canCancel, isFalse);
-      core.emit('link.finished', finished(notices: ['Aviso']));
+      core.emit('link.finished', finished(notices: [{'code': 'import-notice-m4a-fallback', 'message': 'Aviso'}]));
       await pumpEventQueue();
       expect(sv(c).screen, LinkImportScreen.done);
-      expect(sv(c).notices, ['Aviso']);
+      expect(sv(c).notices.single.code, 'import-notice-m4a-fallback');
       expect(sv(c).importedId, kUuid);
     });
 

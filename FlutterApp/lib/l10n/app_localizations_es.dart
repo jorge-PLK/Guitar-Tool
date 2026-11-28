@@ -3541,6 +3541,108 @@ class AppLocalizationsEs extends AppLocalizations {
   String get error_unknown => 'Error desconocido';
 
   @override
+  String get error_importNoticeM4aFallback =>
+      'Sin Opus: descargado en M4A, agudos hasta ~16 kHz';
+
+  @override
+  String error_separationFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_analysisFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_guitarSplitFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_videoConversionFailed(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_playlistSeparateFailed(String title, String detail) {
+    return 'No se pudo separar $title: $detail';
+  }
+
+  @override
+  String error_importUnsupportedFormat(String name) {
+    return 'Formato no admitido (wav, flac o mp3): $name';
+  }
+
+  @override
+  String error_importFileNotFound(String path) {
+    return 'No existe el fichero: $path';
+  }
+
+  @override
+  String error_takeNotFound(String takeId) {
+    return 'No hay ninguna toma con id $takeId.';
+  }
+
+  @override
+  String get error_takeAudioMissing =>
+      'La toma no existe o no tiene audio procesado.';
+
+  @override
+  String error_deleteFailed(String detail) {
+    return 'No se pudo eliminar del disco: $detail';
+  }
+
+  @override
+  String error_trashFailed(String detail) {
+    return 'No se pudo mover a la Papelera: $detail';
+  }
+
+  @override
+  String error_internal(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String get error_relocateInProgress => 'Ya se está cambiando la carpeta.';
+
+  @override
+  String get error_projectFolderMissing => 'La carpeta del tema no existe.';
+
+  @override
+  String error_libraryRevealFailed(String detail) {
+    return 'No se pudo abrir la carpeta: $detail';
+  }
+
+  @override
+  String error_revealFileFailed(String detail) {
+    return 'No se pudo mostrar el fichero: $detail';
+  }
+
+  @override
+  String get error_noProjectsFolder =>
+      'No hay carpeta de proyectos configurada.';
+
+  @override
+  String error_projectsFolderMissing(String path) {
+    return 'La carpeta de proyectos no existe: $path';
+  }
+
+  @override
+  String error_projectsFolderSaveFailed(String detail) {
+    return 'No se pudo guardar la carpeta de proyectos: $detail';
+  }
+
+  @override
+  String error_playlistItemNotFound(String id) {
+    return 'Ese tema no está en la lista ($id).';
+  }
+
+  @override
+  String get error_playlistCandidateNotFound =>
+      'Ese candidato no es de este tema.';
+
+  @override
   String get audioErrorNotConnected =>
       'No se pudo reproducir: la salida de audio no está conectada. Revísala en Ajustes.';
 

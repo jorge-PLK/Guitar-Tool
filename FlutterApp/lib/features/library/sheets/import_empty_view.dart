@@ -47,7 +47,7 @@ class _ImportEmptyViewState extends ConsumerState<ImportEmptyView> {
     final tracks = s.spotifyTracks;
     final Widget area;
     if (err != null) {
-      final msg = sourceErrorTexts(l, LinkImportError(code: err.code, message: err.message)).title;
+      final msg = sourceErrorTexts(l, LinkImportError.fromCore(err)).title;
       area = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: TfSpace.s14,

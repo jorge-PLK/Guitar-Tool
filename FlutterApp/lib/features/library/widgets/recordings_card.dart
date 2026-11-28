@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/library_detail.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/library/project_detail_store.dart';
 import 'package:toneforge/features/library/widgets/part_box.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
@@ -43,7 +44,7 @@ class RecordingsCard extends ConsumerWidget {
               for (final p in withTakes) PartBox(projectId: projectId, part: p),
             if (takeError != null)
               Text(
-                l.library_takeDeleteError(takeError.message),
+                l.library_takeDeleteError(coreErrorText(l, takeError)),
                 style: TfText.body(TfSize.font12).copyWith(color: TfColors.danger, decoration: TextDecoration.none),
               ),
           ],

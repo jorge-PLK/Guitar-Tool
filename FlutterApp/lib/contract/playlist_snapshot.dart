@@ -1,4 +1,5 @@
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 import 'json_read.dart';
 import 'playlist_enums.dart';
 import 'playlist_info.dart';
@@ -42,8 +43,8 @@ class PlaylistSnapshot {
     summary: PlaylistSummaryInfo.fromJson(json['summary'] as Json),
     progress: jsonDouble(json['progress']),
     update: PlaylistUpdateInfo.fromJson(json['update'] as Json),
-    warnings: List<String>.unmodifiable([
-      for (final w in json['warnings'] as List<Object?>) w as String,
+    warnings: List<CoreMessage>.unmodifiable([
+      for (final w in json['warnings'] as List<Object?>) CoreMessage.fromJson(w as Json),
     ]),
     items: jsonList(json['items'], PlaylistItemInfo.fromJson),
   );
@@ -78,7 +79,7 @@ class PlaylistSnapshot {
   final PlaylistUpdateInfo update;
 
   /// Avisos no fatales.
-  final List<String> warnings;
+  final List<CoreMessage> warnings;
   final List<PlaylistItemInfo> items;
 
   Json toJson() => {
@@ -96,7 +97,7 @@ class PlaylistSnapshot {
     'summary': summary.toJson(),
     'progress': progress,
     'update': update.toJson(),
-    'warnings': [...warnings],
+    'warnings': [for (final w in warnings) w.toJson()],
     'items': [for (final i in items) i.toJson()],
   };
 }

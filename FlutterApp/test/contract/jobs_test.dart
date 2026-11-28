@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toneforge/contract/jobs.dart';
-import 'package:toneforge/core/core_client.dart' show Json;
+import 'package:toneforge/core/core_client.dart' show CoreError, Json;
 import 'package:toneforge/core/mock_core.dart';
 
 Future<Json> _fixture(String name) async {
@@ -47,6 +47,22 @@ void main() {
     expect(job.fraction, 0.25);
     expect(job.isImportJob, isFalse);
     expect(job.toJson(), equals(json));
+  });
+
+  test('jobs.progress.failed.event: error es CoreMessage con args', () async {
+    final json = await _fixture('jobs.progress.failed.event.json');
+    final job = JobInfo.fromJson(json);
+    expect(job.state, JobState.failed);
+    expect(job.error?.code, 'separation-failed');
+    expect(job.error?.args['detail'], 'modelo roto');
+    expect(job.toJson(), equals(json));
+  });
+
+  test('import.file.error: CoreError lee code y args', () async {
+    final json = await _fixture('import.file.error.json');
+    final e = CoreError.fromJson(json);
+    expect(e.code, 'import-file-not-found');
+    expect(e.args['path'], '/<dir>/no.mp3');
   });
 
   test('valores de stage y state no previstos caen en unknown', () {

@@ -1,3 +1,4 @@
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/jobs.dart';
 import 'package:toneforge/contract/link_import.dart';
 import 'package:toneforge/contract/link_resolve.dart';
@@ -106,7 +107,7 @@ class LinkImportState {
   final LinkWorkPhase workPhase;
 
   /// Avisos de la importación terminada (pantalla `done`).
-  final List<String> notices;
+  final List<CoreMessage> notices;
 
   /// Error de la pantalla `error`; en `candidates` es el banner de error.
   final LinkImportError? error;
@@ -182,7 +183,7 @@ class LinkImportState {
     Object? jobId = _keep,
     Object? progress = _keep,
     LinkWorkPhase? workPhase,
-    List<String>? notices,
+    List<CoreMessage>? notices,
     Object? error = _keep,
     bool? alreadyLatest,
     Object? duplicateOf = _keep,

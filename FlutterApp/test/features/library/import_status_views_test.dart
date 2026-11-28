@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/link_resolve.dart';
 import 'package:toneforge/core/core_providers.dart';
 import 'package:toneforge/core/mock_core.dart';
@@ -124,11 +125,17 @@ void main() {
     }
     expect(sourceErrorTexts(l, const LinkImportError(code: 'unsupported-link', message: 'x')).detail, l.library_importSupported);
     expect(
-      sourceErrorTexts(l, const LinkImportError(code: 'extractor-broken', message: 'yt-dlp (versión 2026.1)')).title,
+      sourceErrorTexts(
+        l,
+        const LinkImportError(code: 'extractor-broken', message: 'yt-dlp', args: {'version': '2026.1'}),
+      ).title,
       l.library_srcExtractorBrokenTitleVersion('2026.1'),
     );
     expect(
-      sourceErrorTexts(l, const LinkImportError(code: 'extractor-broken', message: 'yt-dlp')).title,
+      sourceErrorTexts(
+        l,
+        const LinkImportError(code: 'extractor-broken', message: 'yt-dlp (versión 2026.1)'),
+      ).title,
       l.library_srcExtractorBrokenTitle,
     );
     final unknown = sourceErrorTexts(l, const LinkImportError(code: 'zzz', message: 'raro'));
@@ -191,7 +198,7 @@ void main() {
   testWidgets('hecho: avisos y Cerrar', (tester) async {
     final l = await _pump(
       tester,
-      const LinkImportState(screen: LinkImportScreen.done, notices: ['Aviso uno', 'Aviso dos']),
+      const LinkImportState(screen: LinkImportScreen.done, notices: [CoreMessage(code: 'x', message: 'Aviso uno'), CoreMessage(code: 'x', message: 'Aviso dos')]),
       () => const ImportDoneView(onClose: _close),
     );
     expect(find.text(l.library_importDone), findsOneWidget);
@@ -199,6 +206,19 @@ void main() {
     expect(find.text('Aviso dos'), findsOneWidget);
     await tester.tap(find.text(l.library_importClose));
     expect(_closed, 1);
+  });
+
+  testWidgets('hecho: aviso con código se traduce', (tester) async {
+    final l = await _pump(
+      tester,
+      const LinkImportState(
+        screen: LinkImportScreen.done,
+        notices: [CoreMessage(code: 'import-notice-m4a-fallback', message: 'texto crudo')],
+      ),
+      () => const ImportDoneView(onClose: _close),
+    );
+    expect(find.text(l.error_importNoticeM4aFallback), findsOneWidget);
+    expect(find.text('texto crudo'), findsNothing);
   });
 
   group('repetido', () {

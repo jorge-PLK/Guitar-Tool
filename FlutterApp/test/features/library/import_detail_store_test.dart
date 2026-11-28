@@ -9,6 +9,7 @@ import 'package:toneforge/core/core_providers.dart';
 import 'package:toneforge/core/mock_core.dart';
 import 'package:toneforge/features/library/import_store.dart';
 import 'package:toneforge/features/library/project_detail_store.dart';
+import 'package:toneforge/l10n/app_localizations_es.dart';
 
 const id1 = '00000000-0000-0000-0000-000000000001';
 
@@ -19,7 +20,7 @@ Json job(String id, String stage, String state, {double? fraction, String? error
   'state': state,
   'fraction': ?fraction,
   'text': '',
-  'error': ?error,
+  'error': error == null ? null : {'code': 'separation-failed', 'message': error, 'args': {'detail': error}},
 };
 
 Future<(ProviderContainer, MockCore)> setup() async {
@@ -70,13 +71,13 @@ void main() {
       await pumpEventQueue();
       final s = c.read(importStoreProvider);
       expect(s.separationStateFor(p), SeparationState.failed);
-      expect(s.separationErrorFor(p), 'Sin memoria');
+      expect(s.separationErrorFor(AppLocalizationsEs(), p), 'Sin memoria');
 
       core.emit('jobs.progress', job(id1, 'separation', 'done'));
       await pumpEventQueue();
       final s2 = c.read(importStoreProvider);
       expect(s2.separationStateFor(p), SeparationState.none);
-      expect(s2.separationErrorFor(p), 'viejo');
+      expect(s2.separationErrorFor(AppLocalizationsEs(), p), 'viejo');
     });
 
     test('importPaths filtra a wav/flac/mp3 y llama import.file una a una en serie', () async {
@@ -130,7 +131,7 @@ void main() {
       await c.read(importStoreProvider.notifier).importPaths(['/a.wav', '/b.wav']);
       final s = c.read(importStoreProvider);
       expect(s.notice?.code, 'not-found');
-      expect(s.notice?.message, 'No existe');
+      expect(s.notice?.error.message, 'No existe');
       expect(core.calls.where((x) => x.method == 'import.file').length, 2);
     });
 

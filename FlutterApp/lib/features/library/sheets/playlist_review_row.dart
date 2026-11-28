@@ -7,6 +7,7 @@ import 'package:toneforge/features/library/playlist_store.dart';
 import 'package:toneforge/features/library/sheets/candidate_row.dart';
 import 'package:toneforge/features/library/sheets/playlist_phase_parts.dart';
 import 'package:toneforge/features/library/sheets/playlist_table.dart';
+import 'package:toneforge/features/library/source_messages.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/shell/selected_project.dart';
 import 'package:toneforge/theme/icons.dart';
@@ -71,7 +72,7 @@ class _CandidateMenu extends ConsumerWidget {
 
   String _placeholder(AppLocalizations l) => switch (item.status) {
     PlaylistItemStatus.skipped => l.library_plChoiceSkipped,
-    PlaylistItemStatus.failed => l.library_plChoiceFailed(item.error?.title ?? ''),
+    PlaylistItemStatus.failed => l.library_plChoiceFailed(item.error == null ? '' : playlistErrorTexts(l, item.error!).title),
     PlaylistItemStatus.pending => l.library_plChoicePending,
     _ => item.candidates.isEmpty ? l.library_plChoiceNoResults : l.library_plChoicePick,
   };

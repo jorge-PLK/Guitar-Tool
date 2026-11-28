@@ -1,4 +1,5 @@
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 import 'json_read.dart';
 import 'link_resolve.dart' show LinkCandidateInfo, LinkTrackInfo;
 import 'playlist_enums.dart';
@@ -10,6 +11,7 @@ class PlaylistErrorInfo {
     required this.title,
     required this.detail,
     required this.suggestsUpdate,
+    this.args = const {},
   });
 
   factory PlaylistErrorInfo.fromJson(Json json) => PlaylistErrorInfo(
@@ -17,10 +19,14 @@ class PlaylistErrorInfo {
     title: json['title'] as String,
     detail: json['detail'] as String,
     suggestsUpdate: json['suggestsUpdate'] as bool,
+    args: json['args'] == null ? const {} : Map<String, Object?>.from(json['args'] as Json),
   );
 
   /// Mismos códigos que `SourceMessages.code`.
   final String code;
+
+  /// Datos del error (`version`, `name`, `status`, `detail`); ausente = vacío.
+  final Json args;
   final String title;
   final String detail;
 
@@ -32,6 +38,7 @@ class PlaylistErrorInfo {
     'title': title,
     'detail': detail,
     'suggestsUpdate': suggestsUpdate,
+    if (args.isNotEmpty) 'args': args,
   };
 }
 
@@ -136,19 +143,19 @@ class PlaylistUpdateInfo {
   factory PlaylistUpdateInfo.fromJson(Json json) => PlaylistUpdateInfo(
     updating: json['updating'] as bool,
     alreadyLatest: json['alreadyLatest'] as bool,
-    error: json['error'] as String?,
+    error: json['error'] == null ? null : CoreMessage.fromJson(json['error'] as Json),
   );
 
   final bool updating;
   final bool alreadyLatest;
 
   /// Ausente si es nulo.
-  final String? error;
+  final CoreMessage? error;
 
   Json toJson() => {
     'updating': updating,
     'alreadyLatest': alreadyLatest,
-    if (error != null) 'error': error,
+    if (error != null) 'error': error!.toJson(),
   };
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/link_resolve.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/library/library_metrics.dart';
 import 'package:toneforge/features/library/link_import_store.dart';
 import 'package:toneforge/features/library/sheets/candidate_row.dart';
@@ -113,7 +114,7 @@ class _ImportCandidatesViewState extends ConsumerState<ImportCandidatesView> {
       if (possible != null) _band(l, possible),
       if (err != null && err.returnsToCandidates) ImportBanner(text: sourceErrorTexts(l, err).detail),
       if (conf != null) _confirmation(l, conf, store) else _list(l, s, r, store),
-      for (final n in s.notices) ImportBanner(text: n, tone: ImportBannerTone.warning),
+      for (final n in s.notices) ImportBanner(text: coreMessageText(l, n), tone: ImportBannerTone.warning),
       Row(
         mainAxisAlignment: MainAxisAlignment.end,
         spacing: TfSpace.s8,
@@ -264,7 +265,7 @@ class _ImportCandidatesViewState extends ConsumerState<ImportCandidatesView> {
         ),
         if (err != null)
           Text(
-            sourceErrorTexts(l, LinkImportError(code: err.code, message: err.message)).title,
+            sourceErrorTexts(l, LinkImportError.fromCore(err)).title,
             style: TfText.body(TfSize.font12).copyWith(color: TfColors.danger),
           ),
       ],

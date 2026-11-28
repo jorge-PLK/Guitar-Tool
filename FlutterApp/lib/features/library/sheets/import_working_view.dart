@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/library/link_import_store.dart';
 import 'package:toneforge/features/library/sheets/import_banner.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
@@ -52,7 +53,7 @@ class ImportWorkingView extends ConsumerWidget {
           ],
         ),
         TfAccentBar(value: p),
-        for (final n in s.notices) ImportBanner(text: n, tone: ImportBannerTone.warning),
+        for (final n in s.notices) ImportBanner(text: coreMessageText(l, n), tone: ImportBannerTone.warning),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
