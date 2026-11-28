@@ -27,7 +27,7 @@ SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 "$PC_HOST")
 steps=(); shot_args=""; models_args=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    sync|core|app|test|fetch|selftest|models) steps+=("$1"); shift ;;
+    sync|core|app|test|fetch|selftest|models|stop|review-c|review-d) steps+=("$1"); shift ;;
     --shot) shot_args="${2:-}"; shift 2 ;;
     --provider) models_args+=" -Provider ${2:-both}"; shift 2 ;;
     --only) models_args+=" -Only ${2:-}"; shift 2 ;;
@@ -44,8 +44,13 @@ cleanup() { [ "$held" = 1 ] && pcq release >>"$log" 2>&1; held=0; }
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 eta=30; for s in "${steps[@]}"; do [ "$s" = models ] && eta=120; done
-pcq acquire "flutter pc.sh ${steps[*]}" --eta "$eta" --wait >>"$log" 2>&1 || { echo "pcq acquire fallo (ver $log)"; exit 2; }
-held=1
+# PC_NO_TURN=1: sin turno pcq (solo Jorge, a mano, cuando decide compartir el PC con quien lo tiene).
+if [ "${PC_NO_TURN:-0}" = 1 ]; then
+  echo "AVISO: sin turno pcq (PC_NO_TURN=1)"
+else
+  pcq acquire "flutter pc.sh ${steps[*]}" --eta "$eta" --wait >>"$log" 2>&1 || { echo "pcq acquire fallo (ver $log)"; exit 2; }
+  held=1
+fi
 
 fail() { echo "paso $1: fallo (log: $log)"; tail -8 "$log"; exit 1; }
 
@@ -126,6 +131,15 @@ models_overlay() {
   done < <(git diff --name-only HEAD -- 'Packages/*.swift')
 }
 step_models() { models_overlay || return 1; models_fixtures || return 1; rps models.ps1 $models_args || { summary; return 1; }; echo "models:"; summary; }
+# stop: cierra toneforge.exe en el PC (una instancia abierta bloquea WebView2Loader.dll y rompe el paso app).
+step_stop() { "${SSH[@]}" 'taskkill //F //IM toneforge.exe' </dev/null >>"$log" 2>&1; echo "stop: toneforge cerrado (si estaba)"; }
+# review-c / review-d: abre la app en el escritorio de Jorge con la copia de «El roce» de C: (NVMe) o de D: (HDD, HEVC).
+step_review_launch() {
+  "${SSH[@]}" "powershell -NoProfile -ExecutionPolicy Bypass -File $PC_P9_WIN/review/$1" </dev/null 2>&1 | tr -d '\r' | tee -a "$log" | tail -3
+  return "${PIPESTATUS[0]}"
+}
+step_review-c() { step_review_launch review-mac-c.ps1; }
+step_review-d() { step_review_launch review-mac-hevc.ps1; }
 step_selftest() { rps selftest.ps1 -Code "${PC_SELFTEST_CODE:-1}" || return 1; }
 step_fetch() {
   local n=0 f

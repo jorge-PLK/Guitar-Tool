@@ -27,7 +27,7 @@ Estado a comprobar al empezar la ola 0 contra `docs/plan/fase-7c.md` («Condici�
 | M1 | Hoja «Encuadre» en el Mac (`takeFrame` tenía `nil`; `MontageServices.swift:73-78` ya tiene rama Mac) | 4 | núcleo, vídeo | resuelto en código (`a5f9eb6`); pendiente de que Jorge compruebe `framingFrame` con vídeo real en el Mac |
 | R3, M2 | Rendimiento de cámara y vista previa en el Mac | P9 | medida | lo sustituye la prueba 3 de P9 (píxeles crudos) |
 | T3 | Guardar fichero y abrir URL desde el anfitrión | 0 | anfitrión Flutter | resuelto en código (b5f880d): `saveFile` y `openURL` por `hostRequest`; falta el lado Dart (F1) |
-| S4 | Modelos embebidos en `Bundle.main` | 5 | empaquetado | abierto |
+| S4 | Modelos embebidos en `Bundle.main` | 5 | empaquetado | pose resuelta (98cf9e8), resto abierto. Pose: el modelo va empaquetado en `<exe>\models\pose\model.onnx` (CMake, desde `Vendor/models-win`; `pc.sh sync` lo sube al clon f7). Orden: ruta explícita, `TF_MODELS_DIR`, empaquetado, `C:\tf-models`. Siguen pendientes el resto de modelos |
 | — | Audio y cámara reales del Mac por el puente de `AppCore` | 3 | hardware (Jorge) | abierto |
 
 ## Nuevos de la 7f
@@ -166,6 +166,25 @@ Montaje D9 (M1) no se repite: ver la fila M1 de los heredados.
 | MO12 | Opciones de fps y de resolución de la exportación: las ofrece el núcleo (`export.options`); la interfaz no añade las suyas. Detalle por concretar: `Temp/flutter/ola4-estado.md` solo lo nombra | aceptado, sin hueco: Flutter usa `export.options` del núcleo (720p, 1080p y 4K; 24, 25, 30, 50 y 60 fps más el valor actual); las dos diferencias con SwiftUI van a favor de Flutter: enseña la resolución guardada aunque no sea de la lista y en Windows solo ofrece H.264 |
 | MO13 | `MontagePreviewColumn` y la lista de temas siguen el orden de Biblioteca (título), no el de SwiftUI (`createdAt` descendente). Ver `ref/montaje/DIFERENCIAS.md` | aceptado |
 | MO14 | Hoja «Encuadre»: el fotograma se actualiza en vivo al arrastrar «Instante» (una petición en vuelo, gana la última; `montage_live_query.dart`); SwiftUI esperaba a soltar (debounce de 80 ms). Decisión de Jorge, 27/11/2026 | aceptado |
+
+## Cierre de la prueba a mano contra el núcleo real (olas 1-4, 28/11/2026)
+
+Jorge validó en el Mac (vista previa, «Encuadre» en vivo, exportación a −14,1 LUFS) y en el PC x64 (discos D: HDD y C: NVMe, proyecto «El roce» con tomas HEVC originales): conversión HEVC, exportación (4:10,18, H.264 High 14,1 Mb/s, −14,1 LUFS, pico −1,1), «Seguir la guitarra», audio con la HeadRush y arrastre de la vista previa y de «Encuadre» tras 103f84f.
+
+| Id | Qué | Estado |
+| --- | --- | --- |
+| FC2 | `FrameChannel` con `acquire`/`release` y conteo de usos: el búfer no se reutiliza mientras Dart lo tiene cogido (080b93b) | resuelto (080b93b) |
+| MO14b | Encuadre en vivo con caché de imagen por versión (55deb33); recorte del relleno negro de la vista previa de Montaje (267b97e). Validado por Jorge en Mac y PC | resuelto (validado) |
+| MO15 | IOSurface en el Mac: `TextureBufferPool` y `MontageServices.bgra` entregan el fotograma sin copia a la textura de Flutter (8e3b484) | resuelto (validado por Jorge en el Mac) |
+| MO16 | Puerta de conversión HEVC en todas las partes con vídeo (montaje, encuadre, exportación, visor) y fallos de composición visibles: `MontageController.frameFailureLimit` corta tras N fallos seguidos y avisa en vez de quedarse en negro (8e3b484) | resuelto (8e3b484) |
+| W4 | Política HEVC en Windows: se convierte todo códec que no sea H.264 (`codec != .h264`) y, si la sonda no pudo leer el códec, `assumeNeedsWhenUnprobed` asume que hay que convertir (76e1602). La conversión usa cuda + NVENC p2, dos a la vez (741724a); `TF_TRACE_CONVERSION` (`ConversionTrace`) y un banco de fases (d613e07). Validado por Jorge en el PC: 3 tomas en unos segundos | resuelto (validado) |
+| W5 | Rendimiento de Montaje en Windows: lector Media Foundation con seek y caché (`tfmf_reader_seek`, `TakePreviewCache`, antes `WindowsTakePreviewCache`; 60b3f14); ahora `TakePreviewCache` es común a Mac y Windows sobre `LoadOnceCache<Value>` (carga única por clave, 1f5c893). Exportación en hilos (`FramePipeline<T>`, `PipelinedFrameSource`, `MontagePreview.sources/compose`, `OutputRing`, `MuxJob` con un lector por parte, un compositor y el escritor; `TF_EXPORT_SERIAL=1` vuelve al camino en serie; f07d863) sobre AVX2 NV12↔BGRA, giro por punteros y `ExportProfile` con las fases wait/alloc/toNV12/lookup (7e3170e; `TF_EXPORT_SCALAR` desactiva AVX2, 14d81bd; `MontageExportBenchTests`): el proyecto de referencia pasa de 136,8 s a 81,9 s en el PC (Mac, unos 44 s), PSNR 45,4 dB. El techo es la contención de memoria del i7-9700K; pasar decodificación y NV12↔BGRA a D3D11 lo bajaría a 40-50 s | resuelto (f07d863); D3D11 abierto como mejora |
+| W6 | Escritor H.264 de Windows con perfil High a 14,1 Mb/s (60b3f14) | resuelto (validado por Jorge) |
+| N1c | `audioErrorCode`: los avisos de salida de audio van por código (`AudioIOError: LocalizedError`; `AudioErrorText` en `AppCore` con `code`, `openMessage`, `playMessage` y `playRPCError`; campo `audioErrorCode` en `StudyTransport`, `TakeViewSnapshot`, `MontageTransportInfo` y en `args` del `RPCError` `audio-unavailable`; Dart `lib/core/audio_error_text.dart` `audioErrorText` con las claves ARB `audioErrorNotConnected`, `audioErrorSampleRate`, `audioErrorBusy` y `audioErrorUnavailable`). Cierra el «texto en crudo» del error de audio (10617a7) | resuelto (10617a7) |
+| MO17 | Coalescencia del arrastre en Montaje: `requestStill` con un solo trabajador que recompone con el último instante; `framingFrame` con `LatestWinsRunner<Value>` por toma y PNG y escritura fuera del `MainActor`; contadores `stillRequests`/`stillRenders`; `ScrubTrace` (`TF_TRACE_SCRUB=1`) y `MontageScrubBenchTests` (con `TF_REAL_SCRUB`). En el PC, vista previa 15/30 composiciones en lugar de 2/30 y ráfaga de 10 fotogramas de «Encuadre» de 5,7 s a 1,3 s (debug) (103f84f) | resuelto (validado por Jorge en el PC) |
+| W7 | Vista previa de Montaje en Windows, modo apilado con 3 tomas: va pesada al saltar, porque `MontagePreview.frame` decodifica las partes en serie. Mejora propuesta: decodificar las partes en paralelo con la vista previa en pausa (como `partSource` en la exportación) y, a fondo, decodificación y NV12↔BGRA en D3D11. Otra propuesta sin hacer: fotograma de arrastre de «Encuadre» a 640 px y lectores precalentados | abierto |
+
+Nota de herramientas del PC (sin commit): `Tools/flutter/pc.sh` con `PC_NO_TURN=1` (sin turno de `pcq`, solo a mano por Jorge) y los pasos `stop`, `review-c` y `review-d`.
 
 ## Notas de plataforma
 

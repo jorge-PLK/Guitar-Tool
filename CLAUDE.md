@@ -5,7 +5,7 @@ App de escritorio para macOS (Swift/SwiftUI) que iguala el tono de un tema reamp
 ## Estado actual
 
 Fases 5 (ADR-016), 5b (ADR-017), 5c (ADR-019, sin prueba manual de Jorge), 6 (ADR-015) y 7 · Montaje (ADR-018) cerradas en `main` (18/11/2026). Fase 7c (port a Windows, ADR-020/ADR-022, solo x64) cerrada el 24/11/2026 en la rama `pcx64tests`, validada en el PC x64; falta fusionarla en `main`.
-Fase 7f (interfaz única en Flutter, ADR-021) en la rama `fase-7f`: olas 0-4 cerradas; siguiente: prueba a mano de Jorge contra el núcleo real y ola 5 · Cierre (`docs/plan/fase-7f.md`); desvíos en `docs/flutter/desvios.md`.
+Fase 7f (interfaz única en Flutter, ADR-021) en la rama `fase-7f`: olas 0-4 cerradas; prueba a mano de Jorge contra el núcleo real cerrada en Mac y PC (28/11/2026; abierto solo el apilado de 3 tomas en Windows, W7); siguiente: ola 5 · Cierre (`docs/plan/fase-7f.md`); desvíos en `docs/flutter/desvios.md`.
 Después: actualizador (7d) → instalador de Windows → fase de cambios de UX (sustituye a la 7b). P1, P3 y P5 quedan para el comienzo de la Etapa 2.
 
 ## Contexto: leer solo lo que haga falta

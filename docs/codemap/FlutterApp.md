@@ -42,6 +42,8 @@
 | `FlutterApp/test/flutter_test_config.dart` (Fase 7f, 1421aa5) | Salta la comparación de goldens fuera de macOS (el render de fuentes difiere en Windows); los goldens se generan y comparan solo en el Mac |
 | `FlutterApp/lib/core/songsterr_hidden_host.dart` (Fase 7f, 053579a) | `HiddenSongsterrHost`: host de Songsterr oculto del cliente Flutter; serializa las cargas, sondea el script de listo y traduce los errores HTTP con su código. Elige host por plataforma (`platform` y `windowsFactory` inyectables); en Windows usa `OverlayWebPage` (e0997b2). Test `HostBrokerLoadTests` |
 | `FlutterApp/lib/core/songsterr_overlay_page.dart` (Fase 7f, e0997b2) | `OverlayWebPage` (implementa `HiddenWebPage`) y `findRootOverlay`: `TfWebView` invisible (1200x800, opacidad 0) en el `Overlay` raíz para cargar Songsterr en Windows (desvío W3) |
+| `FlutterApp/lib/core/audio_error_text.dart` (Fase 7f, 10617a7) | `audioErrorText`: traduce `audioErrorCode` a las claves ARB `audioErrorNotConnected`, `audioErrorSampleRate`, `audioErrorBusy` y `audioErrorUnavailable` |
+| `FlutterApp/lib/core/frame_channel.dart` (Fase 7f, 080b93b) | `FrameChannel` con `acquire`/`release` y conteo de usos del búfer |
 | `FlutterApp/test/**/goldens/` | Goldens; se regeneran con `TF_UPDATE_GOLDENS=1` |
 
 Ejecución: `Tools/test.sh FlutterApp <ruta|nombre>` filtra los tests por ruta o por nombre.
