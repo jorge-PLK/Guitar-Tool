@@ -1,0 +1,7 @@
+{
+  "args" : {
+    "status" : 401
+  },
+  "code" : "spotify-rejected",
+  "message" : "Spotify ha rechazado la clave"
+}

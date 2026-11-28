@@ -1,0 +1,7 @@
+{
+  "args" : {
+    "path" : "/<dir>/no.mp3"
+  },
+  "code" : "import-file-not-found",
+  "message" : "No existe el fichero: /<dir>/no.mp3"
+}

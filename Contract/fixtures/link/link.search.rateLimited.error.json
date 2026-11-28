@@ -1,0 +1,7 @@
+{
+  "args" : {
+    "retryAfter" : 30
+  },
+  "code" : "spotify-rate-limited",
+  "message" : "Spotify pide esperar 30 s"
+}

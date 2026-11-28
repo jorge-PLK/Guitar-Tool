@@ -3,6 +3,9 @@
   "id" : "00000000-0000-0000-0000-000000000001",
   "jobId" : "link-1",
   "notices" : [
-    "La carátula no se pudo descargar; se usó la miniatura."
+    {
+      "code" : "import-notice-m4a-fallback",
+      "message" : "Sin Opus: descargado en M4A, agudos hasta ~16 kHz"
+    }
   ]
 }

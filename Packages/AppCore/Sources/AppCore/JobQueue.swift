@@ -13,7 +13,8 @@ public struct JobInfo: Codable, Sendable, Equatable {
     public var state: String
     public var fraction: Double?
     public var text: String
-    public var error: String?
+    /// Motivo del fallo (`state == "failed"`) como mensaje por código; `nil` si no hay.
+    public var error: CoreMessage?
 }
 
 struct JobsListResult: Codable, Sendable { var jobs: [JobInfo] }
@@ -152,7 +153,7 @@ final class JobEngine: @unchecked Sendable {
     /// etapa o estado salen siempre. Los estados finales emiten y sacan el trabajo de la lista viva. `force`: sale aunque
     /// solo cambie el texto (la conversión de vídeo que pasa a «se aplicará cuando el fichero original deje de estar en uso»).
     func update(_ id: String, title: String, stage: String, state: String, fraction: Double? = nil,
-                error: String? = nil, expectsAnalysis: Bool? = nil, text: String? = nil, force: Bool = false) {
+                error: CoreMessage? = nil, expectsAnalysis: Bool? = nil, text: String? = nil, force: Bool = false) {
         let t = now()
         var toEmit: JobInfo?
         lock.withLock {
@@ -227,7 +228,8 @@ final class JobEngine: @unchecked Sendable {
             }
             emitChanged()
         case .separationFailed(let id, let msg):
-            update(key(id), title: await title(of: id, library: library), stage: "separation", state: "failed", error: msg)
+            update(key(id), title: await title(of: id, library: library), stage: "separation", state: "failed",
+                   error: Self.stageFailure("separation-failed", msg))
             emitChanged()
         case .separationCancelled(let id):
             update(key(id), title: await title(of: id, library: library), stage: "separation", state: "cancelled")
@@ -240,15 +242,16 @@ final class JobEngine: @unchecked Sendable {
             update(key(id), title: await title(of: id, library: library), stage: "analysis", state: "done", fraction: 1)
             emitChanged()
         case .analysisFailed(let id, let msg):
-            update(key(id), title: await title(of: id, library: library), stage: "analysis", state: "failed", error: msg)
+            update(key(id), title: await title(of: id, library: library), stage: "analysis", state: "failed",
+                   error: Self.stageFailure("analysis-failed", msg))
             emitChanged()
         case .guitarSplitQueued(let id):
             update(key(id), title: await title(of: id, library: library), stage: "guitars", state: "queued")
         case .guitarSplitStarted(let id):
             update(key(id), title: await title(of: id, library: library), stage: "guitars", state: "running")
         case .guitarSplitFinished(let id), .guitarSplitFailed(let id, _):
-            var failure: String?
-            if case .guitarSplitFailed(_, let m) = e { failure = m }
+            var failure: CoreMessage?
+            if case .guitarSplitFailed(_, let m) = e { failure = Self.stageFailure("guitar-split-failed", m) }
             let t = await title(of: id, library: library)
             if lock.withLock({ live[key(id)]?.expectsAnalysis }) == true {
                 update(key(id), title: t, stage: "analysis", state: "queued")
@@ -262,6 +265,11 @@ final class JobEngine: @unchecked Sendable {
         }
     }
 
+    /// Fallo de una etapa de la cola: el texto que trae `Library` (en español) va en `args.detail`.
+    static func stageFailure(_ code: String, _ detail: String) -> CoreMessage {
+        CoreMessage(code: code, message: detail, args: ["detail": .string(detail)])
+    }
+
     // MARK: Importar
 
     struct ImportResult: Codable, Sendable { var id: String; var duplicate: Bool }
@@ -269,10 +277,13 @@ final class JobEngine: @unchecked Sendable {
     func importFile(path: String) async throws -> ImportResult {
         let url = URL(fileURLWithPath: path)
         guard Self.importExtensions.contains(url.pathExtension.lowercased()) else {
-            throw RPCError(code: "unsupported", message: "Formato no admitido (wav, flac o mp3): \(url.lastPathComponent)")
+            throw RPCError(code: "import-unsupported-format",
+                           message: "Formato no admitido (wav, flac o mp3): \(url.lastPathComponent)",
+                           args: ["name": .string(url.lastPathComponent)])
         }
         guard FileManager.default.fileExists(atPath: url.path) else {
-            throw RPCError(code: "not-found", message: "No existe el fichero: \(path)")
+            throw RPCError(code: "import-file-not-found", message: "No existe el fichero: \(path)",
+                           args: ["path": .string(path)])
         }
         let lib = try await library()
         let key: String = lock.withLock { importCounter += 1; return "import-\(importCounter)" }
@@ -290,7 +301,7 @@ final class JobEngine: @unchecked Sendable {
             return ImportResult(id: existing.uuidString, duplicate: true)
         } catch {
             let rpc = Self.map(error)
-            update(key, title: name, stage: "import", state: "failed", error: rpc.message)
+            update(key, title: name, stage: "import", state: "failed", error: CoreMessage(rpc))
             throw rpc
         }
     }
@@ -323,7 +334,10 @@ final class JobEngine: @unchecked Sendable {
     func deleteTake(id: UUID, takeID: UUID) async throws {
         let lib = try await library()
         do { try await lib.deleteTake(projectID: id, takeID: takeID) } catch let e as LibraryError {
-            if case .takeNotFound = e { throw RPCError(code: "not-found", message: "No hay ninguna toma con id \(takeID.uuidString).") }
+            if case .takeNotFound = e {
+                throw RPCError(code: "take-not-found", message: "No hay ninguna toma con id \(takeID.uuidString).",
+                               args: ["takeId": .string(takeID.uuidString)])
+            }
             throw Self.map(e)
         } catch { throw Self.map(error) }
         emitChanged()
@@ -368,10 +382,12 @@ final class JobEngine: @unchecked Sendable {
 
     private static func removalFailure(_ e: Error, permanently: Bool) -> RPCError {
         if permanently {
-            return RPCError(code: "delete-failed", message: "No se pudo eliminar del disco: \(describe(e))")
+            return RPCError(code: "delete-failed", message: "No se pudo eliminar del disco: \(describe(e))",
+                            args: ["detail": .string(describe(e))])
         }
         return RPCError(code: "trash-failed", message: "No se pudo mover a la Papelera: \(describe(e)) "
-                        + "No se ha borrado nada; te queda «Eliminar del disco».")
+                        + "No se ha borrado nada; te queda «Eliminar del disco».",
+                        args: ["detail": .string(describe(e))])
     }
 
     static func describe(_ e: Error) -> String {
@@ -385,17 +401,20 @@ final class JobEngine: @unchecked Sendable {
         if let l = e as? LibraryError {
             switch l {
             case .projectNotFound(let id):
-                return RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).")
+                return RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).",
+                                args: ["id": .string(id.uuidString)])
             case .emptyTitle: return RPCError(code: "empty-title", message: "El título no puede quedar vacío.")
             case .unsafeDeletion(let u):
-                return RPCError(code: "unsafe-deletion", message: "No se borra: no es un tema de la biblioteca (\(u.path)).")
+                return RPCError(code: "unsafe-deletion", message: "No se borra: no es un tema de la biblioteca (\(u.path)).",
+                                args: ["path": .string(u.path)])
             case .workInProgress:
                 return RPCError(code: "work-in-progress",
                                 message: "Hay trabajo en curso. Espera a que terminen las separaciones y vuelve a cambiar la carpeta.")
-            default: return RPCError(code: "internal", message: String(describing: l))
+            default: return RPCError(code: "internal", message: String(describing: l),
+                                     args: ["detail": .string(String(describing: l))])
             }
         }
-        return RPCError(code: "internal", message: describe(e))
+        return RPCError(code: "internal", message: describe(e), args: ["detail": .string(describe(e))])
     }
 
     // MARK: Carpeta de proyectos en caliente (B2)
@@ -409,7 +428,7 @@ final class JobEngine: @unchecked Sendable {
             relocating = true
             return true
         }
-        guard free else { throw RPCError(code: "busy", message: "Ya se está cambiando la carpeta.") }
+        guard free else { throw RPCError(code: "relocate-in-progress", message: "Ya se está cambiando la carpeta.") }
         defer { lock.withLock { relocating = false } }
         let lib = try await library()
         try await lib.relocate(to: url, mode: move ? .move(progress: progress) : .pointOnly)

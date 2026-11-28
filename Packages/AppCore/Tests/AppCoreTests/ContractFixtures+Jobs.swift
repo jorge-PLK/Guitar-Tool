@@ -29,6 +29,20 @@ final class ContractFixturesJobsTests: XCTestCase {
         try rig.event("jobs.progress", JobInfo(id: id, title: "Song", stage: "separation", state: "running",
                                                fraction: 0.25, text: "Separando pistas", error: nil))
 
+        try rig.event("jobs.progress.failed", JobInfo(id: id, title: "Song", stage: "separation", state: "failed",
+                                                      fraction: 0.25, text: "Separando pistas",
+                                                      error: JobEngine.stageFailure("separation-failed", "modelo roto")))
+
+        // 5.5a: errores de `import.file` con `args` (`import-file-not-found`, `import-unsupported-format`).
+        let missing = rig.dir.appendingPathComponent("no.mp3").path
+        try await rig.runExpectingError("import.file", params: "{\"path\":\(rig.jsonString(missing))}")
+        let bad = rig.dir.appendingPathComponent("notes.txt")
+        try "x".write(to: bad, atomically: true, encoding: .utf8)
+        let o = await rig.bridge.router.handle("{\"id\":1,\"method\":\"import.file\",\"params\":{\"path\":\(rig.jsonString(bad.path))}}")
+        let e = try XCTUnwrap((try JSONSerialization.jsonObject(with: Data(o.utf8)) as? [String: Any])?["error"] as? [String: Any])
+        XCTAssertEqual(e["code"] as? String, "import-unsupported-format")
+        XCTAssertEqual((e["args"] as? [String: Any])?["name"] as? String, "notes.txt")
+
         try await rig.runExpectingError("jobs.cancel", params: "{\"id\":\"no-es-uuid\"}")
         try await rig.run("jobs.cancel", params: "{\"id\":\(rig.jsonString(id))}")
     }

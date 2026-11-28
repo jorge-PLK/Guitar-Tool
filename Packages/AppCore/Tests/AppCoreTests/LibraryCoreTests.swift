@@ -74,7 +74,8 @@ final class LibraryCoreTests: XCTestCase {
         let r = try makeRig()
         let id = r.a.id.uuidString
         var o = await call(r, "library.markBest", "{\"id\":\"\(id)\",\"takeId\":\"\(UUID().uuidString)\"}")
-        XCTAssertEqual(errorCode(o), "not-found")
+        XCTAssertEqual(errorCode(o), "take-not-found")
+        XCTAssertNotNil(((o["error"] as? [String: Any])?["args"] as? [String: Any])?["takeId"] as? String)
         o = await call(r, "library.markBest", "{\"id\":\"\(UUID().uuidString)\",\"takeId\":\"\(r.takes[0].uuidString)\"}")
         XCTAssertEqual(errorCode(o), "not-found")
         o = await call(r, "library.markBest", "{\"id\":\"x\",\"takeId\":\"\(r.takes[0].uuidString)\"}")

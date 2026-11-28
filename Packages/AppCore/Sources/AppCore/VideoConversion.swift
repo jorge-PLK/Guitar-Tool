@@ -481,7 +481,7 @@ final class VideoConversionEngine: @unchecked Sendable {
             if holdsSlot { await gate.release() }
             for s in made { try? FileManager.default.removeItem(at: s.converted) }
             let message = (error as? VideoConversionError)?.description ?? JobEngine.describe(error)
-            jobs.update(key, title: title, stage: stage, state: "failed", error: message, text: "No se pudo convertir el vídeo")
+            jobs.update(key, title: title, stage: stage, state: "failed", error: JobEngine.stageFailure("video-conversion-failed", message), text: "No se pudo convertir el vídeo")
             finish(takeId, .failed(message), remember: true)
         }
     }

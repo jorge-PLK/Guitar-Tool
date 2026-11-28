@@ -1,5 +1,9 @@
 {
   "error" : {
+    "args" : {
+      "detail" : "ERROR: unable to extract",
+      "version" : "2026.10.26"
+    },
     "code" : "extractor-broken",
     "detail" : "ERROR: unable to extract",
     "suggestsUpdate" : true,
@@ -82,7 +86,13 @@
   },
   "update" : {
     "alreadyLatest" : false,
-    "error" : "el yt-dlp descargado no arranca",
+    "error" : {
+      "args" : {
+        "detail" : "el yt-dlp descargado no arranca"
+      },
+      "code" : "update-failed",
+      "message" : "el yt-dlp descargado no arranca"
+    },
     "updating" : false
   },
   "warnings" : [

@@ -215,7 +215,7 @@ final class PlaylistTests: XCTestCase {
         s = await rig.result("playlist.selectNone")
         XCTAssertEqual((s["totals"] as? [String: Any])?["selected"] as? Int, 0)
         let none = await rig.error("playlist.select", "{\"id\":\"nope\",\"selected\":true}")
-        XCTAssertEqual(none?.code, "not-found")
+        XCTAssertEqual(none?.code, "playlist-item-not-found")
         // Sin marcados, continuar no hace nada.
         s = await rig.result("playlist.continue")
         XCTAssertEqual(s["step"] as? String, "tracks")
@@ -244,7 +244,7 @@ final class PlaylistTests: XCTestCase {
 
         // Elegir un candidato inexistente y uno bueno.
         let bad = await rig.error("playlist.choose", "{\"id\":\(q(spB)),\"candidateId\":\"zzz\"}")
-        XCTAssertEqual(bad?.code, "not-found")
+        XCTAssertEqual(bad?.code, "playlist-candidate-not-found")
         let chosen = await rig.result("playlist.choose", "{\"id\":\(q(spB)),\"candidateId\":\"bbbbbbbbbbb\"}")
         XCTAssertEqual(rig.item(chosen, spB)["status"] as? String, "proposed")
         XCTAssertEqual((rig.item(chosen, spB)["chosen"] as? [String: Any])?["id"] as? String, "bbbbbbbbbbb")

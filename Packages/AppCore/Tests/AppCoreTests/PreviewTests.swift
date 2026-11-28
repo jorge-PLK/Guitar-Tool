@@ -71,11 +71,11 @@ final class PreviewTests: XCTestCase {
         let (b2, dir2) = try bridge(host: PreviewHost(supported: false))
         defer { try? FileManager.default.removeItem(at: dir2) }
         let un = await call(b2, "host.preview.show", valid)
-        XCTAssertEqual(code(un), "unsupported")
+        XCTAssertEqual(code(un), "host-no-preview")
         let (b3, dir3) = try bridge(host: nil)
         defer { try? FileManager.default.removeItem(at: dir3) }
         let none = await call(b3, "host.preview.show", valid)
-        XCTAssertEqual(code(none), "unsupported")
+        XCTAssertEqual(code(none), "host-no-dialogs")
         let hide = await call(b3, "host.preview.hide", "{}")
         XCTAssertEqual((hide["result"] as? [String: Any])?["hidden"] as? Bool, true)
     }

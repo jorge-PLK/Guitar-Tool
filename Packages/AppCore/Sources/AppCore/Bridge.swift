@@ -173,7 +173,8 @@ public final class Bridge: @unchecked Sendable {
             }
             let folder = try Bridge.service(root).folder(id: id)
             guard FileManager.default.fileExists(atPath: folder.path) else {
-                throw RPCError(code: "not-found", message: "La carpeta del tema no existe.")
+                throw RPCError(code: "project-folder-missing", message: "La carpeta del tema no existe.",
+                               args: ["path": .string(folder.path)])
             }
             try (opener ?? Bridge.openFolder)(folder)
             return RevealResult(revealed: true)
@@ -202,7 +203,8 @@ public final class Bridge: @unchecked Sendable {
         #endif
         p.arguments = [url.path]
         do { try p.run() } catch {
-            throw RPCError(code: "internal", message: "No se pudo abrir la carpeta: \(error)")
+            throw RPCError(code: "library-reveal-failed", message: "No se pudo abrir la carpeta: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
     }
 
@@ -222,7 +224,8 @@ public final class Bridge: @unchecked Sendable {
         p.arguments = ["-R", url.path]
         #endif
         do { try p.run() } catch {
-            throw RPCError(code: "internal", message: "No se pudo mostrar el fichero: \(error)")
+            throw RPCError(code: "reveal-file-failed", message: "No se pudo mostrar el fichero: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
     }
 
@@ -234,7 +237,8 @@ public final class Bridge: @unchecked Sendable {
         }
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: root.path, isDirectory: &isDir), isDir.boolValue else {
-            throw RPCError(code: "no-projects-folder", message: "La carpeta de proyectos no existe: \(root.path)")
+            throw RPCError(code: "no-projects-folder", message: "La carpeta de proyectos no existe: \(root.path)",
+                          args: ["path": .string(root.path)])
         }
         return LibraryService(root: root)
     }

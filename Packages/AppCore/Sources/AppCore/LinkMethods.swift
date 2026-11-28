@@ -94,12 +94,11 @@ struct LinkResolveResult: Codable, Sendable {
 }
 
 struct LinkFinished: Codable, Sendable {
-    struct Failure: Codable, Sendable { var code: String; var message: String }
     var jobId: String
     var id: String?
     var duplicate: Bool
-    var notices: [String]
-    var error: Failure?
+    var notices: [CoreMessage]
+    var error: CoreMessage?
 }
 
 struct CancelledResult: Codable, Sendable { var cancelled: Bool }
@@ -195,14 +194,16 @@ final class LinkEngine: @unchecked Sendable {
         do {
             return LinkSearchResult(query: q, tracks: try await searcher.search(q).map(LinkSpotifyTrack.init))
         } catch let e as SpotifySearchError {
-            let code: String = switch e {
-            case .missingCredentials: "spotify-missing-credentials"
-            case .rejected: "spotify-rejected"
-            case .rateLimited: "spotify-rate-limited"
-            case .network: "spotify-offline"
-            case .badResponse: "spotify-bad-response"
+            let code: String
+            var args: [String: JSONValue] = [:]
+            switch e {
+            case .missingCredentials: code = "spotify-missing-credentials"
+            case .rejected(let status): code = "spotify-rejected"; args["status"] = .int(Int64(status))
+            case .rateLimited(let wait): code = "spotify-rate-limited"; args["retryAfter"] = .int(Int64(wait))
+            case .network: code = "spotify-offline"
+            case .badResponse: code = "spotify-bad-response"
             }
-            throw RPCError(code: code, message: e.localizedDescription)
+            throw RPCError(code: code, message: e.localizedDescription, args: args)
         } catch is CancellationError {
             throw RPCError(code: "cancelled", message: "Cancelado")
         } catch {
@@ -304,6 +305,13 @@ final class LinkEngine: @unchecked Sendable {
         return LinkJobResult(jobId: key)
     }
 
+    /// Aviso de la importación como mensaje por código (`import-notice-*`).
+    static func notice(_ n: ImportNotice) -> CoreMessage {
+        switch n {
+        case .fellBackToM4A: CoreMessage(code: "import-notice-m4a-fallback", message: n.message)
+        }
+    }
+
     private static func display(title: String?, artist: String?) -> String? {
         let parts = [artist, title].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " - ")
@@ -335,7 +343,7 @@ final class LinkEngine: @unchecked Sendable {
         await previous?.value
         var title = shown
         var stage = "download"
-        var notices: [String] = []
+        var notices: [CoreMessage] = []
         do {
             try Task.checkCancellation()
             let lib = try await jobs.library()
@@ -370,7 +378,7 @@ final class LinkEngine: @unchecked Sendable {
             }
             let source = try await importer.download(candidate: candidate, title: songTitle, artist: songArtist)
             defer { source.cleanUp() }
-            notices = source.notices.map(\.message)
+            notices = source.notices.map(Self.notice)
             try Task.checkCancellation()
 
             stage = "import"
@@ -395,10 +403,11 @@ final class LinkEngine: @unchecked Sendable {
                 jobs.update(key, title: title, stage: stage, state: "cancelled")
             } else {
                 let detail = rpc.message.split(separator: "\n", maxSplits: 1).last.map(String.init) ?? rpc.message
-                jobs.update(key, title: title, stage: stage, state: "failed", error: detail)
+                jobs.update(key, title: title, stage: stage, state: "failed",
+                            error: CoreMessage(code: rpc.code, message: detail, args: rpc.args))
             }
             finish(LinkFinished(jobId: key, id: nil, duplicate: false, notices: notices,
-                                error: .init(code: rpc.code, message: rpc.message)))
+                                error: CoreMessage(rpc)))
         }
     }
 }

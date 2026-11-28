@@ -1,5 +1,9 @@
 {
   "error" : {
+    "args" : {
+      "detail" : "ERROR: unable to extract",
+      "version" : "2026.10.26"
+    },
     "code" : "extractor-broken",
     "detail" : "ERROR: unable to extract",
     "suggestsUpdate" : true,

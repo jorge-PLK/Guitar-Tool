@@ -182,6 +182,10 @@ final class ContractFixturesLibraryTests: XCTestCase {
         // Marcar mejor: la tercera toma de la primera parte (`t1`, la que no tiene audio).
         try await bank.run("library.markBest", "{\"id\":\(q(id)),\"takeId\":\(q(t1.id.uuidString))}")
         try await bank.run("library.deleteTake", "{\"id\":\(q(id)),\"takeId\":\(q(t3.id.uuidString))}")
+        // 5.5a: toma inexistente (`take-not-found`, args.takeId) y tema inexistente en `library.reveal` (`not-found`, args.id).
+        let nobody = "00000000-0000-0000-0000-0000000000BB"
+        try await bank.expectError("library.deleteTake", "{\"id\":\(q(id)),\"takeId\":\(q(nobody))}")
+        try await bank.expectError("library.reveal", "{\"id\":\"00000000-0000-0000-0000-0000000000AA\"}")
 
         try await bank.run("library.artistPhoto", "{\"name\":\"Banda\"}")
         try await bank.run("library.artistPhoto", "{\"name\":\"Desconocido\"}", name: "library.artistPhoto.null")

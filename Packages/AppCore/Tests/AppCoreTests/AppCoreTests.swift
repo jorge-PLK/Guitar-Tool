@@ -208,7 +208,8 @@ final class BridgeTests: XCTestCase {
         XCTAssertEqual(muted["start"], 2.5)
         XCTAssertEqual(try XCTUnwrap(muted["end"]), 3.5, accuracy: 0.01)
         let nf = await call(b, #"{"id":3,"method":"library.takeBacking","params":{"id":"\#(p.id.uuidString)","takeId":"\#(UUID().uuidString)"}}"#)
-        XCTAssertEqual((nf["error"] as? [String: Any])?["code"] as? String, "not-found")
+        XCTAssertEqual((nf["error"] as? [String: Any])?["code"] as? String, "take-audio-missing")
+        XCTAssertEqual(((nf["error"] as? [String: Any])?["args"] as? [String: Any])?.keys.sorted(), ["takeId"])
     }
 
     func testGuitarsAndReveal() async throws {

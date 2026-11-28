@@ -196,10 +196,12 @@ struct LibraryService: Sendable {
     /// una mejor por parte). `not-found` si el tema no existe o ninguna parte contiene la toma.
     func recordingMarkingBest(id: UUID, takeID: UUID) throws -> RecordingState {
         guard let s = ProjectScanner.scan(root: root).found.first(where: { $0.project.id == id }) else {
-            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).")
+            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).",
+                           args: ["id": .string(id.uuidString)])
         }
         guard var rec = s.project.recording, rec.part(containingTake: takeID) != nil else {
-            throw RPCError(code: "not-found", message: "No hay ninguna toma con id \(takeID.uuidString).")
+            throw RPCError(code: "take-not-found", message: "No hay ninguna toma con id \(takeID.uuidString).",
+                           args: ["takeId": .string(takeID.uuidString)])
         }
         for i in rec.parts.indices where rec.parts[i].takeIDs.contains(takeID) { rec.parts[i].setBest(takeID) }
         return rec
@@ -217,7 +219,8 @@ struct LibraryService: Sendable {
     /// Carpeta del tema (para `library.reveal`).
     func folder(id: UUID) throws -> URL {
         guard let s = ProjectScanner.scan(root: root).found.first(where: { $0.project.id == id }) else {
-            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).")
+            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).",
+                           args: ["id": .string(id.uuidString)])
         }
         return s.folder
     }
@@ -230,7 +233,8 @@ struct LibraryService: Sendable {
 
     func detail(id: UUID) throws -> ProjectDetailResult {
         guard let s = ProjectScanner.scan(root: root).found.first(where: { $0.project.id == id }) else {
-            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).")
+            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).",
+                           args: ["id": .string(id.uuidString)])
         }
         let layout = ProjectLayout(folder: s.folder)
         let name = s.folder.lastPathComponent
@@ -265,13 +269,15 @@ struct LibraryService: Sendable {
     /// separadas), una por guitarra separada, y la guitarra que la parte sustituye silenciada durante la toma.
     func takeBacking(id: UUID, takeId: UUID) throws -> TakeBackingResult {
         guard let s = ProjectScanner.scan(root: root).found.first(where: { $0.project.id == id }) else {
-            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).")
+            throw RPCError(code: "not-found", message: "No hay ningún tema con id \(id.uuidString).",
+                           args: ["id": .string(id.uuidString)])
         }
         let p = s.project
         let layout = ProjectLayout(folder: s.folder)
         let name = s.folder.lastPathComponent
         guard let take = p.takes.first(where: { $0.id == takeId }), let rel = take.processedFile, let start = take.songStart else {
-            throw RPCError(code: "not-found", message: "La toma no existe o no tiene audio procesado.")
+            throw RPCError(code: "take-audio-missing", message: "La toma no existe o no tiene audio procesado.",
+                           args: ["takeId": .string(takeId.uuidString)])
         }
         let dur = Self.duration(of: layout.url(relative: rel)) ?? 0
         let span = MontageRangeInfo(start: start, end: start + dur)

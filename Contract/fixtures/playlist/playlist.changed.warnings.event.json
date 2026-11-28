@@ -1,0 +1,52 @@
+{
+  "isLive" : false,
+  "items" : [
+
+  ],
+  "kind" : "playlist",
+  "mayBeTruncated" : false,
+  "name" : "Mi lista",
+  "progress" : 0,
+  "source" : "spotify",
+  "step" : "review",
+  "summary" : {
+    "cancelled" : false,
+    "failed" : 0,
+    "imported" : 0,
+    "inLibrary" : 0,
+    "remaining" : 0,
+    "skipped" : 0
+  },
+  "totals" : {
+    "duplicates" : 0,
+    "failed" : 0,
+    "imported" : 0,
+    "inLibrary" : 0,
+    "queued" : 0,
+    "remaining" : 0,
+    "selected" : 0,
+    "skipped" : 0,
+    "total" : 0
+  },
+  "update" : {
+    "alreadyLatest" : false,
+    "error" : {
+      "args" : {
+        "detail" : "sin red"
+      },
+      "code" : "update-failed",
+      "message" : "sin red"
+    },
+    "updating" : false
+  },
+  "warnings" : [
+    {
+      "args" : {
+        "detail" : "modelo roto",
+        "title" : "Luna"
+      },
+      "code" : "playlist-separate-failed",
+      "message" : "No se pudo separar Luna: modelo roto"
+    }
+  ]
+}

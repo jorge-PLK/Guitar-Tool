@@ -230,10 +230,33 @@ enum SourceMessages {
         }
     }
 
+    /// Datos variables del error (los nombres que lee Dart: `version`, `name`, `status`, `detail`). El texto de un proceso
+    /// externo va en `detail` (sus últimas líneas, como el detalle en español).
+    static func args(for e: SourceError) -> [String: JSONValue] {
+        switch e {
+        case .extractorBroken(let v, let d):
+            var a: [String: JSONValue] = [:]
+            if let v, !v.isEmpty { a["version"] = .string(v) }
+            if !d.isEmpty { a["detail"] = .string(d) }
+            return a
+        case .ffmpegFailed(let m), .launchFailed(let m), .updateFailed(let m): return ["detail": .string(lastLines(m))]
+        case .helperMissing(let n): return ["name": .string(n)]
+        case .httpStatus(let c): return ["status": .int(Int64(c))]
+        default: return [:]
+        }
+    }
+
+    /// El error como mensaje de snapshot o evento (`message` = `"<título>\n<detalle>"`, sin detalle solo el título).
+    static func coreMessage(_ e: SourceError) -> CoreMessage {
+        let m = text(for: e)
+        return CoreMessage(code: code(for: e), message: m.detail.isEmpty ? m.title : m.title + "\n" + m.detail,
+                           args: args(for: e))
+    }
+
     /// `"<título>\n<detalle>"` (sin detalle, solo el título).
     static func rpc(_ e: SourceError) -> RPCError {
-        let m = text(for: e)
-        return RPCError(code: code(for: e), message: m.detail.isEmpty ? m.title : m.title + "\n" + m.detail)
+        let m = coreMessage(e)
+        return RPCError(code: m.code, message: m.message, args: m.args ?? [:])
     }
 
     /// Cualquier error del recorrido como `RPCError` (los ajenos a SourceKit, vía `JobEngine.map`).

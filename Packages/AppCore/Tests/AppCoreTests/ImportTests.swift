@@ -198,10 +198,12 @@ final class ImportTests: XCTestCase {
         let rig = try Rig()
         defer { rig.cleanup() }
         let missing = await rig.call("import.file", "{\"path\":\(jsonString(rig.dir.appendingPathComponent("no.mp3").path))}")
-        XCTAssertEqual((missing["error"] as? [String: Any])?["code"] as? String, "not-found")
+        XCTAssertEqual((missing["error"] as? [String: Any])?["code"] as? String, "import-file-not-found")
+        XCTAssertEqual((errArgs(missing)["path"] as? String)?.hasSuffix("no.mp3"), true)
         let txt = try rig.audioFile("notes.txt")
         let bad = await rig.call("import.file", "{\"path\":\(jsonString(txt))}")
-        XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "unsupported")
+        XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "import-unsupported-format")
+        XCTAssertEqual(errArgs(bad)["name"] as? String, "notes.txt")
         let noParams = await rig.call("import.file", "{}")
         XCTAssertEqual((noParams["error"] as? [String: Any])?["code"] as? String, "bad-params")
     }
@@ -247,7 +249,10 @@ final class ImportTests: XCTestCase {
         let ev = await eventually { rig.events.named("jobs.progress").contains { $0["state"] as? String == "failed" } }
         XCTAssertTrue(ev)
         let f = rig.events.named("jobs.progress").first { $0["state"] as? String == "failed" }
-        XCTAssertEqual(f?["error"] as? String, "modelo roto")
+        let fe = f?["error"] as? [String: Any]
+        XCTAssertEqual(fe?["code"] as? String, "separation-failed")
+        XCTAssertEqual(fe?["message"] as? String, "modelo roto")
+        XCTAssertEqual(fe?["args"] as? [String: String], ["detail": "modelo roto"])
         let detail = await rig.result("library.project", "{\"id\":\"\(id)\"}")
         XCTAssertEqual(detail["separationError"] as? String, "modelo roto")
     }
@@ -350,7 +355,8 @@ final class ImportTests: XCTestCase {
         let bad = await rig.call("library.deleteTake", "{\"id\":\"\(id)\",\"takeId\":\"x\"}")
         XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "bad-params")
         let nf = await rig.call("library.deleteTake", "{\"id\":\"\(id)\",\"takeId\":\"\(UUID().uuidString)\"}")
-        XCTAssertEqual((nf["error"] as? [String: Any])?["code"] as? String, "not-found")
+        XCTAssertEqual((nf["error"] as? [String: Any])?["code"] as? String, "take-not-found")
+        XCTAssertEqual(errArgs(nf)["takeId"] as? String != nil, true)
         let r = await rig.result("library.deleteTake", "{\"id\":\"\(id)\",\"takeId\":\"\(t1ID.uuidString)\"}")
         XCTAssertEqual(r["removed"] as? Bool, true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: layout.takeDirectory(takeId: t1ID).path))
@@ -575,7 +581,7 @@ final class ImportTests: XCTestCase {
         defer { noHost.cleanup() }
         for m in ["host.pickAudioFile", "host.pickAudioFiles", "host.pickProjectsFolder"] {
             let e = await noHost.call(m)
-            XCTAssertEqual((e["error"] as? [String: Any])?["code"] as? String, "unsupported", m)
+            XCTAssertEqual((e["error"] as? [String: Any])?["code"] as? String, "host-no-dialogs", m)
         }
 
         let chosen = FileManager.default.temporaryDirectory.appendingPathComponent("appcore-folder-\(UUID().uuidString)")
@@ -632,7 +638,7 @@ final class ImportTests: XCTestCase {
         let none = try Rig()
         defer { none.cleanup() }
         let e = await none.call("host.openURL", params)
-        XCTAssertEqual((e["error"] as? [String: Any])?["code"] as? String, "unsupported")
+        XCTAssertEqual((e["error"] as? [String: Any])?["code"] as? String, "host-no-dialogs")
     }
 
     func testShutdownCancelsHangingJobsWithinBudget() async throws {
@@ -737,3 +743,6 @@ private func jsonString(_ s: String) -> String {
     let d = (try? JSONEncoder().encode(s)) ?? Data()
     return String(decoding: d, as: UTF8.self)
 }
+
+/// Los `args` de un error de respuesta (`{}` si no hay).
+func errArgs(_ o: [String: Any]) -> [String: Any] { (o["error"] as? [String: Any])?["args"] as? [String: Any] ?? [:] }

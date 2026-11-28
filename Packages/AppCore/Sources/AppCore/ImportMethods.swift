@@ -254,7 +254,7 @@ extension Bridge {
             guard let host = self?.host else { throw Bridge.noHost }
             let rect = PreviewRect(x: p.x, y: p.y, width: p.width, height: p.height)
             guard await host.showPreview(url: url, rect: rect) else {
-                throw RPCError(code: "unsupported", message: "El anfitrión no tiene vista previa.")
+                throw RPCError(code: "host-no-preview", message: "El anfitrión no tiene vista previa.")
             }
             return PreviewShowResult(shown: true)
         }
@@ -334,7 +334,7 @@ extension Bridge {
     static let openableSchemes: Set<String> = ["spotify", "http", "https"]
 
     static var noHost: RPCError {
-        RPCError(code: "unsupported", message: "El anfitrión no ofrece diálogos nativos.")
+        RPCError(code: "host-no-dialogs", message: "El anfitrión no ofrece diálogos nativos.")
     }
 
     /// Como el Mac en la primera ejecución: crea la carpeta y la guarda en `profile.json` (el resto del perfil se conserva).
@@ -345,7 +345,8 @@ extension Bridge {
             profile.projectsFolder = url
             try store.save(profile)
         } catch {
-            throw RPCError(code: "internal", message: "No se pudo guardar la carpeta de proyectos: \(error)")
+            throw RPCError(code: "projects-folder-save-failed", message: "No se pudo guardar la carpeta de proyectos: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
         return PickedFolderResult(path: url.path, restartRequired: true)
     }

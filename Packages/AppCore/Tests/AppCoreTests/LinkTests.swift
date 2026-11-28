@@ -363,7 +363,9 @@ final class LinkTests: XCTestCase {
         XCTAssertTrue(f["id"] == nil || f["id"] is NSNull)
         let last = rig.events.named("jobs.progress").last { $0["id"] as? String == jobID }
         XCTAssertEqual(last?["state"] as? String, "failed")
-        XCTAssertEqual(last?["error"] as? String, "Este vídeo es privado.")
+        let le = last?["error"] as? [String: Any]
+        XCTAssertEqual(le?["code"] as? String, "private-video")
+        XCTAssertEqual(le?["message"] as? String, "Este vídeo es privado.")
     }
 
     func testCancelResolve() async throws {

@@ -15,6 +15,11 @@ public struct CoreMessage: Codable, Equatable, Sendable {
     }
 }
 
+extension CoreMessage {
+    /// El error de un método como mensaje de snapshot o evento (mismo código, texto y `args`).
+    init(_ e: RPCError) { self.init(code: e.code, message: e.message, args: e.args) }
+}
+
 extension JSONValue: Decodable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()

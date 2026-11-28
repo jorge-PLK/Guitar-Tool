@@ -35,7 +35,7 @@ final class PlaylistImportSession {
     private(set) var didRun = false
     private(set) var updating = false
     private(set) var alreadyLatest = false
-    private(set) var updateError: String?
+    private(set) var updateError: CoreMessage?
 
     private let hooks: Hooks
     /// Lo que ya tiene la biblioteca; sirve a los cierres de SourceKit (síncronos) y a las filas «En la biblioteca».
@@ -177,7 +177,12 @@ final class PlaylistImportSession {
                 }
                 resume()
             } catch {
-                updateError = (error as? SourceError).map { SourceMessages.text(for: $0).detail } ?? error.localizedDescription
+                if let s = error as? SourceError {
+                    let m = SourceMessages.coreMessage(s)
+                    updateError = CoreMessage(code: m.code, message: SourceMessages.text(for: s).detail, args: m.args ?? [:])
+                } else {
+                    updateError = JobEngine.stageFailure("update-failed", error.localizedDescription)
+                }
             }
         }
     }

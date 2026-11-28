@@ -238,7 +238,7 @@ final class ContractFixturesPlaylistTests: XCTestCase {
         let review = try await rig.wait("review")
         try rig.event("review", review)
 
-        try await rig.run("playlist.skip.error", method: "playlist.skip", params: "{\"id\":\"nope\"}", expectError: "not-found")
+        try await rig.run("playlist.skip.error", method: "playlist.skip", params: "{\"id\":\"nope\"}", expectError: "playlist-item-not-found")
         try await rig.run("playlist.skip", params: "{\"id\":\(rig.q(pfB))}")
         try await rig.run("playlist.choose", params: "{\"id\":\(rig.q(pfB)),\"candidateId\":\"bbbbbbbbbbb\"}")
         // `search` no vuelve a buscar los temas que ya tienen candidato elegido: el estado asentado es el mismo `review`.
@@ -333,5 +333,13 @@ final class ContractFixturesPlaylistTests: XCTestCase {
             summary: PlaylistSummaryInfo(imported: 0, skipped: 0, inLibrary: 0, failed: 0, remaining: 0, cancelled: false),
             progress: 0, update: PlaylistUpdateInfo(updating: false, alreadyLatest: false, error: nil), warnings: [], items: [])
         try rig.base.event("playlist.changed.error", snap)
+        // 5.5a: avisos y fallo de actualización como `CoreMessage`.
+        var warned = snap
+        warned.step = "review"; warned.error = nil
+        warned.warnings = [CoreMessage(code: "playlist-separate-failed", message: "No se pudo separar Luna: modelo roto",
+                                       args: ["title": "Luna", "detail": "modelo roto"])]
+        warned.update = PlaylistUpdateInfo(updating: false, alreadyLatest: false,
+                                           error: JobEngine.stageFailure("update-failed", "sin red"))
+        try rig.base.event("playlist.changed.warnings", warned)
     }
 }

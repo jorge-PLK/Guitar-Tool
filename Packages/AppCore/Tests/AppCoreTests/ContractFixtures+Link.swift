@@ -222,6 +222,32 @@ final class ContractFixturesLinkTests: XCTestCase {
         XCTAssertNotNil(r["result"])
     }
 
+    /// Errores de la búsqueda con `args` (`status`, `retryAfter`).
+    func testSearchErrors() async throws {
+        let rejected = try LinkFixtureEnv(area: "link", spotify: LFSpotify(result: .failure(SpotifySearchError.rejected(401))))
+        defer { rejected.cleanup() }
+        let r = try await rejected.run("link.search.rejected", method: "link.search", params: "{\"query\":\"luna\"}")
+        let e = try XCTUnwrap(r["error"] as? [String: Any])
+        XCTAssertEqual(e["code"] as? String, "spotify-rejected")
+        XCTAssertEqual((e["args"] as? [String: Any])?["status"] as? Int, 401)
+        let limited = try LinkFixtureEnv(area: "link", spotify: LFSpotify(result: .failure(SpotifySearchError.rateLimited(retryAfter: 30))))
+        defer { limited.cleanup() }
+        let l = try await limited.run("link.search.rateLimited", method: "link.search", params: "{\"query\":\"luna\"}")
+        let le = try XCTUnwrap(l["error"] as? [String: Any])
+        XCTAssertEqual(le["code"] as? String, "spotify-rate-limited")
+        XCTAssertEqual((le["args"] as? [String: Any])?["retryAfter"] as? Int, 30)
+    }
+
+    func testSourceErrorArgs() {
+        let e = SourceMessages.rpc(SourceError.extractorBroken(version: "2026.11.23", detail: "sig"))
+        XCTAssertEqual(e.code, "extractor-broken")
+        XCTAssertEqual(e.args, ["version": "2026.11.23", "detail": "sig"])
+        XCTAssertEqual(SourceMessages.rpc(SourceError.helperMissing("ffmpeg")).args, ["name": "ffmpeg"])
+        XCTAssertEqual(SourceMessages.rpc(SourceError.httpStatus(403)).args, ["status": .int(403)])
+        XCTAssertEqual(SourceMessages.rpc(SourceError.ffmpegFailed("a\nb")).args, ["detail": "a\nb"])
+        XCTAssertEqual(SourceMessages.rpc(SourceError.offline).args, [:])
+    }
+
     func testAddManual() async throws {
         let env = try LinkFixtureEnv(area: "link")
         defer { env.cleanup() }
@@ -247,7 +273,7 @@ final class ContractFixturesLinkTests: XCTestCase {
         defer { env.cleanup() }
         try env.base.event("link.finished.ok", LinkFinished(
             jobId: "link-1", id: "00000000-0000-0000-0000-000000000001", duplicate: false,
-            notices: ["La carátula no se pudo descargar; se usó la miniatura."], error: nil))
+            notices: [LinkEngine.notice(.fellBackToM4A)], error: nil))
     }
 
     func testFinishedError() async throws {

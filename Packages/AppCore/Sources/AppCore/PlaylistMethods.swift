@@ -13,13 +13,20 @@ struct PlaylistErrorInfo: Codable, Sendable, Equatable {
     var detail: String
     /// `extractorBroken`: la página ofrece «Actualizar y reintentar».
     var suggestsUpdate: Bool
+    /// Datos variables del error (`version`, `name`, `status`, `detail`); ausente si no hay.
+    var args: [String: JSONValue]?
     init(_ e: SourceError) {
         let m = SourceMessages.text(for: e)
         code = SourceMessages.code(for: e)
         title = m.title
         detail = m.detail
         suggestsUpdate = e.suggestsYtDlpUpdate
+        let a = SourceMessages.args(for: e)
+        args = a.isEmpty ? nil : a
     }
+
+    /// Como mensaje del trabajo (`jobs.progress`): `message` es el título.
+    var coreMessage: CoreMessage { CoreMessage(code: code, message: title, args: args ?? [:]) }
 }
 
 struct PlaylistItemInfo: Codable, Sendable {
@@ -72,7 +79,7 @@ struct PlaylistSummaryInfo: Codable, Sendable, Equatable {
 struct PlaylistUpdateInfo: Codable, Sendable, Equatable {
     var updating: Bool
     var alreadyLatest: Bool
-    var error: String?
+    var error: CoreMessage?
 }
 
 struct PlaylistSnapshot: Codable, Sendable {
@@ -97,7 +104,7 @@ struct PlaylistSnapshot: Codable, Sendable {
     var progress: Double
     var update: PlaylistUpdateInfo
     /// Avisos que no son fallos (p. ej. «No se pudo separar …»).
-    var warnings: [String]
+    var warnings: [CoreMessage]
     var items: [PlaylistItemInfo]
 }
 
@@ -118,7 +125,7 @@ final class PlaylistEngine {
     private let root: ProjectsRoot
     private var session: PlaylistImportSession?
     private var duplicates: Set<String> = []
-    private var warnings: [String] = []
+    private var warnings: [CoreMessage] = []
     private var poll: Task<Void, Never>?
     private var lastSent: Data?
     private var activeJob: (key: String, title: String)?
@@ -191,7 +198,10 @@ final class PlaylistEngine {
         do {
             let id = try await lib.importSong(from: source.wavURL, metadata: meta) { _ in }
             do { try await lib.separate(id: id) } catch {
-                warnings.append("No se pudo separar \(source.title): \(JobEngine.describe(error))")
+                let detail = JobEngine.describe(error)
+                warnings.append(CoreMessage(code: "playlist-separate-failed",
+                                            message: "No se pudo separar \(source.title): \(detail)",
+                                            args: ["title": .string(source.title), "detail": .string(detail)]))
             }
         } catch LibraryError.duplicate {
             duplicates.insert(source.origin.videoID)
@@ -368,7 +378,7 @@ final class PlaylistEngine {
         switch item?.status {
         case "imported": jobs.update(a.key, title: a.title, stage: "import", state: "done", fraction: 1)
         case "failed":
-            jobs.update(a.key, title: a.title, stage: "download", state: "failed", error: item?.error?.title)
+            jobs.update(a.key, title: a.title, stage: "download", state: "failed", error: item?.error?.coreMessage)
         default: jobs.update(a.key, title: a.title, stage: "download", state: "cancelled")
         }
     }
@@ -404,7 +414,8 @@ extension Bridge {
             try await engine.act { s in
                 guard let item = s.importer.items.first(where: { $0.id == p.id }) else { throw Self.noTrack(p.id) }
                 guard let rc = item.candidates.first(where: { $0.id == p.candidateId }) else {
-                    throw RPCError(code: "not-found", message: "Ese candidato no es de este tema.")
+                    throw RPCError(code: "playlist-candidate-not-found", message: "Ese candidato no es de este tema.",
+                                   args: ["id": .string(p.candidateId)])
                 }
                 if s.library.video[rc.id] != nil {
                     throw RPCError(code: "in-library", message: "Ese vídeo ya está en la biblioteca.")
@@ -429,6 +440,7 @@ extension Bridge {
     }
 
     static func noTrack(_ id: String) -> RPCError {
-        RPCError(code: "not-found", message: "Ese tema no está en la lista (\(id)).")
+        RPCError(code: "playlist-item-not-found", message: "Ese tema no está en la lista (\(id)).",
+                 args: ["id": .string(id)])
     }
 }

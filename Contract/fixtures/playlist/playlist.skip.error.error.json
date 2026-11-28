@@ -1,4 +1,7 @@
 {
-  "code" : "not-found",
+  "args" : {
+    "id" : "nope"
+  },
+  "code" : "playlist-item-not-found",
   "message" : "Ese tema no está en la lista (nope)."
 }
