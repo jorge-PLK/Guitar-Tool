@@ -599,6 +599,91 @@ final class MontageTests: XCTestCase {
         c.close()
     }
 
+    /// Arrastre con un compositor lento: una composición en vuelo y gana la última (las intermedias no se ejecutan).
+    func testScrubWithSlowComposerCoalescesAndEmitsLastInstant() async throws {
+        let rig = try makeRig()
+        let frames = FrameLog()
+        let box = SimulatedComposerBox()
+        let c = try makeController(rig, services: .simulated(frameMillis: 80, composerBox: box), frames: frames)
+        await openReady(c)
+        await waitUntil { frames.count >= 1 }
+        await sleep(0.2)
+        frames.clear()
+        let renders0 = c.stillRenders, requests0 = c.stillRequests
+        for i in 0..<20 {
+            c.seek(to: c.span.start + 1 + Double(i) * 0.25)
+            await sleep(0.01)
+        }
+        let last = c.span.start + 1 + 19 * 0.25
+        await waitUntil { frames.all.last.map { abs($0.pts - box.composer!.videoTime(songTime: last) * 1000) < 1 } ?? false }
+        await sleep(0.2)
+        XCTAssertEqual(c.stillRequests - requests0, 20)
+        XCTAssertLessThanOrEqual(c.stillRenders - renders0, 4)
+        XCTAssertEqual(frames.all.last?.pts ?? -1, box.composer!.videoTime(songTime: last) * 1000, accuracy: 1)
+        let pts = frames.all.map(\.pts)
+        XCTAssertEqual(pts, pts.sorted())   // orden correcto
+        c.close()
+    }
+
+    /// Con un compositor rápido el arrastre no pierde frecuencia: casi cada seek se compone.
+    func testScrubWithFastComposerComposesNearlyEverySeek() async throws {
+        let rig = try makeRig()
+        let frames = FrameLog()
+        let c = try makeController(rig, services: .simulated(frameMillis: 1), frames: frames)
+        await openReady(c)
+        await sleep(0.2)
+        let renders0 = c.stillRenders
+        for i in 0..<20 {
+            c.seek(to: c.span.start + 1 + Double(i) * 0.25)
+            await sleep(0.04)
+        }
+        await sleep(0.2)
+        XCTAssertGreaterThanOrEqual(c.stillRenders - renders0, 18)
+        c.close()
+    }
+
+    /// Reproducir mientras un fotograma suelto compone lo descarta (y no queda nada pendiente).
+    func testPlayCancelsPendingStill() async throws {
+        let rig = try makeRig()
+        let frames = FrameLog()
+        let c = try makeController(rig, services: .simulated(frameMillis: 60), frames: frames)
+        await openReady(c)
+        await sleep(0.3)
+        let renders0 = c.stillRenders
+        c.seek(to: c.span.start + 2)
+        c.seek(to: c.span.start + 3)
+        try c.play()
+        await sleep(0.4)
+        c.pause()
+        XCTAssertLessThanOrEqual(c.stillRenders - renders0, 2)
+        c.close()
+    }
+
+    final class ActiveCounter: @unchecked Sendable { var active = 0, maxActive = 0 }
+
+    func testLatestWinsRunnerRunsOneAtATimeAndSharesLastResult() async throws {
+        let runner = LatestWinsRunner<Int>()
+        let counter = ActiveCounter()
+        let a = Task { @MainActor in
+            try await runner.run { counter.active += 1; counter.maxActive = max(counter.maxActive, counter.active)
+                try await Task.sleep(nanoseconds: 50_000_000); counter.active -= 1; return 1 }
+        }
+        await sleep(0.01)
+        let b = Task { @MainActor in
+            try await runner.run { counter.active += 1; counter.maxActive = max(counter.maxActive, counter.active)
+                try await Task.sleep(nanoseconds: 50_000_000); counter.active -= 1; return 2 }
+        }
+        let d = Task { @MainActor in
+            try await runner.run { counter.active += 1; counter.maxActive = max(counter.maxActive, counter.active)
+                try await Task.sleep(nanoseconds: 50_000_000); counter.active -= 1; return 3 }
+        }
+        let ra = try await a.value, rb = try await b.value, rd = try await d.value
+        XCTAssertEqual([ra, rb, rd], [1, 3, 3])
+        XCTAssertEqual(runner.executed, 2)
+        XCTAssertEqual(runner.requested, 3)
+        XCTAssertEqual(counter.maxActive, 1)
+    }
+
     func testPlayUntilEndStopsAndPlayAgainRestarts() async throws {
         let rig = try makeRig()
         let c = try makeController(rig, services: .simulated(frameMillis: 1))

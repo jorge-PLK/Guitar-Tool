@@ -183,6 +183,14 @@ final class MontageController {
     private var previewMixTask: Task<MontageMixResult, Error>?
     private var frameTask: Task<Void, Never>?
     private var stillTask: Task<Void, Never>?
+    /// Identifica al trabajador vigente del fotograma suelto (`nil` = ninguno): uno solo compone a la vez.
+    private var stillWorker: UUID?
+    /// Se ha pedido otro fotograma suelto mientras el trabajador componía: se compone al terminar, con el reloj de entonces.
+    private var stillPending = false
+    /// Fotogramas sueltos pedidos y compuestos de verdad (los tests comprueban que el arrastre no apila composiciones).
+    private(set) var stillRequests = 0
+    private(set) var stillRenders = 0
+    private var framingRunners: [UUID: LatestWinsRunner<FramingFrame>] = [:]
     private var analysisTask: Task<Void, Never>?
     private var exportTask: Task<Void, Never>?
     private var saveTask: Task<Void, Never>?
@@ -251,6 +259,10 @@ final class MontageController {
         previewTask?.cancel()
         frameTask?.cancel()
         stillTask?.cancel()
+        stillTask = nil
+        stillWorker = nil
+        stillPending = false
+        framingRunners = [:]
         analysisTask?.cancel()
         pausedSongTime = songTime
         audio.shutdown()
@@ -842,12 +854,27 @@ final class MontageController {
     }
 
     /// Fotograma suelto en la posición actual (al hacer seek en pausa y al terminar de preparar la vista previa).
+    /// Una sola composición en vuelo y gana la última (MO14): un seek que llega mientras se compone solo deja anotado que
+    /// hay que repetir, y al terminar se compone UNA vez más con el reloj de ese momento; las intermedias no se ejecutan.
     func requestStill() {
-        stillTask?.cancel()
         guard composer != nil else { return }
+        stillRequests += 1
+        stillPending = true
+        if ScrubTrace.enabled { ScrubTrace.log("still pedido #\(stillRequests) t=\(String(format: "%.3f", audio.currentTime)) enVuelo=\(stillWorker != nil)") }
+        guard stillWorker == nil else { return }
+        let id = UUID()
+        stillWorker = id
         stillTask = Task { [weak self] in
-            guard let self, !Task.isCancelled, !self.isPlaying else { return }
-            await self.renderAndEmit(videoTime: self.audio.currentTime, isStill: true)
+            while let self, self.stillWorker == id, !Task.isCancelled, self.stillPending, !self.isPlaying {
+                self.stillPending = false
+                self.stillRenders += 1
+                await self.renderAndEmit(videoTime: self.audio.currentTime, isStill: true)
+            }
+            if let self, self.stillWorker == id {
+                self.stillWorker = nil
+                self.stillTask = nil
+                if self.isPlaying { self.stillPending = false }
+            }
         }
     }
 
@@ -894,7 +921,12 @@ final class MontageController {
         let t = min(max(0, v), composer.duration)
         let started = ProcessInfo.processInfo.systemUptime
         let outcome: Result<MontageFrameBox, Error> = await Task.detached(priority: .userInitiated) {
-            Result { MontageFrameBox(pixels: try composer.frame(atVideoTime: t)) }
+            let began = ScrubTrace.now
+            let r = Result { MontageFrameBox(pixels: try composer.frame(atVideoTime: t)) }
+            if ScrubTrace.enabled {
+                ScrubTrace.log("compose t=\(String(format: "%.3f", t)) still=\(isStill) \(ScrubTrace.ms(since: began)) ms (espera previa \(String(format: "%.0f", (began - started) * 1000)) ms)")
+            }
+            return r
         }.value
         guard !Task.isCancelled else { return }
         let result: MontageFrameBox
@@ -914,6 +946,7 @@ final class MontageController {
         let ms = (ProcessInfo.processInfo.systemUptime - started) * 1000
         previewStats.record(ms)
         onPreviewFrame?(result.pixels, t * 1000)
+        if ScrubTrace.enabled { ScrubTrace.log("emit t=\(String(format: "%.3f", t)) still=\(isStill) total \(String(format: "%.0f", ms)) ms") }
     }
 
     /// El compositor falló al dar un fotograma: un registro por causa distinta y, si persiste, `preview.error` (la vista
@@ -947,7 +980,25 @@ final class MontageController {
 
     /// Fotograma de la toma en el instante `t` del tema (base o punch, con su desfase), ya girado, escrito como PNG en
     /// `cache/montage/` (equivale a `frameImage` del Mac).
+    ///
+    /// Por toma, una petición a la vez y gana la última (las que llegan mientras se lee se funden en un solo fotograma, el
+    /// del último instante pedido): nunca dos lecturas en paralelo sobre el mismo lector ni dos escrituras del mismo PNG.
     func framingFrame(takeID: UUID, at t: Double) async throws -> FramingFrame {
+        let runner: LatestWinsRunner<FramingFrame>
+        if let r = framingRunners[takeID] { runner = r } else {
+            runner = LatestWinsRunner()
+            framingRunners[takeID] = runner
+        }
+        let began = ScrubTrace.now
+        defer {
+            if ScrubTrace.enabled {
+                ScrubTrace.log("framingFrame t=\(String(format: "%.3f", t)) \(ScrubTrace.ms(since: began)) ms (pedidos \(runner.requested), ejecutados \(runner.executed))")
+            }
+        }
+        return try await runner.run { [self] in try await readFramingFrame(takeID: takeID, at: t) }
+    }
+
+    private func readFramingFrame(takeID: UUID, at t: Double) async throws -> FramingFrame {
         guard let video = lane(takeID: takeID)?.video,
               let rel = project.takes.first(where: { $0.id == takeID })?.processedFile else {
             throw RPCError(code: "not-found", message: "La toma no tiene vídeo.")
@@ -957,24 +1008,35 @@ final class MontageController {
             throw info.rpcError
         }
         let audioURL = session.layout.url(relative: rel)
-        let pixels: MontageFramePixels?
-        do { pixels = try await services.takeFrame(video, audioURL, t) } catch {
-            throw RPCError(code: "internal", message: "No se pudo leer el fotograma de la toma (\(error)).")
-        }
-        guard let pixels, let raw = MontageFrameImage.raw(pixels) else {
-            throw RPCError(code: "no-frame", message: "La toma no tiene imagen en ese instante.")
-        }
-        let png = MontageFrameImage.png(raw)
+        let takeFrame = services.takeFrame
         let relative = "\(Self.cacheFolder)/framing-\(takeID.uuidString).png"
         let url = session.layout.url(relative: relative)
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        do { try png.write(to: url, options: .atomic) } catch {
-            throw RPCError(code: "internal", message: "No se pudo guardar el fotograma (\(error)).")
+        // Lectura, conversión, PNG y escritura fuera del hilo principal (que atiende los seeks y los fotogramas).
+        let began = ScrubTrace.now
+        let work: Task<(width: Int, height: Int), Error> = Task.detached(priority: .userInitiated) {
+            let pixels: MontageFramePixels?
+            do { pixels = try await takeFrame(video, audioURL, t) } catch {
+                throw RPCError(code: "internal", message: "No se pudo leer el fotograma de la toma (\(error)).")
+            }
+            let read = ScrubTrace.now
+            guard let pixels, let raw = MontageFrameImage.raw(pixels) else {
+                throw RPCError(code: "no-frame", message: "La toma no tiene imagen en ese instante.")
+            }
+            let png = MontageFrameImage.png(raw)
+            let encoded = ScrubTrace.now
+            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            do { try png.write(to: url, options: .atomic) } catch {
+                throw RPCError(code: "internal", message: "No se pudo guardar el fotograma (\(error)).")
+            }
+            if ScrubTrace.enabled {
+                ScrubTrace.log("takeFrame t=\(String(format: "%.3f", t)) lectura \(String(format: "%.0f", (read - began) * 1000)) ms, PNG \(String(format: "%.0f", (encoded - read) * 1000)) ms (\(png.count / 1024) KB), escritura \(ScrubTrace.ms(since: encoded)) ms")
+            }
+            let k = min(1, Double(MontageFrameImage.framingMaxDimension) / Double(max(raw.width, raw.height)))
+            return (max(1, Int((Double(raw.width) * k).rounded())), max(1, Int((Double(raw.height) * k).rounded())))
         }
-        let k = min(1, Double(MontageFrameImage.framingMaxDimension) / Double(max(raw.width, raw.height)))
+        let size = try await work.value
         framingImageVersion += 1
-        return FramingFrame(url: url, relativePath: relative, width: max(1, Int((Double(raw.width) * k).rounded())),
-                            height: max(1, Int((Double(raw.height) * k).rounded())), time: t, version: framingImageVersion)
+        return FramingFrame(url: url, relativePath: relative, width: size.width, height: size.height, time: t, version: framingImageVersion)
     }
 
     // MARK: Giro de la toma («Rotar»)

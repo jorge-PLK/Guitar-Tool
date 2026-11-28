@@ -488,6 +488,8 @@ final class MontageService {
         router.register("montage.pause") { [self] (_: Empty) -> MontageSnapshot in try await with { $0.pause() } }
         router.register("montage.seek") { [self] (p: MontageSeekParams) -> MontageSnapshot in
             guard p.seconds.isFinite else { throw RPCError(code: "bad-params", message: "«seconds» no es válido.") }
+            let began = ScrubTrace.now
+            defer { if ScrubTrace.enabled { ScrubTrace.log("montage.seek \(String(format: "%.3f", p.seconds)) atendido en \(ScrubTrace.ms(since: began)) ms") } }
             return try await with { $0.seek(to: p.seconds) }
         }
         router.register("montage.setPreviewFps") { [self] (p: MontageFPSParams) -> MontageSnapshot in
@@ -567,7 +569,7 @@ final class MontageService {
         guard let c = current else { throw Self.notOpen }
         let f = try await c.framingFrame(takeID: take, at: p.time)
         return MontageFramingFrameResult(path: f.relativePath, width: f.width, height: f.height, time: f.time, version: f.version,
-                                         box: c.effectiveBox(takeID: take, at: p.time).map(Self.box))
+                                         box: c.effectiveBox(takeID: take, at: f.time).map(Self.box))
     }
 
     /// Con una exportación terminada y el fichero en disco, lo SELECCIONA en el gestor de archivos (MO2); si no, abre la carpeta de vídeo.
