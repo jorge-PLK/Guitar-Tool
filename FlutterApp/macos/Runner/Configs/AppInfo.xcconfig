@@ -12,3 +12,7 @@ PRODUCT_BUNDLE_IDENTIFIER = es.toneforge.toneforge
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 es.toneforge. All rights reserved.
+
+// Apple silicon only: libAppCoreFFI.dylib and tf-separate are built for arm64, so an x86_64
+// slice would launch without its core.
+EXCLUDED_ARCHS = x86_64

@@ -80,6 +80,29 @@ fi
 [ -x "$BIN" ] || fail "falta $BIN"
 embed_exe "$BIN" tf-separate
 
+# --- Nucleo (AppCoreFFI): Contents/Frameworks/libAppCoreFFI.dylib (lo busca TfTextureHost.swift; Dart lo toma del proceso) ---
+# Debug -> swift debug, Release -> swift release. SwiftPM es incremental; la copia solo si cambio.
+case "$CONFIGURATION" in Debug*) SCFG=debug ;; *) SCFG=release ;; esac
+APPCORE="$ROOT/Packages/AppCore"
+echo "embed: swift build AppCoreFFI ($SCFG)"
+CLEAN=(/usr/bin/env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin")
+[ -z "${DEVELOPER_DIR:-}" ] || CLEAN+=(DEVELOPER_DIR="$DEVELOPER_DIR")
+"${CLEAN[@]}" swift build -c "$SCFG" --package-path "$APPCORE" --product AppCoreFFI >&2 \
+  || fail "no se pudo construir AppCoreFFI (swift build -c $SCFG --package-path Packages/AppCore --product AppCoreFFI)"
+CORE_SRC="$("${CLEAN[@]}" swift build -c "$SCFG" --package-path "$APPCORE" --show-bin-path)/libAppCoreFFI.dylib"
+[ -f "$CORE_SRC" ] || fail "falta $CORE_SRC"
+FW="$CONTENTS/Frameworks"
+mkdir -p "$FW"
+want="$(stat -f '%z %m' "$CORE_SRC") $IDENTITY"
+if [ ! -f "$FW/libAppCoreFFI.dylib" ] || [ "$(cat "$STAMPS/libAppCoreFFI.dylib" 2>/dev/null)" != "$want" ]; then
+  rm -f "$FW/libAppCoreFFI.dylib"
+  cp "$CORE_SRC" "$FW/libAppCoreFFI.dylib"
+  install_name_tool -id "@rpath/libAppCoreFFI.dylib" "$FW/libAppCoreFFI.dylib" 2>/dev/null || true
+  sign_exe "$FW/libAppCoreFFI.dylib"
+  echo "$want" > "$STAMPS/libAppCoreFFI.dylib"
+  echo "embed: libAppCoreFFI.dylib"
+fi
+
 # --- Modelos embebidos (zips grandes: enlace duro en Debug si es posible) ---
 MODE=copy; [ "$CONFIGURATION" = Debug ] && MODE=link
 shopt -s nullglob

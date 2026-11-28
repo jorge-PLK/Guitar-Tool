@@ -18,7 +18,7 @@
 #
 # Salida: 0 verde, 1 tests fallidos, 2 errores de compilación o nada que probar.
 # La app se compila (no se testea): la lógica y sus tests viven en los paquetes.
-# Esquema de la app: TF_SCHEME (por defecto ToneForge).
+# La app es FlutterApp/ (macOS, debug); log en Temp/logs/FlutterMac.log.
 set -u
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -244,7 +244,29 @@ PY
 
 flutter_ran=0
 app_built=0
-# TODO 5.3: aquí iba el build Xcode de App/ (retirada con la UI vieja); el build de Flutter de la app Mac entra en la parte 5.3.
+
+# Build de la app Flutter de macOS (debug; compila AppCoreFFI y embebe recursos vía las fases del Runner). No se testea.
+app_step() {
+  local log="Temp/logs/FlutterMac.log" rc
+  ( cd "$root/FlutterApp" && fvm flutter build macos --debug ) > "$log" 2>&1
+  rc=$?
+  app_built=1
+  if [ "$rc" -eq 0 ]; then
+    summary+=("OK    App macOS (flutter build macos --debug)")
+  else
+    bump 2
+    summary+=("COMPILACIÓN App macOS (rc $rc)")
+    local errs
+    errs=$(compile_errors "$log" | sed -E "s#^$root/##")
+    [ -z "$errs" ] && errs=$(grep -aE 'error|Error|falta' "$log" | head -5)
+    [ -z "$errs" ] && errs=$(tail -5 "$log")
+    while IFS= read -r l; do [ -n "$l" ] && summary+=("      $l"); done <<< "$errs"
+    summary+=("      log: $log")
+  fi
+}
+if [ "$app_only" -eq 1 ] || { [ "$full" -eq 1 ] && [ -f FlutterApp/pubspec.yaml ]; }; then
+  app_step
+fi
 
 if [ "$flutter_only" -eq 1 ] || { [ "$full" -eq 1 ] && [ -f FlutterApp/pubspec.yaml ]; }; then
   flutter_step
