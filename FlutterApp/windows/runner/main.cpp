@@ -11,7 +11,7 @@
 #include "utils.h"
 
 // Vía 1 de hilos (docs/flutter/arquitectura.md): si AppCoreFFI.dll está junto al .exe, el hilo principal queda en
-// tf_core_run_main() (= dispatchMain(), como WinApp) y la ventana, el motor de Flutter y su bucle de mensajes viven en
+// tf_core_run_main() (= dispatchMain(), como la UI web de la 7c) y la ventana, el motor de Flutter y su bucle de mensajes viven en
 // un hilo propio STA. Sin la DLL (o sin ese símbolo) el runner funciona como la plantilla de Flutter, sin núcleo.
 
 namespace {

@@ -8,7 +8,7 @@ import XCTest
 /// `TF_MODEL_TESTS=1` y bajo el vigilante, de uno en uno:
 ///   TF_MODEL_TESTS=1 Tools/py/.venv/bin/python Probes/P4-modelos/common/guard.py --limit-gb 10 \
 ///     --log Temp/logs/guard-tabkit-basicpitch.log -- Tools/test.sh TabKit BasicPitchHeavyModelTests/testParity
-/// Modelo: el que lleva la app, `App/Resources/Models/BasicPitch_nmp.mlpackage.zip`, descomprimido y compilado a
+/// Modelo: el que lleva la app, `Resources/Models/BasicPitch_nmp.mlpackage.zip`, descomprimido y compilado a
 /// un temporal, en CPU+GPU. Referencia: `Fixtures/BasicPitch/` (ONNX Runtime CPU, ver su README). `tf-ml` midió
 /// 57/57 notas idénticas desde Python: aquí se exigen (startFrame, endFrame, pitch) exactos y en el mismo orden.
 final class BasicPitchHeavyModelTests: XCTestCase {
@@ -32,7 +32,7 @@ final class BasicPitchHeavyModelTests: XCTestCase {
         return try tabKitDevelopmentModel("basic_pitch")
         #else
         if let c = compiled { return c }
-        let zip = Fixture.repo.appendingPathComponent("App/Resources/Models/BasicPitch_nmp.mlpackage.zip")
+        let zip = Fixture.repo.appendingPathComponent("Resources/Models/BasicPitch_nmp.mlpackage.zip")
         guard FileManager.default.fileExists(atPath: zip.path) else { throw XCTSkip("no está el modelo en \(zip.path)") }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("tabkit-basicpitch-\(UUID().uuidString)")
         let ditto = Process()

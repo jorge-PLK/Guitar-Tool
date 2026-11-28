@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse(Bash) hook: blocks `git commit` when Swift in Packages/ or App/ changed after the
+# PreToolUse(Bash) hook: blocks `git commit` when Swift in Packages/ changed after the
 # last full Tools/test.sh run, or when that run is not green. Docs-only and Probes/-only commits
 # pass untouched.
 #
@@ -29,10 +29,10 @@ block() {
   exit 2
 }
 
-# Swift under Packages/ or App/ that the working tree has changed: staged, modified, untracked.
+# Swift under Packages/ that the working tree has changed: staged, modified, untracked.
 swift=$( { git diff --cached --name-only --diff-filter=ACMR
            git diff --name-only --diff-filter=ACMR
-           git ls-files --others --exclude-standard; } | grep -E '^(Packages|App)/.*\.swift$' | sort -u )
+           git ls-files --others --exclude-standard; } | grep -E '^Packages/.*\.swift$' | sort -u )
 [ -z "$swift" ] && exit 0
 
 newest=0

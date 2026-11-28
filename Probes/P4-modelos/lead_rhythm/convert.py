@@ -2,7 +2,7 @@
 Contrato y semántica: lr_common.py. Lanzar SIEMPRE bajo ../common/guard.py (límite 10 GB), con python -I.
 
   convert.py fp32|fp16             # comprueba núcleo vs modelo original, convierte, guarda y zipea en out/
-  convert.py fp32|fp16 --install   # además copia el zip a App/Resources/Models
+  convert.py fp32|fp16 --install   # además copia el zip a Resources/Models
 
 Salida: out/LeadRhythmMelRoformer_<prec>.mlpackage(.zip); log en out/convert.log."""
 import argparse
@@ -116,7 +116,7 @@ info = {"zip": z.name, "sha256": zsha, "bytes": zbytes, "sdr_chunk_vs_torch": ro
 log.info("zip %s", json.dumps(info))
 json.dump(info, open(C.OUT / f"convert_{args.precision}.json", "w"), indent=1)
 if args.install:
-    shutil.copy2(z, C.WT / "App/Resources/Models" / z.name)
-    log.info("instalado en App/Resources/Models")
+    shutil.copy2(z, C.WT / "Resources/Models" / z.name)
+    log.info("instalado en Resources/Models")
 print(f"{z.name}: {zbytes} B sha256 {zsha}; trozo SDR vs torch {info['sdr_chunk_vs_torch']} dB, "
       f"{dt:.2f} s/trozo" + ("  [instalado]" if args.install else ""))

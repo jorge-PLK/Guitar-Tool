@@ -106,7 +106,7 @@ final class DrumCymbalSeriesTests: XCTestCase {
 final class DrumCymbalSeriesSongTests: XCTestCase {
     static let song = P5BProjects.project("El roce de tu cuerpo - Platero Y Tu").appendingPathComponent("stems/drums.wav")
     static let out = Fixture.repo.appendingPathComponent("Temp/p5b/drums")
-    static let soundFont = Fixture.repo.appendingPathComponent("App/Resources/alphaTab/soundfont/sonivox.sf2")
+    static let soundFont = Fixture.repo.appendingPathComponent("Resources/alphaTab/soundfont/sonivox.sf2")
     /// Picos de Swift frente a los del puerto PyTorch (`diagnose.py`) por clase: el stem va a 48 kHz y cada lado
     /// remuestrea a su manera, así que se admite un 1 % (en T1, a 44,1 kHz, son idénticos).
     static let countTolerance = 0.01

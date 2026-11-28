@@ -2,7 +2,7 @@
 
 Uso:
   Tools/py/.venv/bin/python Probes/P4-modelos/adtof/package.py            # comprueba y deja el zip en out/fase5/
-  Tools/py/.venv/bin/python Probes/P4-modelos/adtof/package.py --install  # además lo copia a App/Resources/Models
+  Tools/py/.venv/bin/python Probes/P4-modelos/adtof/package.py --install  # además lo copia a Resources/Models
 
 Parte de out/conv/adtof_fp32n.mlpackage (lo genera `convert.py --prec fp32 --gru native`, o `run_all.py --convert`).
 Comprueba que es el bueno (FP32 sin tensores FP16, op MIL `gru` nativa sin `while_loop`, macOS 15, entrada `spec`
@@ -78,7 +78,7 @@ def make_zip(log) -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--install", action="store_true", help="copia el zip a App/Resources/Models")
+    ap.add_argument("--install", action="store_true", help="copia el zip a Resources/Models")
     a = ap.parse_args()
     log = C.setup_log("package")
     info = inspect(log)

@@ -103,18 +103,18 @@ final class ModelOriginsTests: XCTestCase {
         XCTAssertEqual(ModelCatalog.chordsBTC.url.lastPathComponent, "BTC_large_voca_fp16.mlpackage.zip")
     }
 
-    /// `App/Resources/Models` del repo (los zips embebidos).
+    /// `Resources/Models` del repo (los zips embebidos).
     private var appModelsDirectory: URL {
         var dir = URL(fileURLWithPath: #filePath)
         while dir.lastPathComponent != "Packages" { dir.deleteLastPathComponent() }
-        return dir.deletingLastPathComponent().appendingPathComponent("App/Resources/Models", isDirectory: true)
+        return dir.deletingLastPathComponent().appendingPathComponent("Resources/Models", isDirectory: true)
     }
 
-    /// Cada modelo embebido del catálogo existe en `App/Resources/Models` con su SHA-256 y su tamaño.
+    /// Cada modelo embebido del catálogo existe en `Resources/Models` con su SHA-256 y su tamaño.
     func testBundledResourcesMatchCatalog() throws {
         #if os(Windows)
-        try XCTSkipUnless(FileManager.default.fileExists(atPath: appModelsDirectory.path), "[windows] App/Resources/Models no se sincroniza a la VM")
-        try XCTSkipUnless(FileManager.default.fileExists(atPath: appModelsDirectory.appendingPathComponent(ModelCatalog.leadRhythmMelRoformer.url.lastPathComponent).path), "[windows] los zips de App/Resources/Models no se sincronizan a la VM")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: appModelsDirectory.path), "[windows] Resources/Models no se sincroniza a la VM")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: appModelsDirectory.appendingPathComponent(ModelCatalog.leadRhythmMelRoformer.url.lastPathComponent).path), "[windows] los zips de Resources/Models no se sincronizan a la VM")
         #endif
         let bundled = ModelCatalog.all.filter { $0.archiveKind == .bundledZippedMLPackage }
         XCTAssertEqual(Set(bundled.map(\.id)), ["btc-chords", "basic-pitch", "lead-rhythm-guitar", "adtof-drums"])

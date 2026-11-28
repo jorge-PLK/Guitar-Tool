@@ -8,11 +8,11 @@ import XCTest
 /// Transcripción sintetizada (mini-spec Fase 5, «Pruebas»: un golpe en el pulso N suena en el tiempo del pulso N del
 /// tema, error < 1 ms).
 final class TabSynthTests: XCTestCase {
-    /// `App/Resources/alphaTab/soundfont/sonivox.sf2` desde este fichero (Packages/TabKit/Tests/TabKitTests/…).
+    /// `Resources/alphaTab/soundfont/sonivox.sf2` desde este fichero (Packages/TabKit/Tests/TabKitTests/…).
     static let soundFont: URL = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("App/Resources/alphaTab/soundfont/sonivox.sf2")
+        .appendingPathComponent("Resources/alphaTab/soundfont/sonivox.sf2")
 
     var tmp: URL!
 

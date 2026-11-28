@@ -10,7 +10,7 @@ Uso (bajo el vigilante):
 2. Espectrograma de entrada [T, 84] con el preproceso del puerto (adtof_pytorch.audio.AudioProcessor), comprobado
    contra `process_audio_file(audio.wav)`; banco de filtros en filterbank.json (solo los pesos no nulos).
 3. Activaciones [T, 5] de PyTorch (CPU, FP32) y golpes con el PeakPicker del puerto (umbrales del contrato).
-4. Paridad: descomprime App/Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip, lo carga en CPU_ONLY y compara
+4. Paridad: descomprime Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip, lo carga en CPU_ONLY y compara
    activaciones y golpes; cronometra el fixture y el stem completo de T1.
 Escribe en Packages/TabKit/Tests/TabKitTests/Fixtures/drums/ (salvo el README) y el informe en out/fase5/.
 Log en out/logs/fixture.log.

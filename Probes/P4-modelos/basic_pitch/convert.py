@@ -6,7 +6,7 @@ No hay conversión: el `.mlpackage` es el oficial (coremltools 7.0 desde TF 2.12
 
 Uso:
   Tools/py/.venv/bin/python Probes/P4-modelos/basic_pitch/convert.py            # descarga, verifica, zip en out/
-  Tools/py/.venv/bin/python Probes/P4-modelos/basic_pitch/convert.py --install  # además copia el zip a App/Resources/Models
+  Tools/py/.venv/bin/python Probes/P4-modelos/basic_pitch/convert.py --install  # además copia el zip a Resources/Models
 """
 import argparse
 import hashlib
@@ -139,7 +139,7 @@ def make_zip() -> Path:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--install", action="store_true", help="copia el zip a App/Resources/Models")
+    ap.add_argument("--install", action="store_true", help="copia el zip a Resources/Models")
     a = ap.parse_args()
     sums = download()
     same_pip = compare_with_pip(sums)

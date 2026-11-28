@@ -244,33 +244,14 @@ PY
 
 flutter_ran=0
 app_built=0
-if [ "$full" -eq 1 ] || [ "$app_only" -eq 1 ]; then
-  for proj in App/*.xcodeproj; do
-    [ -d "$proj" ] || continue
-    log="Temp/logs/App.log"
-    xcodebuild -project "$proj" -scheme "${TF_SCHEME:-ToneForge}" -destination 'platform=macOS' \
-      -derivedDataPath Temp/DerivedData -quiet build > "$log" 2>&1
-    rc=$?
-    app_built=1
-    if [ "$rc" -eq 0 ]; then
-      summary+=("OK    App: build")
-    else
-      bump 2
-      summary+=("COMPILACIÓN App (rc $rc)")
-      errs=$(compile_errors "$log" | sed -E "s#^$root/##")
-      [ -z "$errs" ] && errs=$(tail -5 "$log")
-      while IFS= read -r l; do [ -n "$l" ] && summary+=("      $l"); done <<< "$errs"
-    fi
-    break
-  done
-fi
+# TODO 5.3: aquí iba el build Xcode de App/ (retirada con la UI vieja); el build de Flutter de la app Mac entra en la parte 5.3.
 
 if [ "$flutter_only" -eq 1 ] || { [ "$full" -eq 1 ] && [ -f FlutterApp/pubspec.yaml ]; }; then
   flutter_step
 fi
 
 if [ "${#pkgs[@]}" -eq 0 ] && [ "$app_built" -eq 0 ] && [ "$flutter_ran" -eq 0 ]; then
-  echo "Nada que probar: no hay Packages/*/Package.swift, App/*.xcodeproj ni FlutterApp/pubspec.yaml."
+  echo "Nada que probar: no hay Packages/*/Package.swift ni FlutterApp/pubspec.yaml."
   [ "$full" -eq 1 ] && echo "DONE Empty" > Temp/last-run.txt
   exit 2
 fi

@@ -284,7 +284,7 @@ def lead_rhythm():
         spec = np.load(D / "spec.npy")
         pkg = D / "coreml" / "LeadRhythmMelRoformer_fp16.mlpackage"
         if not pkg.exists():
-            zipfile.ZipFile(REPO / "App/Resources/Models/LeadRhythmMelRoformer_fp16.mlpackage.zip").extractall(D / "coreml")
+            zipfile.ZipFile(REPO / "Resources/Models/LeadRhythmMelRoformer_fp16.mlpackage.zip").extractall(D / "coreml")
         ml = ct.models.MLModel(str(pkg), compute_units=ct.ComputeUnit.CPU_AND_GPU)
         (y,) = standard(D / "model.onnx", {"spec": spec}, ["mask"], 60 * L.SR / L.CHUNK,
                         coreml=lambda: {"mask": ml.predict({"spec": spec})["mask"]},

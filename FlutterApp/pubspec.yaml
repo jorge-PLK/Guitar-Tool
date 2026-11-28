@@ -41,11 +41,11 @@ flutter:
   # Licencias OFL (texto obligatorio en el paquete). Se lee el directorio entero.
   assets:
     - assets/licenses/
-    # Lienzo de Tablatura (alphaTab + puente + Bravura; sin SoundFont, D8). Copia de App/Resources/alphaTab.
+    # Lienzo de Tablatura (alphaTab + puente + Bravura; sin SoundFont, D8). Copia de la carpeta alphaTab de la UI web de la 7c (App/Resources, ya borrada).
     - assets/alphatab/
     - assets/alphatab/font/
 
-  # Caras estáticas latinas (App/Resources/Fonts). Solo existen estos pesos (docs/flutter/tokens-componentes.md §1.2).
+  # Caras estáticas latinas (Fonts de la UI web de la 7c). Solo existen estos pesos (docs/flutter/tokens-componentes.md §1.2).
   fonts:
     - family: Inter
       fonts:

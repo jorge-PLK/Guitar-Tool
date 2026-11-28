@@ -105,7 +105,7 @@ final class LeadSeparatorHeavyTests: XCTestCase {
     static let repo = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()
-    static let archive = repo.appendingPathComponent("App/Resources/Models/LeadRhythmMelRoformer_fp16.mlpackage.zip")
+    static let archive = repo.appendingPathComponent("Resources/Models/LeadRhythmMelRoformer_fp16.mlpackage.zip")
     static let compiled = repo.appendingPathComponent("Temp/models/LeadRhythmMelRoformer_fp16.mlmodelc")
     /// Platero, SOLO LECTURA.
     static let platero = URL(fileURLWithPath: NSHomeDirectory())

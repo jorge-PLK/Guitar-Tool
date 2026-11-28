@@ -2,7 +2,7 @@
 
 Referencia para el test de paridad del envoltorio de Basic Pitch en TabKit (test pesado, `TF_MODEL_TESTS=1`).
 
-- Modelo: `nmp.mlpackage` oficial de spotify/basic-pitch (ICASSP 2022), commit `fa5997af0a8210982619003269994a1be25eddf3`, licencia Apache-2.0. En la app va como `App/Resources/Models/BasicPitch_nmp.mlpackage.zip` (`ModelCatalog.transcriptionBasicPitch`); el SHA-256 del zip está en `meta.json`.
+- Modelo: `nmp.mlpackage` oficial de spotify/basic-pitch (ICASSP 2022), commit `fa5997af0a8210982619003269994a1be25eddf3`, licencia Apache-2.0. En la app va como `Resources/Models/BasicPitch_nmp.mlpackage.zip` (`ModelCatalog.transcriptionBasicPitch`); el SHA-256 del zip está en `meta.json`.
 - Referencia: `nmp.onnx` del mismo commit con ONNX Runtime 1.32 en CPU (la versión de Python). El Core ML desde Python (CPU+GPU) da una diferencia máxima de 1e-6 frente a ella (ver `meta.json`).
 - Audio: 6 s del stem de guitarra de T1 (BS-RoFormer SW) desde el segundo 128, a 22050 Hz mono (`librosa.load(sr=22050, mono=True)`, remuestreo soxr_hq), guardado en PCM 16. Las referencias se calcularon desde las muestras ya cuantizadas (`int16 / 32768`, lo mismo que da `AVAudioFile` en float32), así que el test lee el WAV tal cual, sin remuestrear.
 

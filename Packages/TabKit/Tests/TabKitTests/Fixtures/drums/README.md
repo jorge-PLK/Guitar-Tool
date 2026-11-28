@@ -2,7 +2,7 @@
 
 Referencia de Python para el port a Swift de la transcripción de batería (mini-spec de la Fase 5, «Transcripción», Batería).
 
-- Modelo: ADTOF Frame_RNN (Zehren et al., CC BY-NC-SA 4.0, uso personal), puerto PyTorch `xavriley/ADTOF-pytorch` commit `85c192e`. En la app va como `App/Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip` (`ModelCatalog.drumsADTOF`): Core ML FP32 con GRU nativa de MIL, macOS 15, **`.cpuOnly`** (la GPU calcula mal la GRU nativa). SHA-256 del zip en `meta.json`.
+- Modelo: ADTOF Frame_RNN (Zehren et al., CC BY-NC-SA 4.0, uso personal), puerto PyTorch `xavriley/ADTOF-pytorch` commit `85c192e`. En la app va como `Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip` (`ModelCatalog.drumsADTOF`): Core ML FP32 con GRU nativa de MIL, macOS 15, **`.cpuOnly`** (la GPU calcula mal la GRU nativa). SHA-256 del zip en `meta.json`.
 - Referencia: PyTorch 2.7.0 en CPU, FP32. El Core ML embebido (desde Python, `CPU_ONLY`) da una diferencia máxima de 2,7e-7 y los mismos golpes (ver `meta.json`, `parity`).
 - Audio: 10 s del stem de batería de T1 (BS-RoFormer SW) desde el segundo 108, mono (media de canales), 44,1 kHz, PCM 16. Espectrograma, activaciones y golpes salen de las muestras ya cuantizadas (`int16 / 32768`, lo mismo que da `AVAudioFile` en float32): el test lee el WAV tal cual.
 
@@ -42,4 +42,4 @@ Tools/py/.venv/bin/python Probes/P4-modelos/adtof/package.py --install
 Tools/py/.venv/bin/python Probes/P4-modelos/common/guard.py --log Probes/P4-modelos/adtof/out/logs/guard_fixture.log -- Tools/py/.venv/bin/python Probes/P4-modelos/adtof/make_fase5_fixture.py
 ```
 
-`package.py` comprueba `Probes/P4-modelos/adtof/out/conv/adtof_fp32n.mlpackage` (lo genera `run_all.py --convert`) y deja el zip, idéntico en cada ejecución, en `App/Resources/Models`. `make_fase5_fixture.py` (`--start`, `--seconds`) lee el stem de T1 de `Probes/P4-modelos/bs_roformer_sw/out/conv/coremlpub_cpu_gpu/T1/drums.wav`, reescribe todos los ficheros de esta carpeta salvo este README y deja el informe en `Probes/P4-modelos/adtof/out/fase5/`.
+`package.py` comprueba `Probes/P4-modelos/adtof/out/conv/adtof_fp32n.mlpackage` (lo genera `run_all.py --convert`) y deja el zip, idéntico en cada ejecución, en `Resources/Models`. `make_fase5_fixture.py` (`--start`, `--seconds`) lee el stem de T1 de `Probes/P4-modelos/bs_roformer_sw/out/conv/coremlpub_cpu_gpu/T1/drums.wav`, reescribe todos los ficheros de esta carpeta salvo este README y deja el informe en `Probes/P4-modelos/adtof/out/fase5/`.

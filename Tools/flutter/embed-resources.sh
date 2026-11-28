@@ -83,15 +83,15 @@ embed_exe "$BIN" tf-separate
 # --- Modelos embebidos (zips grandes: enlace duro en Debug si es posible) ---
 MODE=copy; [ "$CONFIGURATION" = Debug ] && MODE=link
 shopt -s nullglob
-zips=("$ROOT"/App/Resources/Models/*.zip)
-[ ${#zips[@]} -gt 0 ] || fail "no hay App/Resources/Models/*.zip"
+zips=("$ROOT"/Resources/Models/*.zip)
+[ ${#zips[@]} -gt 0 ] || fail "no hay Resources/Models/*.zip"
 for z in "${zips[@]}"; do
   if copy_if_changed "$z" "$RES/$(basename "$z")" "$MODE"; then echo "embed: $(basename "$z")"; fi
 done
 
 # --- Soundfont (el nucleo lo busca en Resources/alphaTab/soundfont/sonivox.sf2) ---
-SF="$ROOT/App/Resources/alphaTab/soundfont/sonivox.sf2"
-[ -f "$SF" ] || fail "falta App/Resources/alphaTab/soundfont/sonivox.sf2"
+SF="$ROOT/Resources/alphaTab/soundfont/sonivox.sf2"
+[ -f "$SF" ] || fail "falta Resources/alphaTab/soundfont/sonivox.sf2"
 if copy_if_changed "$SF" "$RES/alphaTab/soundfont/sonivox.sf2"; then echo "embed: sonivox.sf2"; fi
 
 echo "embed-resources: ok ($CONFIGURATION)"

@@ -12,7 +12,7 @@ public struct AlphaTabBeatRef: Sendable, Equatable {
     public var isRest: Bool { noteIDs.isEmpty && pieces.isEmpty }
 }
 
-/// `TabScore` traducida al JSON v1 de `App/Resources/alphaTab/tf-bridge.js` (cabecera del fichero), más el mapa de
+/// `TabScore` traducida al JSON v1 de `FlutterApp/assets/alphaTab/tf-bridge.js` (cabecera del fichero), más el mapa de
 /// pulsos por pista y compás (mismo orden que el JSON) para traducir clics de alphaTab a posiciones de la partitura.
 public struct AlphaTabScore: Sendable, Equatable {
     public var json: String

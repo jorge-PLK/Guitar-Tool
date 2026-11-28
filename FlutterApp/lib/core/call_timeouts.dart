@@ -8,7 +8,7 @@ class CallTimeouts {
 
   static const defaultTimeout = Duration(seconds: 15);
 
-  /// Métodos exactos. Valores de `WinApp/Web/bridge.js`.
+  /// Métodos exactos. Valores heredados de la UI web de la 7c.
   static const Map<String, Duration?> byMethod = {
     'link.classify': Duration(seconds: 3),
     'link.search': Duration(seconds: 30),

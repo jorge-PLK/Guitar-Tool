@@ -8,7 +8,7 @@ import XCTest
 /// `TF_MODEL_TESTS=1` y bajo el vigilante, de uno en uno:
 ///   TF_MODEL_TESTS=1 Tools/py/.venv/bin/python Probes/P4-modelos/common/guard.py --limit-gb 10 \
 ///     --log Temp/logs/guard-tabkit-drums.log -- Tools/test.sh TabKit DrumHeavyModelTests/testFixtureParity
-/// Modelo: el que lleva la app, `App/Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip`, descomprimido y compilado
+/// Modelo: el que lleva la app, `Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip`, descomprimido y compilado
 /// a un temporal. Referencias: `Fixtures/drums/` y, para el tema entero, `Probes/P4-modelos/adtof/out/{act,hits}/torch/T1`.
 final class DrumHeavyModelTests: XCTestCase {
     /// Spec: diferencia de activación < 1e-4 y golpes a ±10 ms.
@@ -30,7 +30,7 @@ final class DrumHeavyModelTests: XCTestCase {
         return try tabKitDevelopmentModel("adtof")
         #else
         if let c = compiled { return c }
-        let zip = Fixture.repo.appendingPathComponent("App/Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip")
+        let zip = Fixture.repo.appendingPathComponent("Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip")
         guard FileManager.default.fileExists(atPath: zip.path) else { throw XCTSkip("no está el modelo en \(zip.path)") }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("tabkit-adtof-\(UUID().uuidString)")
         let ditto = Process()

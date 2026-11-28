@@ -141,7 +141,7 @@ public enum ModelCatalog {
         license: "MIT",
         onnxFiles: [OnnxModelFile(fileName: "beat_this.onnx", sha256: "1337dc6c21257ed6b803418efc320df42b5d8eb296ef16648ef60457cd4b9e55", bytes: 190_649_026)])
 
-    /// SHA-256 y tamaño de `App/Resources/Models/BTC_large_voca_fp16.mlpackage.zip`.
+    /// SHA-256 y tamaño de `Resources/Models/BTC_large_voca_fp16.mlpackage.zip`.
     static let chordsBTCSHA256 = "32a981d4d157d4bf0e0133f220e43c280bf642ee90e73e6a76b54c8c390cd0bf"
     static let chordsBTCBytes: Int64 = 5_435_958
 
@@ -159,7 +159,7 @@ public enum ModelCatalog {
         license: "Pesos no comerciales, uso personal",
         onnxFiles: [OnnxModelFile(fileName: "btc.onnx", sha256: "1fc065501018aada80888f50cc1f337387f74afb1f15333eedeaba33bdf82c3d", bytes: 12_911_355)])
 
-    /// SHA-256 y tamaño de `App/Resources/Models/BasicPitch_nmp.mlpackage.zip` (lo genera, idéntico en cada
+    /// SHA-256 y tamaño de `Resources/Models/BasicPitch_nmp.mlpackage.zip` (lo genera, idéntico en cada
     /// ejecución, `Probes/P4-modelos/basic_pitch/convert.py --install`).
     static let transcriptionBasicPitchSHA256 = "c2faf4ae9da4ad7acd726b92748c63e6707b21301e1291d420dda563006f0653"
     static let transcriptionBasicPitchBytes: Int64 = 116_293
@@ -181,7 +181,7 @@ public enum ModelCatalog {
         license: "Apache-2.0",
         onnxFiles: [OnnxModelFile(fileName: "basic_pitch.onnx", sha256: "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec", bytes: 230_444)])
 
-    /// SHA-256 y tamaño de `App/Resources/Models/LeadRhythmMelRoformer_fp16.mlpackage.zip` (lo genera
+    /// SHA-256 y tamaño de `Resources/Models/LeadRhythmMelRoformer_fp16.mlpackage.zip` (lo genera
     /// `Probes/P4-modelos/lead_rhythm/convert.py fp16 --install`; una nueva conversión cambia el hash).
     static let leadRhythmSHA256 = "130f33efcdd10bc4e0d5d94deebb79049ca9c57647111c85ed125d44f0ac3401"
     static let leadRhythmBytes: Int64 = 156_007_134
@@ -207,7 +207,7 @@ public enum ModelCatalog {
         license: "openrail; pesos anónimos de HF, uso personal",
         onnxFiles: [OnnxModelFile(fileName: "lead_rhythm.onnx", sha256: "e0c42b06b617efd1649892d912d721e049eee25ac2dc4ed736762b4a657e34b4", bytes: 338_894_766)])
 
-    /// SHA-256 y tamaño de `App/Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip` (lo genera, idéntico en cada
+    /// SHA-256 y tamaño de `Resources/Models/ADTOF_FrameRNN_fp32.mlpackage.zip` (lo genera, idéntico en cada
     /// ejecución, `Probes/P4-modelos/adtof/package.py --install`; una nueva conversión cambia el hash).
     static let drumsADTOFSHA256 = "5135e35e277b60d0f7e61a411442b25f706adafaac35c13859ee6c2d26683206"
     static let drumsADTOFBytes: Int64 = 1_676_155

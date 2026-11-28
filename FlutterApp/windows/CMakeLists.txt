@@ -144,7 +144,7 @@ else()
   message(WARNING "tf-separate.exe no encontrado: sin separador en el paquete (pasa -DTF_SEPARATE_EXE=<ruta>)")
 endif()
 
-file(GLOB TF_MODEL_ZIPS "${TF_REPO_ROOT}/App/Resources/Models/*.zip")
+file(GLOB TF_MODEL_ZIPS "${TF_REPO_ROOT}/Resources/Models/*.zip")
 install(FILES ${TF_MODEL_ZIPS} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
-install(FILES "${TF_REPO_ROOT}/App/Resources/alphaTab/soundfont/sonivox.sf2"
+install(FILES "${TF_REPO_ROOT}/Resources/alphaTab/soundfont/sonivox.sf2"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}/alphaTab/soundfont" COMPONENT Runtime)
