@@ -1,6 +1,8 @@
 import '../contract/core_message.dart';
 import '../l10n/app_localizations.dart';
 import 'core_client.dart';
+import 'core_text_5a2.dart';
+import 'core_text_5b.dart';
 
 /// Texto de un mensaje del núcleo `{code, message, args}`: traduce por `code` con `args`; sin
 /// coincidencia (o si falta un dato que la frase necesita) cae a [message] y, vacío, a «Error desconocido».
@@ -93,6 +95,8 @@ String coreText(AppLocalizations l, String code, {String? message, Map<String, O
     case 'playlist-candidate-not-found':
       t = l.error_playlistCandidateNotFound;
   }
+  t ??= coreText5a2(l, code, a);
+  t ??= coreText5b(l, code, a);
   if (t != null) return t;
   final m = message?.trim() ?? '';
   return m.isEmpty ? l.error_unknown : message!;

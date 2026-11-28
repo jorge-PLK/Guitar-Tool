@@ -27,11 +27,13 @@ enum VideoConversionConstants {
     static let keyPrefix = "video-"
     /// Etapa del trabajo (la página no la cuenta como importación ni como separación).
     static let stage = "video"
-    static let runningText = "Convirtiendo vídeo a H.264"
-    static let queuedText = "En cola: convertir vídeo a H.264"
-    static let doneText = "Vídeo convertido a H.264"
-    /// Respaldo `busy`: convertido y verificado, pero el original sigue abierto por otro programa y NTFS no deja sustituirlo.
-    static let awaitingText = "Vídeo convertido: se aplicará cuando el fichero original deje de estar en uso"
+    /// Subfase (`JobInfo.phase`) del respaldo `busy`: convertido y verificado, pero el original sigue abierto por otro
+    /// programa y NTFS no deja sustituirlo.
+    static let awaitingPhase = "awaiting-release"
+    /// Subfase de una conversión pendiente descartada (cancelada por el visor).
+    static let discardedPhase = "discarded"
+    /// Subfase de una conversión descartada porque la toma ya no existe.
+    static let takeGonePhase = "take-gone"
     /// Sin una línea de progreso de ffmpeg en este tiempo, se da por colgado (s; decisión propia).
     static let idleTimeout: TimeInterval = 120
     /// Si la sustitución choca con el original aún abierto (`busy`), se reintenta estas veces con esta pausa (decisión
@@ -359,7 +361,7 @@ final class VideoConversionEngine: @unchecked Sendable {
         guard let dropped else { return }
         for s in dropped.files { try? FileManager.default.removeItem(at: s.converted) }
         jobs.update(Self.key(takeId), title: dropped.title, stage: VideoConversionConstants.stage, state: "cancelled",
-                    text: "Conversión descartada")
+                    phase: VideoConversionConstants.discardedPhase)
     }
 
     /// Aplica la sustitución pendiente de la toma (opción b' de Jorge: aunque el visor la tenga abierta, porque el visor
@@ -378,7 +380,7 @@ final class VideoConversionEngine: @unchecked Sendable {
         if pending.files.contains(where: { !fm.fileExists(atPath: $0.original.path) }) {
             lock.withLock { swaps[takeId] = nil }
             for s in pending.files { try? fm.removeItem(at: s.converted) }
-            jobs.update(key, title: pending.title, stage: stage, state: "cancelled", text: "Conversión descartada: la toma ya no existe")
+            jobs.update(key, title: pending.title, stage: stage, state: "cancelled", phase: VideoConversionConstants.takeGonePhase)
             notify(takeId, .failed("la toma ya no existe"))
             return .gone
         }
@@ -387,7 +389,7 @@ final class VideoConversionEngine: @unchecked Sendable {
         while let s = left.first {
             do { try hooks.replace(s.original, s.converted) } catch {
                 lock.withLock { swaps[takeId]?.files = left }
-                jobs.update(key, title: pending.title, stage: stage, state: "running", fraction: 1, text: VideoConversionConstants.awaitingText, force: true)
+                jobs.update(key, title: pending.title, stage: stage, state: "running", fraction: 1, phase: VideoConversionConstants.awaitingPhase, force: true)
                 notify(takeId, .awaitingRelease)
                 return .busy
             }
@@ -395,7 +397,7 @@ final class VideoConversionEngine: @unchecked Sendable {
             lock.withLock { verdicts[s.original.path] = nil }
         }
         lock.withLock { swaps[takeId] = nil }
-        jobs.update(key, title: pending.title, stage: stage, state: "done", fraction: 1, text: VideoConversionConstants.doneText)
+        jobs.update(key, title: pending.title, stage: stage, state: "done", fraction: 1)
         notify(takeId, .ready)
         return .applied
     }
@@ -431,7 +433,7 @@ final class VideoConversionEngine: @unchecked Sendable {
             return true
         }
         guard created else { return currentState(takeId: takeId) }
-        jobs.update(key, title: title, stage: VideoConversionConstants.stage, state: "queued", text: VideoConversionConstants.queuedText)
+        jobs.update(key, title: title, stage: VideoConversionConstants.stage, state: "queued")
         lock.withLock {
             let task = Task { [self] in await run(takeId: takeId, files: files, title: title) }
             running[takeId]?.task = task
@@ -442,8 +444,7 @@ final class VideoConversionEngine: @unchecked Sendable {
     private func setFraction(_ takeId: UUID, _ f: Double, title: String) {
         let f = min(max(f, 0), 1)
         lock.withLock { running[takeId]?.fraction = f }
-        jobs.update(Self.key(takeId), title: title, stage: VideoConversionConstants.stage, state: "running", fraction: f,
-                    text: "\(VideoConversionConstants.runningText)… \(Int((f * 100).rounded())) %")
+        jobs.update(Self.key(takeId), title: title, stage: VideoConversionConstants.stage, state: "running", fraction: f)
     }
 
     private func notify(_ takeId: UUID, _ state: TakeVideoState) {
@@ -494,7 +495,7 @@ final class VideoConversionEngine: @unchecked Sendable {
         } catch let error where Self.isCancellation(error) {
             if holdsSlot { await gate.release() }
             for s in made { try? FileManager.default.removeItem(at: s.converted) }
-            jobs.update(key, title: title, stage: stage, state: "cancelled", text: "Conversión cancelada")
+            jobs.update(key, title: title, stage: stage, state: "cancelled")
             finish(takeId, .failed("conversión cancelada"), remember: false)
         } catch {
             if holdsSlot { await gate.release() }
@@ -502,7 +503,7 @@ final class VideoConversionEngine: @unchecked Sendable {
             let message = (error as? VideoConversionError)?.description ?? JobEngine.describe(error)
             let failure = (error as? VideoConversionError).map { JobEngine.stageFailure($0.code, $0.detail) }
                 ?? JobEngine.stageFailure("video-conversion-failed", message)
-            jobs.update(key, title: title, stage: stage, state: "failed", error: failure, text: "No se pudo convertir el vídeo")
+            jobs.update(key, title: title, stage: stage, state: "failed", error: failure)
             finish(takeId, .failed(message), remember: true)
         }
     }

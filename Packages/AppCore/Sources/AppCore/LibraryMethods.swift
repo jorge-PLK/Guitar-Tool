@@ -22,8 +22,9 @@ public struct ProjectSummary: Codable, Sendable, Equatable {
     public var origin: String?
     /// Nombres de las pistas de guitarra separadas (`project.guitars`); vacía si no hay.
     public var guitars: [String]
-    /// Motivo del último fallo de separación (`project.separation.error`) o del trabajo fallido en vivo; `null` si no hay.
-    public var separationError: String? = nil
+    /// Motivo del último fallo de separación (`project.separation`) como mensaje por código; `null` si no hay. Un proyecto
+    /// guardado sin código sale como `separation-failed` con `args.detail` = el texto viejo.
+    public var separationError: CoreMessage? = nil
 
     private enum CodingKeys: String, CodingKey {
         case id, title, artist, folderName, duration, sampleRate, cover, createdAt, updatedAt, separationState
@@ -128,7 +129,7 @@ struct PartInfo: Codable, Sendable, Equatable {
 /// `library.project`: el resumen más el detalle de `ProjectDetailView` (Swift sintetiza el aplanado a mano).
 struct ProjectDetailResult: Codable, Sendable {
     var summary: ProjectSummary
-    var separationError: String?
+    var separationError: CoreMessage?
     var stems: [StemInfo]
     var parts: [PartInfo]
     var videoCount: Int
@@ -149,7 +150,7 @@ struct ProjectDetailResult: Codable, Sendable {
         try c.encode(videoCount, forKey: Keys(stringValue: "videoCount")!)
     }
 
-    init(summary: ProjectSummary, separationError: String?, stems: [StemInfo], parts: [PartInfo], videoCount: Int) {
+    init(summary: ProjectSummary, separationError: CoreMessage?, stems: [StemInfo], parts: [PartInfo], videoCount: Int) {
         self.summary = summary
         self.separationError = separationError
         self.stems = stems
@@ -160,7 +161,7 @@ struct ProjectDetailResult: Codable, Sendable {
     init(from decoder: Decoder) throws {
         summary = try ProjectSummary(from: decoder)
         let c = try decoder.container(keyedBy: Keys.self)
-        separationError = try c.decodeIfPresent(String.self, forKey: Keys(stringValue: "separationError")!)
+        separationError = try c.decodeIfPresent(CoreMessage.self, forKey: Keys(stringValue: "separationError")!)
         stems = try c.decode([StemInfo].self, forKey: Keys(stringValue: "stems")!)
         parts = try c.decode([PartInfo].self, forKey: Keys(stringValue: "parts")!)
         videoCount = try c.decode(Int.self, forKey: Keys(stringValue: "videoCount")!)
@@ -174,6 +175,16 @@ struct ProjectIDParams: Codable, Sendable { var id: String }
 /// Lectura de la Biblioteca con Store (sin índice: `ProjectScanner` lee los `project.json`, que son la verdad).
 struct LibraryService: Sendable {
     let root: URL
+
+    /// El fallo de separación guardado como `CoreMessage`: el código y los args de Store o, en un proyecto viejo sin código,
+    /// `separation-failed` con el texto guardado en `args.detail`.
+    static func separationMessage(_ s: SeparationState) -> CoreMessage? {
+        guard let text = s.error else { return nil }
+        guard let code = s.errorCode else {
+            return CoreMessage(code: "separation-failed", message: text, args: ["detail": .string(text)])
+        }
+        return CoreMessage(code: code, message: text, args: (s.errorArgs ?? [:]).mapValues { .string($0) })
+    }
 
     private func summary(_ s: ScannedProject) -> ProjectSummary {
         let layout = ProjectLayout(folder: s.folder)
@@ -189,7 +200,7 @@ struct LibraryService: Sendable {
             stemCount: p.stems.count, takeCount: p.takes.count, rigCount: p.rigs.count,
             hasAnalysis: fm.fileExists(atPath: layout.analysisCache.path),
             origin: p.song.origin?.kind.rawValue,
-            guitars: p.guitars.map(\.name), separationError: p.separation.error)
+            guitars: p.guitars.map(\.name), separationError: Self.separationMessage(p.separation))
     }
 
     /// Estado de grabación con `takeID` marcada como mejor de su parte (`ProjectRecordingsView.markBest`: fija, no alterna;
@@ -261,7 +272,7 @@ struct LibraryService: Sendable {
             }
             return PartInfo(id: part.id, name: part.name, isLead: part.isLead, takes: takes)
         }
-        return ProjectDetailResult(summary: summary(s), separationError: p.separation.error, stems: stems,
+        return ProjectDetailResult(summary: summary(s), separationError: Self.separationMessage(p.separation), stems: stems,
                                    parts: parts, videoCount: p.videos.count)
     }
 

@@ -110,14 +110,39 @@ final class LibraryCoreTests: XCTestCase {
     func testSummaryCarriesSeparationErrorAndNullOtherwise() async throws {
         let r = try makeRig()
         var failed = r.b
+        // Proyecto viejo, sin código: sale como `separation-failed` con el texto guardado en `args.detail`.
         failed.separation = SeparationState(state: .failed, model: "m", error: "Modelo no encontrado")
         try ProjectFile.save(failed, to: r.root.appendingPathComponent("Banda - Tema B"))
         let o = await call(r, "library.list")
         let projects = try XCTUnwrap((o["result"] as? [String: Any])?["projects"] as? [[String: Any]])
         let byTitle = Dictionary(uniqueKeysWithValues: projects.map { ($0["title"] as! String, $0) })
-        XCTAssertEqual(byTitle["Tema B"]?["separationError"] as? String, "Modelo no encontrado")
+        let e = byTitle["Tema B"]?["separationError"] as? [String: Any]
+        XCTAssertEqual(e?["code"] as? String, "separation-failed")
+        XCTAssertEqual(e?["message"] as? String, "Modelo no encontrado")
+        XCTAssertEqual(e?["args"] as? [String: String], ["detail": "Modelo no encontrado"])
         XCTAssertTrue(byTitle["Tema A"]?["separationError"] is NSNull, "sin fallo: null, no ausente")
         let d = await call(r, "library.project", "{\"id\":\"\(r.b.id.uuidString)\"}")
-        XCTAssertEqual((d["result"] as? [String: Any])?["separationError"] as? String, "Modelo no encontrado")
+        XCTAssertEqual(((d["result"] as? [String: Any])?["separationError"] as? [String: Any])?["code"] as? String,
+                       "separation-failed")
+    }
+
+    func testSummaryUsesStoredSeparationCodeAndArgs() async throws {
+        let r = try makeRig()
+        var failed = r.b
+        failed.separation = SeparationState(state: .failed, error: "falta el audio", errorCode: "separation-audio-missing")
+        try ProjectFile.save(failed, to: r.root.appendingPathComponent("Banda - Tema B"))
+        var other = r.a
+        other.separation = SeparationState(state: .failed, error: "boom", errorCode: "separation-failed",
+                                           errorArgs: ["detail": "boom"])
+        try ProjectFile.save(other, to: r.root.appendingPathComponent("Banda - Tema A"))
+        let o = await call(r, "library.list")
+        let projects = try XCTUnwrap((o["result"] as? [String: Any])?["projects"] as? [[String: Any]])
+        let byTitle = Dictionary(uniqueKeysWithValues: projects.map { ($0["title"] as! String, $0) })
+        let b = byTitle["Tema B"]?["separationError"] as? [String: Any]
+        XCTAssertEqual(b?["code"] as? String, "separation-audio-missing")
+        XCTAssertNil(b?["args"], "sin args: se omiten")
+        let a = byTitle["Tema A"]?["separationError"] as? [String: Any]
+        XCTAssertEqual(a?["code"] as? String, "separation-failed")
+        XCTAssertEqual(a?["args"] as? [String: String], ["detail": "boom"])
     }
 }

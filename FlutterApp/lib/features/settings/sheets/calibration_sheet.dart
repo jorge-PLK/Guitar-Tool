@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../contract/audio_calibration.dart';
+import '../../../contract/core_message.dart';
+import '../../../core/core_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/tokens.dart';
 import '../../../theme/typography.dart';
@@ -72,7 +74,7 @@ class _CalibrationSheetState extends ConsumerState<CalibrationSheet> {
       body = _Success(l, c!.success!);
       actions = <Widget>[TfPrimaryButton(label: l.settings_cal_close, onPressed: _close)];
     } else if (failure || error) {
-      body = failure ? _Failure(l, c!.failure!) : _ErrorBody(l, c?.error);
+      body = failure ? _Failure(l, c!.failure!) : _ErrorBody(l, c?.error == null ? null : coreMessageText(l, c!.error!));
       actions = <Widget>[
         TfSecondaryButton(
           label: l.settings_cal_retry,
@@ -81,7 +83,8 @@ class _CalibrationSheetState extends ConsumerState<CalibrationSheet> {
         TfPrimaryButton(label: l.settings_cal_close, onPressed: _close),
       ];
     } else {
-      final String? block = calibrateBlockText(l, s.calibrateBlockMessage, fallback: s.calibrateBlock);
+      final CoreMessage? bm = s.calibrateBlockMessage;
+      final String? block = bm == null ? s.calibrateBlock : coreMessageText(l, bm);
       body = _Steps(l, block);
       actions = <Widget>[
         TfSecondaryButton(label: l.settings_cal_cancel, onPressed: _close),
@@ -185,21 +188,8 @@ class _Success extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: TfSpace.s8,
                 children: <Widget>[
-                  for (final AudioCalibrationRow r in success.rows)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: TfSpace.s12,
-                      children: <Widget>[
-                        SizedBox(
-                          width: 120,
-                          child: Text(r.label, style: _body(TfSize.font13, TfColors.muted)),
-                        ),
-                        Expanded(
-                          child: Text(r.value,
-                              style: _body(TfSize.font14, TfColors.text, TfWeight.semibold)),
-                        ),
-                      ],
-                    ),
+                  for (final CoreMessage r in success.rows)
+                    Text(coreMessageText(l, r), style: _body(TfSize.font14, TfColors.text, TfWeight.semibold)),
                 ],
               ),
             ),
@@ -218,13 +208,7 @@ class _Failure extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (String title, String hint) = switch (f.reason) {
-      CalibrationFailureReason.noSignal => (l.settings_cal_noSignalTitle, l.settings_cal_noSignalHint),
-      CalibrationFailureReason.saturated => (l.settings_cal_saturatedTitle, l.settings_cal_saturatedHint),
-      CalibrationFailureReason.unstable => (l.settings_cal_unstableTitle(f.spreadMS), l.settings_cal_unstableHint),
-      CalibrationFailureReason.unknown => (f.title, f.hint),
-    };
-    return _Problem(title: title, hint: hint);
+    return _Problem(title: coreMessageText(l, f.title), hint: coreMessageText(l, f.hint));
   }
 }
 

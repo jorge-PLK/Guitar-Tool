@@ -254,7 +254,9 @@ final class ImportTests: XCTestCase {
         XCTAssertEqual(fe?["message"] as? String, "modelo roto")
         XCTAssertEqual(fe?["args"] as? [String: String], ["detail": "modelo roto"])
         let detail = await rig.result("library.project", "{\"id\":\"\(id)\"}")
-        XCTAssertEqual(detail["separationError"] as? String, "modelo roto")
+        let se = detail["separationError"] as? [String: Any]
+        XCTAssertEqual(se?["code"] as? String, "separation-failed", "Store guarda el código al fallar")
+        XCTAssertEqual(se?["args"] as? [String: String], ["detail": "modelo roto"])
     }
 
     func testRenameDeleteAndTrashErrors() async throws {

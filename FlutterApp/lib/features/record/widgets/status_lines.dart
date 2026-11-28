@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/core_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/tokens.dart';
 import '../../../theme/typography.dart';
@@ -28,17 +29,17 @@ class RecordStatusLines extends ConsumerWidget {
     if (snap != null) {
       final String? cam = recordCameraLine(l, snap.camera);
       if (cam != null) lines.add((cam, TfColors.accent));
-      for (final String m in snap.messages) {
-        lines.add((m, TfColors.accent));
+      for (final m in snap.messages) {
+        lines.add((coreMessageText(l, m), TfColors.accent));
       }
-      for (final String n in snap.notices) {
-        lines.add((n, TfColors.accent));
+      for (final n in snap.notices) {
+        lines.add((coreMessageText(l, n), TfColors.accent));
       }
-      if (snap.loadError != null) lines.add((snap.loadError!, TfColors.danger));
-      if (snap.takeSaveError != null) lines.add((snap.takeSaveError!, TfColors.danger));
+      if (snap.loadError != null) lines.add((coreMessageText(l, snap.loadError!), TfColors.danger));
+      if (snap.takeSaveError != null) lines.add((coreMessageText(l, snap.takeSaveError!), TfColors.danger));
     }
     // Error de una acción (p. ej. fallo al empezar a grabar): línea de aviso con el mensaje del núcleo.
-    if (s.error != null && s.error!.message.isNotEmpty) lines.add((s.error!.message, TfColors.accent));
+    if (s.error != null) lines.add((coreErrorText(l, s.error!), TfColors.accent));
     if (lines.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

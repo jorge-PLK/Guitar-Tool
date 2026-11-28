@@ -296,7 +296,7 @@ final class LinkEngine: @unchecked Sendable {
 
         let key: String = lock.withLock { counter += 1; return "\(Self.keyPrefix)\(counter)" }
         let shown = Self.display(title: plan.title, artist: plan.artist) ?? plan.pasted
-        jobs.update(key, title: shown, stage: "download", state: "queued", text: "En cola")
+        jobs.update(key, title: shown, stage: "download", state: "queued")
         let previous = lock.withLock { tail }
         let task = Task { [self] in
             await run(key: key, plan: plan, shown: shown, after: previous)
@@ -347,7 +347,7 @@ final class LinkEngine: @unchecked Sendable {
         do {
             try Task.checkCancellation()
             let lib = try await jobs.library()
-            jobs.update(key, title: title, stage: "download", state: "running", fraction: nil, text: "Descargando audio…")
+            jobs.update(key, title: title, stage: "download", state: "running", fraction: nil)
             let importer = try await sources.makeImporter()
             let resolved = try await importer.resolveWithoutSearch(plan.pasted)
             try Task.checkCancellation()
@@ -369,10 +369,9 @@ final class LinkEngine: @unchecked Sendable {
                     guard case .downloading(let s, let p) = state else { return }
                     if s == .converting {
                         jobs.update(key, title: progressTitle, stage: "download", state: "running", fraction: nil,
-                                    text: "Convirtiendo a WAV…")
+                                    phase: JobPhase.convertingWAV)
                     } else {
-                        let text = p.map { "Descargando audio… \(Int(($0 * 100).rounded())) %" } ?? "Descargando audio…"
-                        jobs.update(key, title: progressTitle, stage: "download", state: "running", fraction: p, text: text)
+                        jobs.update(key, title: progressTitle, stage: "download", state: "running", fraction: p)
                     }
                 }
             }

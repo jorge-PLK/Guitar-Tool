@@ -25,7 +25,11 @@ void main() {
           expect(result.projects[2].separationState, SeparationState.queued);
           expect(result.projects[5].separationState, SeparationState.failed);
           expect(
-            result.projects[5].separationError,
+            result.projects[5].separationError?.code,
+            'separation-failed',
+          );
+          expect(
+            result.projects[5].separationError?.args['detail'],
             'Fallo de memoria al separar.',
           );
           expect(result.skipped.single.folderName, 'Rota');

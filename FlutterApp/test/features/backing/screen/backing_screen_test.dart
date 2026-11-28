@@ -76,7 +76,7 @@ void main() {
     testWidgets('muestra el mensaje del núcleo y Reintentar reabre', (tester) async {
       final rig = await pumpBacking(
         tester,
-        setup: (c) => c.failWith('study.open', const CoreError('not-found', 'No existe')),
+        setup: (c) => c.failWith('study.open', const CoreError('open-failed', 'No existe')),
       );
       expect(find.text(es.backing_errorLoadStems('No existe')), findsOneWidget);
       expect(rig.methods.where((m) => m == 'study.open').length, 1);

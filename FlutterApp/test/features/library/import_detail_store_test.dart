@@ -19,7 +19,6 @@ Json job(String id, String stage, String state, {double? fraction, String? error
   'stage': stage,
   'state': state,
   'fraction': ?fraction,
-  'text': '',
   'error': error == null ? null : {'code': 'separation-failed', 'message': error, 'args': {'detail': error}},
 };
 
@@ -58,7 +57,7 @@ void main() {
       final p = ProjectSummary.fromJson({
         ...coreProject(id1),
         'separationState': 'none',
-        'separationError': 'viejo',
+        'separationError': {'code': 'separation-failed', 'message': 'viejo', 'args': {'detail': 'viejo'}},
       });
       expect(c.read(importStoreProvider).separationStateFor(p), SeparationState.running);
       expect(c.read(importStoreProvider).separationFractionFor(id1), 0.25);
@@ -71,13 +70,13 @@ void main() {
       await pumpEventQueue();
       final s = c.read(importStoreProvider);
       expect(s.separationStateFor(p), SeparationState.failed);
-      expect(s.separationErrorFor(AppLocalizationsEs(), p), 'Sin memoria');
+      expect(s.separationErrorFor(AppLocalizationsEs(), p), AppLocalizationsEs().error_separationFailed('Sin memoria'));
 
       core.emit('jobs.progress', job(id1, 'separation', 'done'));
       await pumpEventQueue();
       final s2 = c.read(importStoreProvider);
       expect(s2.separationStateFor(p), SeparationState.none);
-      expect(s2.separationErrorFor(AppLocalizationsEs(), p), 'viejo');
+      expect(s2.separationErrorFor(AppLocalizationsEs(), p), AppLocalizationsEs().error_separationFailed('viejo'));
     });
 
     test('importPaths filtra a wav/flac/mp3 y llama import.file una a una en serie', () async {

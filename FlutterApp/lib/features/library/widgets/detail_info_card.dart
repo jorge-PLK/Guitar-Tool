@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:toneforge/contract/library.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/library/library_format.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -18,7 +19,7 @@ class DetailInfoCard extends StatelessWidget {
     SeparationState.running => l.library_stateDetailRunning,
     SeparationState.done => l.library_stateDetailDone,
     SeparationState.failed => l.library_stateDetailFailed(
-      summary.separationError ?? l.library_stateDetailFailedUnknown,
+      summary.separationError == null ? l.library_stateDetailFailedUnknown : coreMessageText(l, summary.separationError!),
     ),
   };
 

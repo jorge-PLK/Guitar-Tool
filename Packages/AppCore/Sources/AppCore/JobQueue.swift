@@ -12,9 +12,17 @@ public struct JobInfo: Codable, Sendable, Equatable {
     /// `queued`, `running`, `done`, `failed`, `cancelled`.
     public var state: String
     public var fraction: Double?
-    public var text: String
+    /// Subfase con frase propia dentro de la etapa (kebab-case; `nil` = la frase la fija `stage` + `state` + `fraction`):
+    /// `converting-wav` (descarga/importación), `awaiting-release`, `discarded` y `take-gone` (etapa `video`).
+    public var phase: String?
     /// Motivo del fallo (`state == "failed"`) como mensaje por código; `nil` si no hay.
     public var error: CoreMessage?
+}
+
+/// Subfases de `JobInfo.phase` fuera de la etapa `video` (las de `video` viven en `VideoConversionConstants`).
+enum JobPhase {
+    /// Descarga terminada, convirtiendo a WAV (sin fracción).
+    static let convertingWAV = "converting-wav"
 }
 
 struct JobsListResult: Codable, Sendable { var jobs: [JobInfo] }
@@ -136,38 +144,25 @@ final class JobEngine: @unchecked Sendable {
         return out
     }
 
-    private static func text(_ stage: String, state: String, fraction: Double?) -> String {
-        switch (stage, state) {
-        case ("import", _):
-            return "Importando… \(Int(((fraction ?? 0) * 100).rounded())) %"
-        case ("separation", "queued"): return "En cola"
-        case ("separation", _): return "Separando… \(Int(((fraction ?? 0) * 100).rounded())) %"
-        case ("guitars", _): return "Separando guitarras"
-        case ("analysis", "queued"): return "En cola para análisis"
-        case ("analysis", _): return "Analizando…"
-        default: return ""
-        }
-    }
-
     /// Crea o actualiza un trabajo. Las fracciones sueltas se limitan a `progressInterval`; los cambios de
     /// etapa o estado salen siempre. Los estados finales emiten y sacan el trabajo de la lista viva. `force`: sale aunque
-    /// solo cambie el texto (la conversión de vídeo que pasa a «se aplicará cuando el fichero original deje de estar en uso»).
+    /// solo cambie la subfase (la conversión de vídeo que pasa a `awaiting-release`).
     func update(_ id: String, title: String, stage: String, state: String, fraction: Double? = nil,
-                error: CoreMessage? = nil, expectsAnalysis: Bool? = nil, text: String? = nil, force: Bool = false) {
+                error: CoreMessage? = nil, expectsAnalysis: Bool? = nil, phase: String? = nil, force: Bool = false) {
         let t = now()
         var toEmit: JobInfo?
         lock.withLock {
             var l = live[id] ?? Live(info: JobInfo(id: id, title: title, stage: stage, state: "queued", fraction: nil,
-                                                  text: "", error: nil),
+                                                  phase: nil, error: nil),
                                     order: { order += 1; return order }(), lastEmit: .distantPast, expectsAnalysis: false)
             let isNew = live[id] == nil
-            let structural = isNew || force || l.info.stage != stage || l.info.state != state
+            let structural = isNew || force || l.info.phase != phase || l.info.stage != stage || l.info.state != state
             l.info.title = title
             l.info.stage = stage
             l.info.state = state
             l.info.fraction = fraction
             l.info.error = error
-            l.info.text = text ?? Self.text(stage, state: state, fraction: fraction)
+            l.info.phase = phase
             if let e = expectsAnalysis { l.expectsAnalysis = e }
             let final = ["done", "failed", "cancelled"].contains(state)
             if final {

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show immutable;
 
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 
 /// `phase` de `AudioCalibrationState`. Valores no previstos caen en `unknown`.
 enum CalibrationPhase {
@@ -36,21 +37,6 @@ enum CalibrationFailureReason {
 }
 
 @immutable
-class AudioCalibrationRow {
-  const AudioCalibrationRow({required this.label, required this.value});
-
-  factory AudioCalibrationRow.fromJson(Json j) => AudioCalibrationRow(
-        label: j['label'] as String,
-        value: j['value'] as String,
-      );
-
-  final String label;
-  final String value;
-
-  Json toJson() => {'label': label, 'value': value};
-}
-
-@immutable
 class AudioCalibrationSuccess {
   const AudioCalibrationSuccess({
     required this.latencyMS,
@@ -69,8 +55,7 @@ class AudioCalibrationSuccess {
         spreadSamples: (j['spreadSamples'] as num).toDouble(),
         correctedTakes: j['correctedTakes'] as int,
         rows: [
-          for (final r in j['rows'] as List)
-            AudioCalibrationRow.fromJson(r as Json),
+          for (final r in j['rows'] as List) CoreMessage.fromJson(r as Json),
         ],
         rigDelayMS: (j['rigDelayMS'] as num?)?.toDouble(),
       );
@@ -80,7 +65,9 @@ class AudioCalibrationSuccess {
   final double spreadMS;
   final double spreadSamples;
   final int correctedTakes;
-  final List<AudioCalibrationRow> rows;
+
+  /// Filas `calibration-row-*` con sus `args`.
+  final List<CoreMessage> rows;
   final double? rigDelayMS;
 
   Json toJson() => {
@@ -106,20 +93,20 @@ class AudioCalibrationFailure {
   factory AudioCalibrationFailure.fromJson(Json j) => AudioCalibrationFailure(
         reason: CalibrationFailureReason.parse(j['reason']),
         spreadMS: (j['spreadMS'] as num).toDouble(),
-        title: j['title'] as String,
-        hint: j['hint'] as String,
+        title: CoreMessage.fromJson(j['title'] as Json),
+        hint: CoreMessage.fromJson(j['hint'] as Json),
       );
 
   final CalibrationFailureReason reason;
   final double spreadMS;
-  final String title;
-  final String hint;
+  final CoreMessage title;
+  final CoreMessage hint;
 
   Json toJson() => {
         'reason': reason.name,
         'spreadMS': spreadMS,
-        'title': title,
-        'hint': hint,
+        'title': title.toJson(),
+        'hint': hint.toJson(),
       };
 }
 
@@ -147,7 +134,7 @@ class AudioCalibrationState {
         failure: j['failure'] == null
             ? null
             : AudioCalibrationFailure.fromJson(j['failure'] as Json),
-        error: j['error'] as String?,
+        error: j['error'] == null ? null : CoreMessage.fromJson(j['error'] as Json),
       );
 
   final CalibrationPhase phase;
@@ -155,7 +142,7 @@ class AudioCalibrationState {
   final CalibrationOutcome? outcome;
   final AudioCalibrationSuccess? success;
   final AudioCalibrationFailure? failure;
-  final String? error;
+  final CoreMessage? error;
 
   Json toJson() => {
         'phase': phase.name,
@@ -163,6 +150,6 @@ class AudioCalibrationState {
         'outcome': outcome?.name,
         'success': success?.toJson(),
         'failure': failure?.toJson(),
-        'error': error,
+        'error': error?.toJson(),
       }..removeWhere((_, v) => v == null);
 }

@@ -27,11 +27,15 @@ final class ContractFixturesJobsTests: XCTestCase {
 
         // Evento construido con el codificador real (el emitido por la cola depende del reloj).
         try rig.event("jobs.progress", JobInfo(id: id, title: "Song", stage: "separation", state: "running",
-                                               fraction: 0.25, text: "Separando pistas", error: nil))
+                                               fraction: 0.25, phase: nil, error: nil))
 
         try rig.event("jobs.progress.failed", JobInfo(id: id, title: "Song", stage: "separation", state: "failed",
-                                                      fraction: 0.25, text: "Separando pistas",
+                                                      fraction: 0.25, phase: nil,
                                                       error: JobEngine.stageFailure("separation-failed", "modelo roto")))
+
+        // 5.5a-núcleo-2: subfase por código (conversión a WAV de una descarga).
+        try rig.event("jobs.progress.converting", JobInfo(id: "import-1", title: "Song", stage: "download", state: "running",
+                                                          fraction: nil, phase: JobPhase.convertingWAV, error: nil))
 
         // 5.5a: errores de `import.file` con `args` (`import-file-not-found`, `import-unsupported-format`).
         let missing = rig.dir.appendingPathComponent("no.mp3").path

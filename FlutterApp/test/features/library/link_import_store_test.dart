@@ -52,13 +52,13 @@ Json finished({String jobId = 'link-1', bool dup = false, Json? error, List<Json
   'error': ?error,
 };
 
-Json job(String id, String stage, double? f, {String text = ''}) => {
+Json job(String id, String stage, double? f, {String? phase}) => {
   'id': id,
   'title': 't',
   'stage': stage,
   'state': 'running',
   'fraction': ?f,
-  'text': text,
+  'phase': ?phase,
 };
 
 /// MockCore que retiene `link.resolve` hasta abrir la puerta.
@@ -200,12 +200,12 @@ void main() {
       expect(sv(c).jobId, 'link-1');
       expect(params(core, 'link.import'), {'candidateId': 'a', 'title': 'Tema', 'artist': ''});
       core.emit('jobs.progress', job('link-9', 'download', 0.9));
-      core.emit('jobs.progress', job('link-1', 'download', 0.3, text: 'Descargando audio… 30 %'));
+      core.emit('jobs.progress', job('link-1', 'download', 0.3));
       await pumpEventQueue();
       expect(sv(c).progress, 0.3);
       expect(sv(c).workPhase, LinkWorkPhase.downloading);
       expect(sv(c).canCancel, isTrue);
-      core.emit('jobs.progress', job('link-1', 'download', null, text: 'Convirtiendo a WAV…'));
+      core.emit('jobs.progress', job('link-1', 'download', null, phase: 'converting-wav'));
       await pumpEventQueue();
       expect(sv(c).workPhase, LinkWorkPhase.converting);
       core.emit('jobs.progress', job('link-1', 'import', 0.5));

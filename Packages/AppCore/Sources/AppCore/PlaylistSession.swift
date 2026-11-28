@@ -81,17 +81,23 @@ final class PlaylistImportSession {
         }
     }
 
-    /// Texto del indicador de la Biblioteca (nil = nada que mostrar).
-    var indicator: String? {
+    /// Indicador de la Biblioteca como mensaje por código (nil = nada que mostrar). `current`/`total` solo en búsqueda e importación.
+    var indicator: CoreMessage? {
         switch importer.phase {
-        case .loading: return "Leyendo la lista…"
-        case .searching(let d, let t): return "Buscando \(min(d + 1, max(t, 1))) de \(t)"
+        case .loading: return CoreMessage(code: "playlist-indicator-loading", message: "Leyendo la lista…")
+        case .searching(let d, let t):
+            let n = min(d + 1, max(t, 1))
+            return CoreMessage(code: "playlist-indicator-searching", message: "Buscando \(n) de \(t)",
+                               args: ["current": .int(Int64(n)), "total": .int(Int64(t))])
         case .running:
             let t = importer.totals
-            return "Importando \(min(t.selected - t.remaining + 1, max(t.selected, 1))) de \(t.selected)"
-        case .stopped: return "Importación detenida"
-        case .finished: return "Importación terminada"
-        case .cancelled: return didRun ? "Importación cancelada" : nil
+            let n = min(t.selected - t.remaining + 1, max(t.selected, 1))
+            return CoreMessage(code: "playlist-indicator-running", message: "Importando \(n) de \(t.selected)",
+                               args: ["current": .int(Int64(n)), "total": .int(Int64(t.selected))])
+        case .stopped: return CoreMessage(code: "playlist-indicator-stopped", message: "Importación detenida")
+        case .finished: return CoreMessage(code: "playlist-indicator-finished", message: "Importación terminada")
+        case .cancelled:
+            return didRun ? CoreMessage(code: "playlist-indicator-cancelled", message: "Importación cancelada") : nil
         default: return nil
         }
     }

@@ -117,8 +117,16 @@ void main() {
         'spreadSamples': 0,
         'correctedTakes': 0,
         'rows': [
-          {'label': 'Latencia', 'value': '53,15 ms · 2551,2 muestras'},
-          {'label': 'Dispersión', 'value': '0,000 ms · 0,0 muestras'},
+          {
+            'code': 'calibration-row-latency',
+            'message': 'x',
+            'args': {'ms': 53.15, 'samples': 2551.2},
+          },
+          {
+            'code': 'calibration-row-spread',
+            'message': 'x',
+            'args': {'ms': 0, 'samples': 0},
+          },
         ],
       },
     });
@@ -130,8 +138,9 @@ void main() {
       return w is RichText && w.text.toPlainText() == 'Calibrar latencia';
     })));
     expect(title.text.style?.decoration ?? TextDecoration.none, TextDecoration.none);
-    expect(find.text('Latencia'), findsOneWidget);
-    expect(find.text('53,15 ms · 2551,2 muestras'), findsOneWidget);
+    // Coma decimal en es, compuesta en Dart desde los args.
+    expect(find.text('Latencia: 53,15 ms · 2.551,2 muestras'), findsOneWidget);
+    expect(find.textContaining('Dispersión: '), findsOneWidget);
     expect(find.byType(TfSecondaryButton), findsNothing);
     await tester.tap(find.text('Cerrar'));
     await _pumpFew(tester);
@@ -146,7 +155,12 @@ void main() {
     await _emit(tester, core, {
       'phase': 'finished',
       'outcome': 'failure',
-      'failure': {'reason': 'noSignal', 'spreadMS': 0, 'title': 'x', 'hint': 'y'},
+      'failure': {
+        'reason': 'noSignal',
+        'spreadMS': 0,
+        'title': {'code': 'calibration-failure-noSignal', 'message': 'x'},
+        'hint': {'code': 'calibration-hint-noSignal', 'message': 'y'},
+      },
     });
     expect(find.text('No llegó la señal de prueba'), findsOneWidget);
     expect(find.textContaining('Comprueba el cable'), findsOneWidget);
@@ -162,7 +176,12 @@ void main() {
     await _emit(tester, core, {
       'phase': 'finished',
       'outcome': 'failure',
-      'failure': {'reason': 'unstable', 'spreadMS': 3, 'title': 'x', 'hint': 'y'},
+      'failure': {
+        'reason': 'unstable',
+        'spreadMS': 3,
+        'title': {'code': 'calibration-failure-unstable', 'message': 'x', 'args': {'spreadMS': 3}},
+        'hint': {'code': 'calibration-hint-unstable', 'message': 'y'},
+      },
     });
     expect(find.textContaining('Las medidas no coinciden entre sí (dispersión de 3'), findsOneWidget);
     expect(find.text('Repetir'), findsOneWidget);
@@ -172,9 +191,9 @@ void main() {
   testWidgets('error: «No se pudo calibrar» y el mensaje', (tester) async {
     final core = (await tester.runAsync(_core))!;
     await _open(tester, core);
-    await _emit(tester, core, {'phase': 'finished', 'outcome': 'error', 'error': 'Sin sesión de audio'});
+    await _emit(tester, core, {'phase': 'finished', 'outcome': 'error', 'error': {'code': 'calibration-no-settings', 'message': 'x'}});
     expect(find.text('No se pudo calibrar'), findsOneWidget);
-    expect(find.text('Sin sesión de audio'), findsOneWidget);
+    expect(find.text('No hay configuración de audio.'), findsOneWidget);
     expect(find.text('Repetir'), findsOneWidget);
   });
 

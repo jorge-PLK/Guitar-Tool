@@ -46,7 +46,7 @@ Json _project(String id, String title, {String? artist, String state = 'none', i
   'createdAt': '2026-01-01T00:00:00Z',
   'updatedAt': '2026-01-01T00:00:00Z',
   'separationState': state,
-  'separationError': error,
+  'separationError': error == null ? null : {'code': 'separation-failed', 'message': error, 'args': {'detail': error}},
   'stemCount': 0,
   'takeCount': takes,
   'rigCount': 0,
@@ -103,13 +103,12 @@ Future<void> _pump(WidgetTester tester, Widget child, {List<Json>? projects, boo
   }
 }
 
-Future<void> _emitPlaylist(WidgetTester tester, String step, String indicator) async {
+Future<void> _emitPlaylist(WidgetTester tester, String step) async {
   final raw = (await tester.runAsync(() async {
     final src = (await DirectoryFixtureSource.find())!;
     return src.read('playlist/playlist.changed.$step.event.json');
   }))!;
   final j = (json.decode(raw) as Map).cast<String, Object?>();
-  j['indicator'] = indicator;
   _core.emit('playlist.changed', j);
   await tester.runAsync(() async => pumpEventQueue());
   await tester.pump();
@@ -195,7 +194,7 @@ void main() {
   });
 
   testWidgets('fila de importación', (tester) async {
-    const job = JobInfo(id: 'import-1', title: 'riff.wav', stage: JobStage.importStage, state: JobState.running, text: '', fraction: 0.4);
+    const job = JobInfo(id: 'import-1', title: 'riff.wav', stage: JobStage.importStage, state: JobState.running, fraction: 0.4);
     await _pump(tester, const ImportingRow(job: job));
     expect(find.text('riff.wav'), findsOneWidget);
     expect(find.text('Importando 40 %'), findsOneWidget);
@@ -226,12 +225,11 @@ void main() {
   testWidgets('indicador: oculto sin lista y texto traducido por paso', (tester) async {
     await _pump(tester, const PlaylistIndicator());
     expect(find.byType(Text), findsNothing);
-    await _emitPlaylist(tester, 'searching', 'crudo');
-    expect(find.text('crudo'), findsNothing);
+    await _emitPlaylist(tester, 'searching');
     expect(find.textContaining('Buscando'), findsOneWidget);
-    await _emitPlaylist(tester, 'running', 'crudo');
+    await _emitPlaylist(tester, 'running');
     expect(find.textContaining('Importando'), findsOneWidget);
-    await _emitPlaylist(tester, 'stopped', 'crudo');
+    await _emitPlaylist(tester, 'stopped');
     expect(find.text('Importación detenida'), findsOneWidget);
   });
 

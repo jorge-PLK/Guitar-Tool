@@ -69,6 +69,8 @@ final class LibraryTests: XCTestCase {
         let p = try await env.project(id)
         XCTAssertEqual(p.separation.state, .failed)
         XCTAssertEqual(p.separation.error, "modelo roto")
+        XCTAssertEqual(p.separation.errorCode, Library.separationFailedCode)
+        XCTAssertEqual(p.separation.errorArgs, ["detail": "modelo roto"])
         XCTAssertFalse(FileManager.default.fileExists(atPath: ProjectLayout(folder: try env.folder(id)).stemsPartialDir.path))
 
         // Relanzar con éxito

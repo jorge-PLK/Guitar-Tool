@@ -146,9 +146,4 @@ void main() {
     expect(p.containsKey('inputDeviceUID'), isTrue);
     expect(p['inputDeviceUID'], isNull);
   });
-
-  test('blockSuffix pasa de kebab a camelCase y los desconocidos caen a message', () {
-    expect(blockSuffix('audio-block-no-input-device'), 'noInputDevice');
-    expect(blockSuffix('audio-block-busy'), 'busy');
-  });
 }

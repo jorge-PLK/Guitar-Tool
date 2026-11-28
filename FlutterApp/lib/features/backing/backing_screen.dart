@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/backing/analysis_banner.dart';
 import 'package:toneforge/features/backing/backing_chooser.dart';
 import 'package:toneforge/features/backing/backing_header.dart';
@@ -101,7 +102,7 @@ class _OpenError extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                l.backing_errorLoadStems(error?.message ?? ''),
+                l.backing_errorLoadStems(error == null ? '' : coreErrorText(l, error)),
                 style: TfText.body(TfSize.font13).copyWith(color: TfColors.danger),
               ),
             ),

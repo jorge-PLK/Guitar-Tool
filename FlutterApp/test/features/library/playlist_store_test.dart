@@ -52,16 +52,12 @@ void main() {
   });
 
   test('arranca con app.info.playlist, sin abrir la hoja', () async {
-    final (c, _) = await setup(info: await snap('running', (j) => j['indicator'] = 'Importando 1 de 2'));
+    final (c, _) = await setup(info: await snap('running', (j) => j['indicator'] = {'code': 'playlist-indicator-running', 'message': 'Importando 1 de 2', 'args': {'current': 1, 'total': 2}}));
     expect(st(c).step, PlaylistStep.running);
-    expect(st(c).indicator, 'Importando 1 de 2');
+    expect(st(c).indicator?.code, 'playlist-indicator-running');
+    expect(st(c).indicator?.args, {'current': 1, 'total': 2});
     expect(st(c).isLive, isTrue);
     expect(st(c).sheetOpen, isFalse);
-  });
-
-  test('un indicador en blanco es null', () async {
-    final (c, _) = await setup(info: await snap('running', (j) => j['indicator'] = '  '));
-    expect(st(c).indicator, isNull);
   });
 
   test('adopt pone el snapshot y abre la hoja', () async {

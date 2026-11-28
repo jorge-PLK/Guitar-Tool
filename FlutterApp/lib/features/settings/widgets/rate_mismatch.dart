@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:toneforge/contract/audio.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
 import 'package:toneforge/theme/typography.dart';
@@ -27,9 +28,9 @@ class RateMismatchNotice extends StatelessWidget {
     final String? d = deviceRate;
     final String? w = workingRate;
     final String message =
-        d != null && w != null ? l.settings_audio_rateMismatch(d, w) : mismatch.message;
+        d != null && w != null ? l.settings_audio_rateMismatch(d, w) : coreMessageText(l, mismatch.message);
     final String use =
-        d != null ? l.settings_audio_useRate(d) : mismatch.useLabel;
+        d != null ? l.settings_audio_useRate(d) : coreMessageText(l, mismatch.useLabel);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: TfSpace.s8,

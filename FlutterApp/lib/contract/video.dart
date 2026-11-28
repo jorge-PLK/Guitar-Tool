@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show immutable;
 
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 
 export 'video_set_settings_params.dart';
 export 'video_settings.dart';
@@ -149,7 +150,7 @@ class CameraPreviewResult {
         state: PreviewState.parse(j['state']),
         rotation: j['rotation'] as int,
         fromRecord: j['fromRecord'] as bool,
-        message: j['message'] as String?,
+        message: j['message'] == null ? null : CoreMessage.fromJson(j['message'] as Json),
         cameraId: j['cameraId'] as String?,
         cameraName: j['cameraName'] as String?,
         width: j['width'] as int?,
@@ -160,7 +161,7 @@ class CameraPreviewResult {
   final PreviewState state;
   final int rotation;
   final bool fromRecord;
-  final String? message;
+  final CoreMessage? message;
   final String? cameraId;
   final String? cameraName;
   final int? width;
@@ -171,7 +172,7 @@ class CameraPreviewResult {
         'state': state.name,
         'rotation': rotation,
         'fromRecord': fromRecord,
-        'message': message,
+        'message': message?.toJson(),
         'cameraId': cameraId,
         'cameraName': cameraName,
         'width': width,

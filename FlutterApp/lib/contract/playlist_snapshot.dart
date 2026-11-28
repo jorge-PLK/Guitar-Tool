@@ -38,7 +38,7 @@ class PlaylistSnapshot {
     kind: PlaylistKind.fromRaw(json['kind'] as String),
     mayBeTruncated: json['mayBeTruncated'] as bool,
     isLive: json['isLive'] as bool,
-    indicator: json['indicator'] as String?,
+    indicator: json['indicator'] == null ? null : CoreMessage.fromJson(json['indicator'] as Json),
     totals: PlaylistTotalsInfo.fromJson(json['totals'] as Json),
     summary: PlaylistSummaryInfo.fromJson(json['summary'] as Json),
     progress: jsonDouble(json['progress']),
@@ -70,7 +70,7 @@ class PlaylistSnapshot {
   final bool isLive;
 
   /// Texto del indicador de Biblioteca. Ausente si es nulo.
-  final String? indicator;
+  final CoreMessage? indicator;
   final PlaylistTotalsInfo totals;
   final PlaylistSummaryInfo summary;
 
@@ -92,7 +92,7 @@ class PlaylistSnapshot {
     'kind': kind.raw,
     'mayBeTruncated': mayBeTruncated,
     'isLive': isLive,
-    if (indicator != null) 'indicator': indicator,
+    if (indicator != null) 'indicator': indicator!.toJson(),
     'totals': totals.toJson(),
     'summary': summary.toJson(),
     'progress': progress,

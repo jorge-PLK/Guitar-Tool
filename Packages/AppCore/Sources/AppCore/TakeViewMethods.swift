@@ -448,7 +448,7 @@ final class TakeViewService {
         #endif
         requestVideo(takeId: tid, files: [take.videoFile.map { layout.url(relative: $0) }]
                         + (take.punches ?? []).map { $0.videoFile.map { layout.url(relative: $0) } },
-                     title: "\(project.song.title) · vídeo de la toma")
+                     title: project.song.title)
         let session = TakeViewSession(projectId: pid, takeId: tid, audio: audio, duration: duration, songStart: start, base: base,
                                       backingIDs: ids, hasBacking: !backing.tracks.isEmpty, audioError: audioError,
                                       audioErrorCode: audioErrorCode)
@@ -483,7 +483,7 @@ final class TakeViewService {
         await startVideo(audioURL: src.audioURL, songStart: src.songStart, videoURL: src.videoURL, punches: src.punches,
                          offset: src.offset, live: src.liveOffset)
         #endif
-        requestVideo(takeId: src.takeId, files: src.videoURLs, title: "Vídeo de la toma")
+        requestVideo(takeId: src.takeId, files: src.videoURLs, title: "")
         let session = TakeViewSession(projectId: src.projectId, takeId: src.takeId, audio: audio, duration: duration,
                                       songStart: src.songStart, base: 0, backingIDs: [], hasBacking: false, audioError: audioError, audioErrorCode: audioErrorCode,
                                       restartMargin: TakeViewConstants.offsetRestartMargin, isOffset: true)

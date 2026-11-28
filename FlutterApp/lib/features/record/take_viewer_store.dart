@@ -4,6 +4,7 @@ import 'dart:ui' show Size;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../contract/core_message.dart';
 import '../../contract/takeview.dart';
 import '../../core/core_client.dart';
 import '../../core/core_providers.dart';
@@ -67,7 +68,7 @@ class TakeViewerState {
   final TakeVideoState video;
   /// Fracción 0…1 de la conversión a H.264; nula si no se conoce.
   final double? videoProgress;
-  final String? videoMessage;
+  final CoreMessage? videoMessage;
   final int? videoWidth;
   final int? videoHeight;
   final int videoRotation;
@@ -117,7 +118,7 @@ class TakeViewerState {
     bool clearAudioError = false,
     TakeVideoState? video,
     double? videoProgress,
-    String? videoMessage,
+    CoreMessage? videoMessage,
     bool clearVideoStatus = false,
     int? videoWidth,
     int? videoHeight,
@@ -344,10 +345,10 @@ class TakeViewerStore extends Notifier<TakeViewerState> {
   void _applyVideoStatus(TakeViewVideoStatus v) {
     if (v.code == 'video-failed') {
       state = state.copyWith(
-          video: TakeVideoState.error, videoMessage: v.message, clearVideoStatus: false, clearTexture: true);
+          video: TakeVideoState.error, videoMessage: CoreMessage(code: v.code, message: v.message, args: v.args), clearVideoStatus: false, clearTexture: true);
       _releaseChannel();
     } else {
-      state = state.copyWith(video: TakeVideoState.converting, videoProgress: v.progress, videoMessage: v.message);
+      state = state.copyWith(video: TakeVideoState.converting, videoProgress: v.progress, videoMessage: CoreMessage(code: v.code, message: v.message, args: v.args));
     }
   }
 

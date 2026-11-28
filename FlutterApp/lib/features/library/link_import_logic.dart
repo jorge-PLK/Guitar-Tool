@@ -217,9 +217,9 @@ class LinkImportState {
   );
 }
 
-/// Etiqueta de trabajo a partir de `jobs.progress` (el núcleo no manda la fase por separado):
-/// etapa `import` → importando; `download` con texto «Convirtiendo…» → convirtiendo; si no, descargando.
+/// Etiqueta de trabajo a partir de `jobs.progress`: etapa `import` → importando; fase `converting-wav` → convirtiendo;
+/// si no, descargando.
 LinkWorkPhase workPhaseOf(JobInfo j) {
   if (j.stage == JobStage.importStage) return LinkWorkPhase.importing;
-  return j.text.startsWith('Convirtiendo') ? LinkWorkPhase.converting : LinkWorkPhase.downloading;
+  return j.phase == 'converting-wav' ? LinkWorkPhase.converting : LinkWorkPhase.downloading;
 }

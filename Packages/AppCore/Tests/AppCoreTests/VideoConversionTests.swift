@@ -360,7 +360,7 @@ final class VideoConversionTests: XCTestCase {    // MARK: MP4 sintéticos
         XCTAssertEqual(r.seen.value.last, .awaitingRelease)
         XCTAssertFalse(r.seen.value.contains(.ready))
         XCTAssertEqual(r.jobs.value.last?.state, "running")
-        XCTAssertEqual(r.jobs.value.last?.text, VideoConversionConstants.awaitingText)
+        XCTAssertEqual(r.jobs.value.last?.phase, VideoConversionConstants.awaitingPhase)
         let info = try XCTUnwrap(TakeVideoStatusInfo(takeId: r.takeId, state: .awaitingRelease))
         XCTAssertEqual(info.code, "video-converting")
         XCTAssertEqual(info.message, VideoConversionEngine.awaitingMessage)

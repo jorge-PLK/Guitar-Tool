@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/library.dart';
 import 'package:toneforge/core/core_client.dart' show CoreError;
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/record/record_offset_actions.dart';
 import 'package:toneforge/features/record/record_store.dart';
 import 'package:toneforge/features/record/record_topics_provider.dart';
@@ -118,8 +119,8 @@ class _RecordScreenState extends ConsumerState<RecordScreen> {
     final RecordState s = ref.watch(recordStoreProvider);
     final CoreError? error = s.error;
     if (!s.opened && error != null) {
-      // TODO(ola3): traducir por `error.code` cuando haya claves ARB genéricas de Grabar; hoy `message` del núcleo.
-      return TfStateMessage(icon: TfIcon.exclamationmarkTriangle, text: error.message);
+      return TfStateMessage(
+          icon: TfIcon.exclamationmarkTriangle, text: coreErrorText(AppLocalizations.of(context), error));
     }
     if (!s.opened || s.snapshot == null) return const _Loading();
     return RecordBody(

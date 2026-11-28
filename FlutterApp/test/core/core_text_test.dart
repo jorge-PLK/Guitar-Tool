@@ -36,6 +36,13 @@ void main() {
     ('projects-folder-save-failed', {'detail': 'd'}, (l) => l.error_projectsFolderSaveFailed('d')),
     ('playlist-item-not-found', {'id': 'i1'}, (l) => l.error_playlistItemNotFound('i1')),
     ('playlist-candidate-not-found', {'id': 'c1'}, (l) => l.error_playlistCandidateNotFound),
+    ('playlist-indicator-loading', {}, (l) => l.library_plIndLoading),
+    ('playlist-indicator-searching', {'current': 2, 'total': 5}, (l) => l.library_plIndSearching(2, 5)),
+    ('playlist-indicator-running', {'current': 1, 'total': 2}, (l) => l.library_plIndImporting(1, 2)),
+    ('playlist-indicator-stopped', {}, (l) => l.library_plIndStopped),
+    ('playlist-indicator-finished', {}, (l) => l.library_plIndFinished),
+    ('playlist-indicator-cancelled', {}, (l) => l.library_plIndCancelled),
+    ('separation-audio-missing', {}, (l) => l.error_separationAudioMissing),
   ];
 
   group('coreText por código', () {
@@ -55,6 +62,19 @@ void main() {
       expect(coreText(es, 'playlist-separate-failed', args: {'title': 'Luna', 'detail': 'x'}),
           'No se pudo separar Luna: x');
       expect(coreText(en, 'import-file-not-found', args: {'path': '/x'}), isNot(contains('existe')));
+    });
+  });
+
+  group('coreText 5.5a-2', () {
+    test('indicador de lista y audio ausente en español', () {
+      expect(coreText(es, 'playlist-indicator-running', args: {'current': 1, 'total': 2}), 'Importando 1 de 2');
+      expect(coreText(es, 'playlist-indicator-searching', args: {'current': 3, 'total': 9}), 'Buscando 3 de 9');
+      expect(coreText(es, 'playlist-indicator-cancelled'), 'Importación cancelada');
+      expect(coreText(en, 'playlist-indicator-loading'), 'Reading the playlist…');
+    });
+
+    test('falta current o total: cae a message', () {
+      expect(coreText(es, 'playlist-indicator-running', message: 'respaldo', args: {'current': 1}), 'respaldo');
     });
   });
 
@@ -80,6 +100,99 @@ void main() {
       expect(coreText(es, 'busy'), es.library_errBusy);
       expect(coreText(es, 'not-found'), es.library_errProjectNotFound);
       expect(coreText(es, 'duplicate'), es.library_errDuplicate);
+    });
+  });
+
+  group('coreText 5.5b', () {
+    const d = {'detail': 'd'};
+    final simple = <(String, Map<String, Object?>)>[
+      ('calibration-row-latency', {'ms': 50.01, 'samples': 2400.5}),
+      ('calibration-row-spread', {'ms': 0.0, 'samples': 0.0}),
+      ('calibration-row-rig-delay', {'ms': 1.5}),
+      ('calibration-row-rig-delay-none', {}),
+      ('calibration-row-corrected-takes', {'count': 3}),
+      ('calibration-failure-noSignal', {}),
+      ('calibration-failure-saturated', {}),
+      ('calibration-failure-unstable', {'spreadMS': 2.5}),
+      ('calibration-hint-noSignal', {}),
+      ('calibration-hint-saturated', {}),
+      ('calibration-hint-unstable', {}),
+      ('calibration-failed', d),
+      ('calibration-save-failed', d),
+      ('calibration-no-settings', {}),
+      ('audio-rate-mismatch', {'deviceHz': 44100.0, 'workingHz': 48000.0}),
+      ('audio-rate-mismatch-hint', {}),
+      ('audio-rate-use-device', {'hz': 44100.0}),
+      ('audio-block-busy', {}),
+      ('audio-block-rate-mismatch', {'deviceHz': 44100, 'workingHz': 48000}),
+      ('audio-block-session-unavailable', d),
+      ('profile-save-failed', d),
+      ('session-open-failed', d),
+      ('session-interrupted', d),
+      ('host-rate-mismatch', {'workingHz': 48000}),
+      ('host-no-stems', {}),
+      ('host-device-failed', d),
+      ('take-save-failed', d),
+      ('record-start-failed', d),
+      ('take-cut', {}),
+      ('take-interrupted', d),
+      ('take-rig-delay-unreliable', {}),
+      ('take-no-sink', {}),
+      ('record-device-closed', {}),
+      ('record-no-camera-frames', {}),
+      ('record-failed', d),
+      ('punch-take-not-found', {}),
+      ('project-orphan-takes', {}),
+      ('take-delete-failed', d),
+      ('load-stems-failed', d),
+      ('load-audio-output-failed', d),
+      ('load-takes-failed', d),
+      ('take-project-save-failed', d),
+      ('take-project-save-unsupported', {}),
+      ('record-camera-none', {}),
+      ('record-camera-chosen-missing', {}),
+      ('record-camera-disconnected', {}),
+      ('record-camera-open-failed', d),
+      ('preview-camera-none', {}),
+      ('preview-camera-chosen-missing', {}),
+      ('preview-camera-denied', {}),
+      ('preview-camera-open-failed', d),
+      ('camera-privacy-open-failed', d),
+      ('project-read-failed', d),
+      ('take-no-audio', {}),
+      ('take-load-failed', d),
+      ('video-failed', d),
+      ('video-unreadable', d),
+      ('video-ffmpeg-failed', d),
+      ('video-verification-failed', d),
+      ('model-failed', d),
+    ];
+    for (final (code, args) in simple) {
+      test(code, () {
+        for (final l in <AppLocalizations>[es, en]) {
+          final t = coreText(l, code, message: 'crudo', args: args);
+          expect(t, isNot('crudo'), reason: '$code ${l.localeName}');
+          expect(t, isNotEmpty);
+        }
+        if (args.isNotEmpty) {
+          expect(coreText(es, code, message: 'crudo', args: const {'zz': 1}), 'crudo');
+        }
+      });
+    }
+
+    test('números con la coma de la locale', () {
+      expect(coreText(es, 'calibration-row-latency', args: {'ms': 50.01, 'samples': 2400.0}), contains('50,01'));
+      expect(coreText(en, 'calibration-row-latency', args: {'ms': 50.01, 'samples': 2400.0}), contains('50.01'));
+      expect(coreText(es, 'calibration-row-spread', args: {'ms': 0.0, 'samples': 0.0}), contains('0,000'));
+    });
+
+    test('audio-rate-mismatch y audio-block-rate-mismatch', () {
+      final t = coreText(es, 'audio-rate-mismatch', args: {'deviceHz': 44100.0, 'workingHz': 48000.0});
+      expect(t, contains('44,1 kHz'));
+      expect(t, contains('48 kHz'));
+      expect(coreText(es, 'audio-rate-use-device', args: {'hz': 44100.0}), contains('44,1 kHz'));
+      expect(coreText(en, 'audio-rate-mismatch', args: {'deviceHz': 44100.0, 'workingHz': 48000.0}), contains('44.1 kHz'));
+      expect(coreText(es, 'audio-block-rate-mismatch', args: {'deviceHz': 44100, 'workingHz': 48000}), contains('44,1'));
     });
   });
 

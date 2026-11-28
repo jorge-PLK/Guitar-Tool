@@ -1,5 +1,8 @@
 {
-  "indicator" : "Importación terminada",
+  "indicator" : {
+    "code" : "playlist-indicator-finished",
+    "message" : "Importación terminada"
+  },
   "isLive" : false,
   "items" : [
     {

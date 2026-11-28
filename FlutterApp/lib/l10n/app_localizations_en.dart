@@ -3626,6 +3626,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'That candidate does not belong to this song.';
 
   @override
+  String get error_separationAudioMissing => 'The song\'s audio is missing.';
+
+  @override
   String get audioErrorNotConnected =>
       'Could not play: the audio output is not connected. Check it in Settings.';
 
@@ -3640,4 +3643,219 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get audioErrorUnavailable =>
       'Could not play: the audio output does not open.';
+
+  @override
+  String error_profileSaveFailed(String detail) {
+    return 'Could not save the profile: $detail';
+  }
+
+  @override
+  String error_calibrationSaveFailed(String detail) {
+    return 'Could not save the calibration: $detail';
+  }
+
+  @override
+  String get error_calibrationNoSettings => 'There are no audio settings.';
+
+  @override
+  String error_hostRateMismatch(String rate) {
+    return 'This song is not at the working sample rate ($rate): it cannot be recorded.';
+  }
+
+  @override
+  String get error_hostNoStems =>
+      'This song has no stems to play in the background: it cannot be recorded.';
+
+  @override
+  String error_hostDeviceFailed(String detail) {
+    return 'Could not use the device for the backing ($detail).';
+  }
+
+  @override
+  String error_takeSaveFailed(String detail) {
+    return 'Could not save the take: $detail';
+  }
+
+  @override
+  String error_recordStartFailed(String detail) {
+    return 'Could not start recording: $detail';
+  }
+
+  @override
+  String error_takeInterrupted(String detail) {
+    return '$detail mid-take: what was recorded has been saved.';
+  }
+
+  @override
+  String get error_takeRigDelayUnreliable =>
+      'The rig delay could not be measured reliably on this take (too much delay or reverb): the last good value was used.';
+
+  @override
+  String get error_takeNoSink => 'There is nowhere to save the take.';
+
+  @override
+  String error_recordFailed(String detail) {
+    return 'Could not record the take ($detail).';
+  }
+
+  @override
+  String get error_projectOrphanTakes =>
+      'This project has takes on disk without an index; it has not been modified. Restore `project.json` from the `.bak` copy.';
+
+  @override
+  String error_takeDeleteFailed(String detail) {
+    return 'Could not delete the take ($detail).';
+  }
+
+  @override
+  String error_loadStemsFailed(String detail) {
+    return 'Could not load the stems ($detail).';
+  }
+
+  @override
+  String error_loadAudioOutputFailed(String detail) {
+    return 'Could not open the audio output ($detail).';
+  }
+
+  @override
+  String error_loadTakesFailed(String detail) {
+    return 'Could not load your previous takes ($detail).';
+  }
+
+  @override
+  String error_takeProjectSaveFailed(String detail) {
+    return 'Could not save the take in the project ($detail).';
+  }
+
+  @override
+  String get error_takeProjectSaveUnsupported =>
+      'Could not save the take in the project (this store does not keep takes).';
+
+  @override
+  String get error_recordCameraNone =>
+      'No camera is connected. Only audio will be recorded.';
+
+  @override
+  String get error_recordCameraChosenMissing =>
+      'The camera chosen in Settings is not connected. Only audio will be recorded.';
+
+  @override
+  String get error_recordCameraDisconnected =>
+      'The camera was disconnected. Only audio will be recorded.';
+
+  @override
+  String error_recordCameraOpenFailed(String detail) {
+    return 'Could not open the camera ($detail). Only audio will be recorded.';
+  }
+
+  @override
+  String get error_previewCameraNone => 'No camera is connected.';
+
+  @override
+  String get error_previewCameraChosenMissing =>
+      'The chosen camera is disconnected.';
+
+  @override
+  String get error_previewCameraDenied =>
+      'ToneForge does not have permission to use the camera.';
+
+  @override
+  String error_previewCameraOpenFailed(String detail) {
+    return 'Could not open the camera ($detail).';
+  }
+
+  @override
+  String error_cameraPrivacyOpenFailed(String detail) {
+    return 'Could not open the system settings: $detail';
+  }
+
+  @override
+  String error_projectReadFailed(String detail) {
+    return 'Could not read project.json: $detail';
+  }
+
+  @override
+  String get error_takeNoAudio => 'This take has no audio to play.';
+
+  @override
+  String error_takeLoadFailed(String detail) {
+    return 'Could not prepare the take ($detail).';
+  }
+
+  @override
+  String error_videoFailed(String detail) {
+    return 'Could not convert this take\'s video to H.264: $detail.';
+  }
+
+  @override
+  String error_videoUnreadable(String detail) {
+    return 'Could not read the video ($detail)';
+  }
+
+  @override
+  String error_videoFfmpegFailed(String detail) {
+    return 'ffmpeg could not convert it ($detail)';
+  }
+
+  @override
+  String error_videoVerificationFailed(String detail) {
+    return 'The conversion failed verification: $detail; the original is kept';
+  }
+
+  @override
+  String error_calRowLatency(num ms, num samples) {
+    final intl.NumberFormat msNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String msString = msNumberFormat.format(ms);
+    final intl.NumberFormat samplesNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String samplesString = samplesNumberFormat.format(samples);
+
+    return 'Latency: $msString ms · $samplesString samples';
+  }
+
+  @override
+  String error_calRowSpread(num ms, num samples) {
+    final intl.NumberFormat msNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 3,
+        );
+    final String msString = msNumberFormat.format(ms);
+    final intl.NumberFormat samplesNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String samplesString = samplesNumberFormat.format(samples);
+
+    return 'Spread: $msString ms · $samplesString samples';
+  }
+
+  @override
+  String error_calRowRigDelay(num ms) {
+    final intl.NumberFormat msNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String msString = msNumberFormat.format(ms);
+
+    return 'Rig delay: $msString ms · corrected on every take';
+  }
+
+  @override
+  String get error_calRowRigDelayNone =>
+      'Rig delay: no reference channel: the calibrated latency is used as is';
+
+  @override
+  String error_calRowCorrectedTakes(int count) {
+    return 'Corrected takes: $count from this song, made uncalibrated';
+  }
 }

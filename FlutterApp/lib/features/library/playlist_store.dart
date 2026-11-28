@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/playlist.dart';
 import 'package:toneforge/core/core_client.dart';
 import 'package:toneforge/core/core_providers.dart';
 
-import 'library_store.dart' show indicatorText;
 import 'playlist_logic.dart';
 
 export 'playlist_logic.dart';
@@ -38,7 +38,7 @@ class PlaylistState {
   bool get isLive => snapshot?.isLive ?? false;
 
   /// Texto del indicador de cabecera tal como llega; null si falta o está en blanco.
-  String? get indicator => indicatorText(snapshot?.indicator);
+  CoreMessage? get indicator => snapshot?.indicator;
 
   TracksCounts? get tracks => snapshot == null ? null : tracksCounts(snapshot!);
   ReviewCounts? get review => snapshot == null ? null : reviewCounts(snapshot!);

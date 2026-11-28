@@ -160,6 +160,9 @@ public actor Library {
     public static let interruptedMessage = "interrumpida"
     /// Motivo con el que `recoverInterrupted` marca un tema interrumpido del que no queda ni el audio ni el original.
     public static let missingAudioMessage = "falta el audio"
+    /// Códigos del fallo de separación guardado en `SeparationState.errorCode`.
+    public static let separationFailedCode = "separation-failed"
+    public static let separationAudioMissingCode = "separation-audio-missing"
     /// Prefijos de las carpetas temporales que `removeOrphanTemporaries` borra al arrancar.
     static let importingPrefix = ".importing-"
     static let migratingPrefix = ".migrating-"
@@ -499,7 +502,8 @@ public actor Library {
             cont.yield(.separationCancelled(id))
         } else if let failure {
             if let f = folder { FileOps.removeIfExists(ProjectLayout(folder: f).stemsPartialDir) }
-            _ = try? await mutate(id) { $0.separation = SeparationState(state: .failed, error: failure) }
+            _ = try? await mutate(id) { $0.separation = SeparationState(state: .failed, error: failure, errorCode: Library.separationFailedCode,
+                                                                     errorArgs: ["detail": failure]) }
             cont.yield(.separationFailed(id, failure))
         }
         for w in cancelWaiters.removeValue(forKey: id) ?? [] { w.resume() }
@@ -574,7 +578,8 @@ public actor Library {
                 try await separate(id: s.project.id)
             } else {
                 try await mutate(s.project.id) {
-                    $0.separation = SeparationState(state: .failed, error: Library.missingAudioMessage)
+                    $0.separation = SeparationState(state: .failed, error: Library.missingAudioMessage,
+                                                         errorCode: Library.separationAudioMissingCode)
                 }
             }
             recovered.append(s.project.id)

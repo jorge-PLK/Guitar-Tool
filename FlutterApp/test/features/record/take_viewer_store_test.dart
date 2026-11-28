@@ -6,10 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:toneforge/core/core_client.dart';
 import 'package:toneforge/core/core_providers.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/core/frame_channel.dart';
 import 'package:toneforge/core/frame_providers.dart';
 import 'package:toneforge/core/mock_core.dart';
 import 'package:toneforge/features/record/take_viewer_store.dart';
+import 'package:toneforge/l10n/app_localizations_en.dart';
 
 Json fx(String path) =>
     (json.decode(File('../Contract/fixtures/$path.json').readAsStringSync()) as Map).cast<String, Object?>();
@@ -189,11 +191,12 @@ void main() {
     await pumpEventQueue();
     expect(r.s.video, TakeVideoState.converting);
     expect(r.s.videoProgress, closeTo(0.4, 1e-9));
-    expect(r.s.videoMessage, contains('H.264'));
+    expect(r.s.videoMessage?.code, 'video-converting');
     r.core.emit('takeview.video', forTake(failed));
     await pumpEventQueue();
     expect(r.s.video, TakeVideoState.error);
     expect(r.s.textureId, isNull);
+    expect(coreMessageText(AppLocalizationsEn(), r.s.videoMessage!), startsWith('Could not convert this take'));
     // otra toma: se ignora
     r.core.emit('takeview.video', conv);
     await pumpEventQueue();

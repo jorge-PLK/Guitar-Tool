@@ -1,5 +1,8 @@
 {
-  "indicator" : "Leyendo la lista…",
+  "indicator" : {
+    "code" : "playlist-indicator-loading",
+    "message" : "Leyendo la lista…"
+  },
   "isLive" : true,
   "items" : [
 

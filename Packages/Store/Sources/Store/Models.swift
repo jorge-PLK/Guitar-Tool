@@ -12,8 +12,15 @@ public struct SeparationState: Codable, Sendable, Equatable {
     public var model: String?
     public var finishedAt: Date?
     public var error: String?
+    /// Código estable del fallo (kebab-case, p. ej. `separation-failed`) y sus argumentos; ausentes en proyectos guardados
+    /// antes de que existieran (entonces solo hay `error`, el texto).
+    public var errorCode: String?
+    public var errorArgs: [String: String]?
 
-    public init(state: SeparationStatus = .none, model: String? = nil, finishedAt: Date? = nil, error: String? = nil) {
+    public init(state: SeparationStatus = .none, model: String? = nil, finishedAt: Date? = nil, error: String? = nil,
+                errorCode: String? = nil, errorArgs: [String: String]? = nil) {
+        self.errorCode = errorCode
+        self.errorArgs = errorArgs
         self.state = state
         self.model = model
         self.finishedAt = finishedAt

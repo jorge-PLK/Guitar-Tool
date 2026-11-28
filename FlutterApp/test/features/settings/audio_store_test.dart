@@ -144,7 +144,7 @@ void main() {
   test('calibrate se resuelve con eventos audio.calibration sin duplicar estado', () async {
     final t = await setup();
     t.core.handle('audio.calibrate', (_) {
-      return {'phase': 'finished', 'outcome': 'error', 'error': 'respuesta'};
+      return {'phase': 'finished', 'outcome': 'error', 'error': {'code': 'calibration-failed', 'message': 'respuesta', 'args': {'detail': 'respuesta'}}};
     });
     final seen = <CalibrationPhase?>[];
     t.c.listen(audioStoreProvider, (p, n) {
@@ -153,12 +153,13 @@ void main() {
     final f = t.c.read(audioStoreProvider.notifier).calibrate();
     // el mismo estado final llega por evento y por respuesta
     t.core.emit('audio.calibration',
-        {'phase': 'finished', 'outcome': 'error', 'error': 'respuesta'});
+        {'phase': 'finished', 'outcome': 'error', 'error': {'code': 'calibration-failed', 'message': 'respuesta', 'args': {'detail': 'respuesta'}}});
     await f;
     await settle();
     final s = t.c.read(audioStoreProvider);
     expect(s.calibrating, isFalse);
-    expect(s.calibration?.error, 'respuesta');
+    expect(s.calibration?.error?.message, 'respuesta');
+    expect(s.calibration?.error?.code, 'calibration-failed');
     expect(callsOf(t.core, 'audio.calibrate'), hasLength(1));
     // Un evento posterior manda sobre lo anterior.
     t.core.emit('audio.calibration', {'phase': 'idle'});
@@ -177,10 +178,10 @@ void main() {
 
   test('calibración fallida y con error llegan por evento', () async {
     final t = await setup();
-    t.core.emit('audio.calibration', {'phase': 'finished', 'outcome': 'failure', 'failure': {'reason': 'noSignal', 'spreadMS': 0, 'title': 't', 'hint': 'h'}});
+    t.core.emit('audio.calibration', {'phase': 'finished', 'outcome': 'failure', 'failure': {'reason': 'noSignal', 'spreadMS': 0, 'title': {'code': 'calibration-failure-noSignal', 'message': 't'}, 'hint': {'code': 'calibration-hint-noSignal', 'message': 'h'}}});
     await settle();
     expect(t.c.read(audioStoreProvider).calibration?.failure?.reason, CalibrationFailureReason.noSignal);
-    t.core.emit('audio.calibration', {'phase': 'finished', 'outcome': 'error', 'error': 'x'});
+    t.core.emit('audio.calibration', {'phase': 'finished', 'outcome': 'error', 'error': {'code': 'calibration-no-settings', 'message': 'x'}});
     await settle();
     expect(t.c.read(audioStoreProvider).calibration?.error, isNotNull);
   });
@@ -202,7 +203,7 @@ void main() {
     await n.closeCalibration();
     expect(callsOf(t.core, 'audio.cancelCalibration'), hasLength(1));
     expect(callsOf(t.core, 'audio.dismissCalibration'), isEmpty);
-    t.core.emit('audio.calibration', {'phase': 'finished', 'outcome': 'error', 'error': 'x'});
+    t.core.emit('audio.calibration', {'phase': 'finished', 'outcome': 'error', 'error': {'code': 'calibration-no-settings', 'message': 'x'}});
     await settle();
     await n.closeCalibration();
     expect(callsOf(t.core, 'audio.dismissCalibration'), hasLength(1));

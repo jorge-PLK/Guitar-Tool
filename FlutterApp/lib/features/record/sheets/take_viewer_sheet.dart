@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../contract/record_state.dart';
 import '../../../core/audio_error_text.dart';
+import '../../../core/core_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/icons.dart';
 import '../../../theme/tokens.dart';
@@ -147,8 +148,8 @@ class TakeViewerSheet extends ConsumerWidget {
     final String? audio = s.audioError;
     if (audio != null) return audioErrorText(l, s.audioErrorCode, null) ?? l.takeview_errPrepare(audio);
     final e = s.error;
-    if (e != null) return l.takeview_errPrepare(e.message);
-    if (s.video == TakeVideoState.error && s.videoMessage != null) return l.takeview_errPrepare(s.videoMessage!);
+    if (e != null) return l.takeview_errPrepare(coreErrorText(l, e));
+    if (s.video == TakeVideoState.error && s.videoMessage != null) return l.takeview_errPrepare(coreMessageText(l, s.videoMessage!));
     return null;
   }
 }

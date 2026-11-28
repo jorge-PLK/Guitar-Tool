@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/video.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/core/frame_channel.dart';
 import 'package:toneforge/core/frame_providers.dart';
 import 'package:toneforge/features/settings/video_store.dart';
@@ -74,7 +75,7 @@ class _CameraPreviewBoxState extends ConsumerState<CameraPreviewBox> {
       case PreviewState.failed:
         return TfStateMessage(
           icon: TfIcon.exclamationmarkTriangle,
-          text: l.settings_video_openFailed(p.message ?? ''),
+          text: p.message == null ? l.settings_video_openFailed('') : coreMessageText(l, p.message!),
         );
       case PreviewState.idle || PreviewState.unknown:
         return const Center(child: TfSpinner.small());

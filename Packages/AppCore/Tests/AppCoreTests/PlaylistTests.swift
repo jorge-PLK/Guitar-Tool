@@ -259,7 +259,7 @@ final class PlaylistTests: XCTestCase {
         XCTAssertEqual(sum["cancelled"] as? Bool, false)
         XCTAssertEqual(rig.item(summary, spA)["status"] as? String, "imported")
         XCTAssertEqual(rig.downloads(), 2)
-        XCTAssertEqual(summary["indicator"] as? String, "Importación terminada")
+        XCTAssertEqual((summary["indicator"] as? [String: Any])?["code"] as? String, "playlist-indicator-finished")
         let libOK = await eventually { await rig.libraryCount() == 2 }
         XCTAssertTrue(libOK)
         // Eventos: la página recibe instantáneas y el trabajo de descarga sale por `jobs.progress`.
@@ -321,11 +321,11 @@ final class PlaylistTests: XCTestCase {
         XCTAssertEqual(e["code"] as? String, "extractor-broken")
         XCTAssertEqual(e["suggestsUpdate"] as? Bool, true)
         XCTAssertEqual(stopped["isLive"] as? Bool, true)
-        XCTAssertEqual(stopped["indicator"] as? String, "Importación detenida")
+        XCTAssertEqual((stopped["indicator"] as? [String: Any])?["code"] as? String, "playlist-indicator-stopped")
         // Tras recargar la página, `app.info` anuncia la lista viva.
         let info = await rig.result("app.info")
         let announced = try XCTUnwrap(info["playlist"] as? [String: Any], "\(info)")
-        XCTAssertEqual(announced["indicator"] as? String, "Importación detenida")
+        XCTAssertEqual((announced["indicator"] as? [String: Any])?["code"] as? String, "playlist-indicator-stopped")
         XCTAssertEqual(announced["isLive"] as? Bool, true)
         // Cerrar una lista viva sin forzar no la descarta.
         let c = await rig.result("playlist.close")

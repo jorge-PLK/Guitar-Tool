@@ -162,6 +162,7 @@ class TakeViewVideoStatus {
     required this.jobId,
     required this.message,
     this.progress,
+    this.args = const {},
   });
   factory TakeViewVideoStatus.fromJson(Json j) => TakeViewVideoStatus(
         code: j['code'] as String,
@@ -169,7 +170,10 @@ class TakeViewVideoStatus {
         jobId: j['jobId'] as String,
         message: j['message'] as String,
         progress: (j['progress'] as num?)?.toDouble(),
+        args: j['args'] == null ? const {} : Map<String, Object?>.from(j['args'] as Json),
       );
+  /// `video-failed` lleva `detail`.
+  final Map<String, Object?> args;
   final String code;
   final String takeId;
   /// Clave del trabajo en `jobs.progress`.
@@ -183,6 +187,7 @@ class TakeViewVideoStatus {
         'jobId': jobId,
         if (progress != null) 'progress': progress,
         'message': message,
+        if (args.isNotEmpty) 'args': args,
       };
 }
 

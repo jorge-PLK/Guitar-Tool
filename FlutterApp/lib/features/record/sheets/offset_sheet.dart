@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../contract/record_state.dart';
 import '../../../core/audio_error_text.dart';
+import '../../../core/core_client.dart' show CoreError;
+import '../../../core/core_text.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../theme/icons.dart';
 import '../../../theme/tokens.dart';
@@ -165,8 +167,8 @@ class _OffsetSheetState extends ConsumerState<OffsetSheet> {
     if (v.audioError != null) {
       return audioErrorText(l, v.audioErrorCode, null) ?? l.record_offsetLoadError(v.audioError!);
     }
-    final String? m = v.error?.message;
-    return m == null ? null : l.record_offsetLoadError(m);
+    final CoreError? e = v.error;
+    return e == null ? null : l.record_offsetLoadError(coreErrorText(l, e));
   }
 }
 

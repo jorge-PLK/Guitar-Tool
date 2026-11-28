@@ -58,6 +58,14 @@ void main() {
     expect(job.toJson(), equals(json));
   });
 
+  test('jobs.progress.converting.event: lleva phase converting-wav', () async {
+    final json = await _fixture('jobs.progress.converting.event.json');
+    final job = JobInfo.fromJson(json);
+    expect(job.phase, 'converting-wav');
+    expect(job.fraction, isNull);
+    expect(job.toJson(), equals(json));
+  });
+
   test('import.file.error: CoreError lee code y args', () async {
     final json = await _fixture('import.file.error.json');
     final e = CoreError.fromJson(json);
@@ -71,7 +79,6 @@ void main() {
       'title': 'x',
       'stage': 'remux',
       'state': 'paused',
-      'text': '',
     });
     expect(job.stage, JobStage.unknown);
     expect(job.state, JobState.unknown);

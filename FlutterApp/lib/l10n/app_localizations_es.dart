@@ -3643,6 +3643,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Ese candidato no es de este tema.';
 
   @override
+  String get error_separationAudioMissing => 'Falta el audio del tema.';
+
+  @override
   String get audioErrorNotConnected =>
       'No se pudo reproducir: la salida de audio no está conectada. Revísala en Ajustes.';
 
@@ -3657,4 +3660,219 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get audioErrorUnavailable =>
       'No se pudo reproducir: la salida de audio no abre.';
+
+  @override
+  String error_profileSaveFailed(String detail) {
+    return 'No se pudo guardar el perfil: $detail';
+  }
+
+  @override
+  String error_calibrationSaveFailed(String detail) {
+    return 'No se pudo guardar la calibración: $detail';
+  }
+
+  @override
+  String get error_calibrationNoSettings => 'No hay configuración de audio.';
+
+  @override
+  String error_hostRateMismatch(String rate) {
+    return 'Este tema no está a la frecuencia de trabajo ($rate): no se puede grabar.';
+  }
+
+  @override
+  String get error_hostNoStems =>
+      'Este tema no tiene stems para sonar de fondo: no se puede grabar.';
+
+  @override
+  String error_hostDeviceFailed(String detail) {
+    return 'No se pudo usar el dispositivo para el backing ($detail).';
+  }
+
+  @override
+  String error_takeSaveFailed(String detail) {
+    return 'No se pudo guardar la toma: $detail';
+  }
+
+  @override
+  String error_recordStartFailed(String detail) {
+    return 'No se pudo empezar a grabar: $detail';
+  }
+
+  @override
+  String error_takeInterrupted(String detail) {
+    return '$detail a mitad de la toma: se guardó lo grabado.';
+  }
+
+  @override
+  String get error_takeRigDelayUnreliable =>
+      'No se pudo medir con fiabilidad el retardo del rig en esta toma (mucho delay o reverb): se usó el último valor bueno.';
+
+  @override
+  String get error_takeNoSink => 'No hay dónde guardar la toma.';
+
+  @override
+  String error_recordFailed(String detail) {
+    return 'No se pudo grabar la toma ($detail).';
+  }
+
+  @override
+  String get error_projectOrphanTakes =>
+      'Este proyecto tiene tomas en disco sin índice; no se ha modificado. Restaura `project.json` desde la copia `.bak`.';
+
+  @override
+  String error_takeDeleteFailed(String detail) {
+    return 'No se pudo borrar la toma ($detail).';
+  }
+
+  @override
+  String error_loadStemsFailed(String detail) {
+    return 'No se pudieron cargar los stems ($detail).';
+  }
+
+  @override
+  String error_loadAudioOutputFailed(String detail) {
+    return 'No se pudo abrir la salida de audio ($detail).';
+  }
+
+  @override
+  String error_loadTakesFailed(String detail) {
+    return 'No se pudieron cargar tus tomas anteriores ($detail).';
+  }
+
+  @override
+  String error_takeProjectSaveFailed(String detail) {
+    return 'No se pudo guardar la toma en el proyecto ($detail).';
+  }
+
+  @override
+  String get error_takeProjectSaveUnsupported =>
+      'No se pudo guardar la toma en el proyecto (este almacén no guarda tomas).';
+
+  @override
+  String get error_recordCameraNone =>
+      'No hay ninguna cámara conectada. Se grabará solo el audio.';
+
+  @override
+  String get error_recordCameraChosenMissing =>
+      'La cámara elegida en Ajustes no está conectada. Se grabará solo el audio.';
+
+  @override
+  String get error_recordCameraDisconnected =>
+      'Se desconectó la cámara. Se grabará solo el audio.';
+
+  @override
+  String error_recordCameraOpenFailed(String detail) {
+    return 'No se pudo abrir la cámara ($detail). Se grabará solo el audio.';
+  }
+
+  @override
+  String get error_previewCameraNone => 'No hay ninguna cámara conectada.';
+
+  @override
+  String get error_previewCameraChosenMissing =>
+      'La cámara elegida está desconectada.';
+
+  @override
+  String get error_previewCameraDenied =>
+      'ToneForge no tiene permiso para usar la cámara.';
+
+  @override
+  String error_previewCameraOpenFailed(String detail) {
+    return 'No se pudo abrir la cámara ($detail).';
+  }
+
+  @override
+  String error_cameraPrivacyOpenFailed(String detail) {
+    return 'No se pudieron abrir los ajustes del sistema: $detail';
+  }
+
+  @override
+  String error_projectReadFailed(String detail) {
+    return 'No se pudo leer project.json: $detail';
+  }
+
+  @override
+  String get error_takeNoAudio => 'Esta toma no tiene audio que reproducir.';
+
+  @override
+  String error_takeLoadFailed(String detail) {
+    return 'No se pudo preparar la toma ($detail).';
+  }
+
+  @override
+  String error_videoFailed(String detail) {
+    return 'No se pudo convertir el vídeo de esta toma a H.264: $detail.';
+  }
+
+  @override
+  String error_videoUnreadable(String detail) {
+    return 'No se pudo leer el vídeo ($detail)';
+  }
+
+  @override
+  String error_videoFfmpegFailed(String detail) {
+    return 'ffmpeg no pudo convertirlo ($detail)';
+  }
+
+  @override
+  String error_videoVerificationFailed(String detail) {
+    return 'La conversión no pasó la verificación: $detail; se conserva el original';
+  }
+
+  @override
+  String error_calRowLatency(num ms, num samples) {
+    final intl.NumberFormat msNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String msString = msNumberFormat.format(ms);
+    final intl.NumberFormat samplesNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String samplesString = samplesNumberFormat.format(samples);
+
+    return 'Latencia: $msString ms · $samplesString muestras';
+  }
+
+  @override
+  String error_calRowSpread(num ms, num samples) {
+    final intl.NumberFormat msNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 3,
+        );
+    final String msString = msNumberFormat.format(ms);
+    final intl.NumberFormat samplesNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 1,
+        );
+    final String samplesString = samplesNumberFormat.format(samples);
+
+    return 'Dispersión: $msString ms · $samplesString muestras';
+  }
+
+  @override
+  String error_calRowRigDelay(num ms) {
+    final intl.NumberFormat msNumberFormat =
+        intl.NumberFormat.decimalPatternDigits(
+          locale: localeName,
+          decimalDigits: 2,
+        );
+    final String msString = msNumberFormat.format(ms);
+
+    return 'Retardo del rig: $msString ms · se corregirá en cada toma';
+  }
+
+  @override
+  String get error_calRowRigDelayNone =>
+      'Retardo del rig: sin canal de referencia: la latencia calibrada vale tal cual';
+
+  @override
+  String error_calRowCorrectedTakes(int count) {
+    return 'Tomas corregidas: $count de este tema, hechas sin calibrar';
+  }
 }

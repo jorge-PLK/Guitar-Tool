@@ -50,6 +50,7 @@ final class RecoveryTests: XCTestCase {
         let pa = try await env.project(a)
         XCTAssertEqual(pa.separation.state, .failed)
         XCTAssertEqual(pa.separation.error, Library.missingAudioMessage)
+        XCTAssertEqual(pa.separation.errorCode, Library.separationAudioMissingCode)
         let pb = try await env.project(b)
         XCTAssertEqual(pb.separation.state, .done, "no bloquea a los demás")
     }

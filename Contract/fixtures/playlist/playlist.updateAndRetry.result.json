@@ -9,7 +9,10 @@
     "suggestsUpdate" : true,
     "title" : "yt-dlp puede estar desactualizado (versión 2026.10.26)"
   },
-  "indicator" : "Importación detenida",
+  "indicator" : {
+    "code" : "playlist-indicator-stopped",
+    "message" : "Importación detenida"
+  },
   "isLive" : true,
   "items" : [
     {

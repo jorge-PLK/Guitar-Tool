@@ -70,26 +70,26 @@ class AudioRateMismatch {
   factory AudioRateMismatch.fromJson(Json j) => AudioRateMismatch(
         deviceRate: (j['deviceRate'] as num).toDouble(),
         workingRate: (j['workingRate'] as num).toDouble(),
-        message: j['message'] as String,
-        hint: j['hint'] as String,
+        message: CoreMessage.fromJson(j['message'] as Json),
+        hint: CoreMessage.fromJson(j['hint'] as Json),
         canUseDeviceRate: j['canUseDeviceRate'] as bool,
-        useLabel: j['useLabel'] as String,
+        useLabel: CoreMessage.fromJson(j['useLabel'] as Json),
       );
 
   final double deviceRate;
   final double workingRate;
-  final String message;
-  final String hint;
+  final CoreMessage message;
+  final CoreMessage hint;
   final bool canUseDeviceRate;
-  final String useLabel;
+  final CoreMessage useLabel;
 
   Json toJson() => {
         'deviceRate': deviceRate,
         'workingRate': workingRate,
-        'message': message,
-        'hint': hint,
+        'message': message.toJson(),
+        'hint': hint.toJson(),
         'canUseDeviceRate': canUseDeviceRate,
-        'useLabel': useLabel,
+        'useLabel': useLabel.toJson(),
       };
 }
 
@@ -98,26 +98,22 @@ class AudioRateMismatch {
 class AudioCalibrationSummary {
   const AudioCalibrationSummary({
     required this.calibrated,
-    required this.label,
     this.latencyMS,
     this.date,
   });
 
   factory AudioCalibrationSummary.fromJson(Json j) => AudioCalibrationSummary(
         calibrated: j['calibrated'] as bool,
-        label: j['label'] as String,
         latencyMS: (j['latencyMS'] as num?)?.toDouble(),
         date: j['date'] as String?,
       );
 
   final bool calibrated;
-  final String label;
   final double? latencyMS;
   final String? date;
 
   Json toJson() => {
         'calibrated': calibrated,
-        'label': label,
         'latencyMS': latencyMS,
         'date': date,
       }..removeWhere((_, v) => v == null);

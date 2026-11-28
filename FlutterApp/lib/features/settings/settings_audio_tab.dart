@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/audio.dart';
+import 'package:toneforge/contract/core_message.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
 import 'package:toneforge/theme/typography.dart';
@@ -32,8 +34,8 @@ class SettingsAudioTab extends ConsumerWidget {
     if (cfg == null) return const SizedBox.shrink();
     final AudioDevices? dev = s.devices;
     final bool noInput = cfg.inputDeviceUID == null;
-    final String? block =
-        calibrateBlockText(l, s.calibrateBlockMessage, fallback: s.calibrateBlock);
+    final CoreMessage? bm = s.calibrateBlockMessage;
+    final String? block = bm == null ? s.calibrateBlock : coreMessageText(l, bm);
     final bool canCalibrate = block == null && !s.calibrating && !s.calibrationRunning;
     final List<double>? levels = noInput || (s.levels?.levels.isEmpty ?? true) ? null : s.levels!.levels;
     final AudioRateMismatch? mm = cfg.rateMismatch;
@@ -48,7 +50,7 @@ class SettingsAudioTab extends ConsumerWidget {
       children: <Widget>[
         if (s.error != null)
           TfNotice(
-            messages: <String>[s.error!.message], // TODO(ola3): traducir por code (sin claves error_*)
+            messages: <String>[coreErrorText(l, s.error!)],
             tone: TfNoticeTone.danger,
             onDismiss: store.clearError,
           ),

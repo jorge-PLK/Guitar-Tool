@@ -39,19 +39,31 @@ enum ModelSource {
   );
 }
 
-/// Error `{code, message}` de `models.changed` y de `models.delete`.
+/// Error `{code, message, args?}` de `models.changed` (`model-failed` con `args.detail`) y de `models.delete`.
 class ModelError {
-  const ModelError({required this.code, required this.message});
+  const ModelError({
+    required this.code,
+    required this.message,
+    this.args = const {},
+  });
 
   factory ModelError.fromJson(Json json) => ModelError(
     code: json['code'] as String,
     message: json['message'] as String,
+    args: json['args'] == null
+        ? const {}
+        : Map<String, Object?>.from(json['args'] as Json),
   );
 
   final String code;
   final String message;
+  final Map<String, Object?> args;
 
-  Json toJson() => {'code': code, 'message': message};
+  Json toJson() => {
+    'code': code,
+    'message': message,
+    if (args.isNotEmpty) 'args': args,
+  };
 }
 
 /// Un modelo de `models.list`. Los nulos salen explícitos en `toJson`.

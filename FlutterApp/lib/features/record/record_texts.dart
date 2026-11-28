@@ -1,5 +1,6 @@
 import '../../contract/core_message.dart';
 import '../../contract/record.dart';
+import '../../core/core_text.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Texto de un bloqueo de grabación por código (`record-block-*`); código desconocido: `message`.
@@ -34,7 +35,7 @@ String recordBlockText(AppLocalizations l, CoreMessage m) {
 String? recordCameraLine(AppLocalizations l, RecordCamera c) => switch (c.state) {
       CameraState.denied => l.record_cameraDenied,
       CameraState.none || CameraState.failed => l.record_cameraAudioOnly(
-          (c.message?.isNotEmpty ?? false) ? c.message! : l.record_cameraNone),
+          c.message != null ? coreMessageText(l, c.message!) : l.record_cameraNone),
       _ => null,
     };
 

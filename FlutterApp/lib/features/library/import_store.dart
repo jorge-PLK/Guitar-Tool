@@ -81,7 +81,8 @@ class ImportState {
     if (j != null && j.state == JobState.failed && e != null) {
       return sourceOrCoreText(l, e.code, e.message, e.args);
     }
-    return p.separationError;
+    final pe = p.separationError;
+    return pe == null ? null : sourceOrCoreText(l, pe.code, pe.message, pe.args);
   }
 
   ImportState copyWith({

@@ -1,5 +1,12 @@
 {
-  "indicator" : "Buscando 1 de 3",
+  "indicator" : {
+    "args" : {
+      "current" : 1,
+      "total" : 3
+    },
+    "code" : "playlist-indicator-searching",
+    "message" : "Buscando 1 de 3"
+  },
   "isLive" : true,
   "items" : [
     {

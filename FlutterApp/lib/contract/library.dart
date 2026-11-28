@@ -1,4 +1,5 @@
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 import 'json_read.dart';
 
 export 'library_detail.dart';
@@ -64,7 +65,7 @@ class ProjectSummary {
     ),
     artist: json['artist'] as String?,
     cover: json['cover'] as String?,
-    separationError: json['separationError'] as String?,
+    separationError: json['separationError'] == null ? null : CoreMessage.fromJson(json['separationError'] as Json),
     origin: json['origin'] as String?,
   );
 
@@ -86,7 +87,7 @@ class ProjectSummary {
   final SeparationState separationState;
 
   /// Siempre presente en el JSON; `null` si no hay error.
-  final String? separationError;
+  final CoreMessage? separationError;
   final int stemCount;
   final int takeCount;
   final int rigCount;
@@ -113,7 +114,7 @@ class ProjectSummary {
     'createdAt': createdAt,
     'updatedAt': updatedAt,
     'separationState': separationState.raw,
-    'separationError': separationError,
+    'separationError': separationError?.toJson(),
     'stemCount': stemCount,
     'takeCount': takeCount,
     'rigCount': rigCount,

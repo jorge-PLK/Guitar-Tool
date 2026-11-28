@@ -55,7 +55,7 @@ class RecordCamera {
         height: j['height'] as int?,
         fps: j['fps'] as num?,
         label: j['label'] as String?,
-        message: j['message'] as String?,
+        message: j['message'] == null ? null : CoreMessage.fromJson(j['message'] as Json),
       );
   final List<RecordCameraOption> cameras;
   // Swift RecordCameraInfo: chosenId, defaultOffsetMs, name, width, height, fps, label, message son opcionales.
@@ -68,7 +68,7 @@ class RecordCamera {
   final int? height;
   final num? fps;
   final String? label;
-  final String? message;
+  final CoreMessage? message;
   Json toJson() => {
         'cameras': [for (final c in cameras) c.toJson()],
         'rotation': rotation,
@@ -80,7 +80,7 @@ class RecordCamera {
         if (height != null) 'height': height,
         if (fps != null) 'fps': fps,
         if (label != null) 'label': label,
-        if (message != null) 'message': message,
+        if (message != null) 'message': message!.toJson(),
       };
 }
 
@@ -522,10 +522,10 @@ class RecordSnapshot {
         downbeats: [for (final d in j['downbeats'] as List) (d as num).toDouble()],
         duration: j['duration'] as num,
         guitarRoles: [for (final r in j['guitarRoles'] as List) RecordGuitarRole.fromJson(r as Json)],
-        messages: [for (final m in j['messages'] as List) m as String],
+        messages: [for (final m in j['messages'] as List) CoreMessage.fromJson(m as Json)],
         mix: RecordMix.fromJson(j['mix'] as Json),
         nextTakeNumber: j['nextTakeNumber'] as int,
-        notices: [for (final n in j['notices'] as List) n as String],
+        notices: [for (final n in j['notices'] as List) CoreMessage.fromJson(n as Json)],
         parts: [for (final p in j['parts'] as List) RecordPart.fromJson(p as Json)],
         phase: enumOf(RecordPhase.values, RecordPhase.unknown, j['phase']),
         position: j['position'] as num,
@@ -538,12 +538,12 @@ class RecordSnapshot {
         block: j['block'] == null ? null : CoreMessage.fromJson(j['block'] as Json),
         blockReason: j['blockReason'] as String?,
         countBeat: j['countBeat'] as int?,
-        loadError: j['loadError'] as String?,
+        loadError: j['loadError'] == null ? null : CoreMessage.fromJson(j['loadError'] as Json),
         offset: j['offset'] == null ? null : RecordOffset.fromJson(j['offset'] as Json),
         plannedStop: j['plannedStop'] as num?,
         selectedTakeId: j['selectedTakeId'] as String?,
         startSectionId: j['startSectionId'] as String?,
-        takeSaveError: j['takeSaveError'] as String?,
+        takeSaveError: j['takeSaveError'] == null ? null : CoreMessage.fromJson(j['takeSaveError'] as Json),
       );
   final String? activePartId; // Swift RecordSnapshot.activePartId `String?`
   final RecordAudio audio;
@@ -556,10 +556,10 @@ class RecordSnapshot {
   final List<double> downbeats;
   final num duration;
   final List<RecordGuitarRole> guitarRoles;
-  final List<String> messages;
+  final List<CoreMessage> messages;
   final RecordMix mix;
   final int nextTakeNumber;
-  final List<String> notices;
+  final List<CoreMessage> notices;
   final List<RecordPart> parts;
   final RecordPhase phase;
   final num position;
@@ -572,12 +572,12 @@ class RecordSnapshot {
   final CoreMessage? block;
   final String? blockReason;
   final int? countBeat;
-  final String? loadError;
+  final CoreMessage? loadError;
   final RecordOffset? offset;
   final num? plannedStop;
   final String? selectedTakeId;
   final String? startSectionId;
-  final String? takeSaveError;
+  final CoreMessage? takeSaveError;
   Json toJson() => {
         'audio': audio.toJson(),
         'barSeconds': barSeconds,
@@ -589,10 +589,10 @@ class RecordSnapshot {
         'downbeats': downbeats,
         'duration': duration,
         'guitarRoles': [for (final r in guitarRoles) r.toJson()],
-        'messages': messages,
+        'messages': [for (final m in messages) m.toJson()],
         'mix': mix.toJson(),
         'nextTakeNumber': nextTakeNumber,
-        'notices': notices,
+        'notices': [for (final n in notices) n.toJson()],
         'parts': [for (final p in parts) p.toJson()],
         'phase': phase.name,
         'position': position,
@@ -606,11 +606,11 @@ class RecordSnapshot {
         if (block != null) 'block': block!.toJson(),
         if (blockReason != null) 'blockReason': blockReason,
         if (countBeat != null) 'countBeat': countBeat,
-        if (loadError != null) 'loadError': loadError,
+        if (loadError != null) 'loadError': loadError!.toJson(),
         if (offset != null) 'offset': offset!.toJson(),
         if (plannedStop != null) 'plannedStop': plannedStop,
         if (selectedTakeId != null) 'selectedTakeId': selectedTakeId,
         if (startSectionId != null) 'startSectionId': startSectionId,
-        if (takeSaveError != null) 'takeSaveError': takeSaveError,
+        if (takeSaveError != null) 'takeSaveError': takeSaveError!.toJson(),
       };
 }

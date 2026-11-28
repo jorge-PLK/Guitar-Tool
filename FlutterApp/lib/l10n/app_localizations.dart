@@ -5989,6 +5989,12 @@ abstract class AppLocalizations {
   /// **'Ese candidato no es de este tema.'**
   String get error_playlistCandidateNotFound;
 
+  /// Mensaje del núcleo (código separation-audio-missing).
+  ///
+  /// In es, this message translates to:
+  /// **'Falta el audio del tema.'**
+  String get error_separationAudioMissing;
+
   /// No description provided for @audioErrorNotConnected.
   ///
   /// In es, this message translates to:
@@ -6012,6 +6018,246 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo reproducir: la salida de audio no abre.'**
   String get audioErrorUnavailable;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar el perfil: {detail}'**
+  String error_profileSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la calibración: {detail}'**
+  String error_calibrationSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay configuración de audio.'**
+  String get error_calibrationNoSettings;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Este tema no está a la frecuencia de trabajo ({rate}): no se puede grabar.'**
+  String error_hostRateMismatch(String rate);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Este tema no tiene stems para sonar de fondo: no se puede grabar.'**
+  String get error_hostNoStems;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo usar el dispositivo para el backing ({detail}).'**
+  String error_hostDeviceFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la toma: {detail}'**
+  String error_takeSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo empezar a grabar: {detail}'**
+  String error_recordStartFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail} a mitad de la toma: se guardó lo grabado.'**
+  String error_takeInterrupted(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo medir con fiabilidad el retardo del rig en esta toma (mucho delay o reverb): se usó el último valor bueno.'**
+  String get error_takeRigDelayUnreliable;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay dónde guardar la toma.'**
+  String get error_takeNoSink;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo grabar la toma ({detail}).'**
+  String error_recordFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Este proyecto tiene tomas en disco sin índice; no se ha modificado. Restaura `project.json` desde la copia `.bak`.'**
+  String get error_projectOrphanTakes;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo borrar la toma ({detail}).'**
+  String error_takeDeleteFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los stems ({detail}).'**
+  String error_loadStemsFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir la salida de audio ({detail}).'**
+  String error_loadAudioOutputFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar tus tomas anteriores ({detail}).'**
+  String error_loadTakesFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la toma en el proyecto ({detail}).'**
+  String error_takeProjectSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la toma en el proyecto (este almacén no guarda tomas).'**
+  String get error_takeProjectSaveUnsupported;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay ninguna cámara conectada. Se grabará solo el audio.'**
+  String get error_recordCameraNone;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'La cámara elegida en Ajustes no está conectada. Se grabará solo el audio.'**
+  String get error_recordCameraChosenMissing;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Se desconectó la cámara. Se grabará solo el audio.'**
+  String get error_recordCameraDisconnected;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir la cámara ({detail}). Se grabará solo el audio.'**
+  String error_recordCameraOpenFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay ninguna cámara conectada.'**
+  String get error_previewCameraNone;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'La cámara elegida está desconectada.'**
+  String get error_previewCameraChosenMissing;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'ToneForge no tiene permiso para usar la cámara.'**
+  String get error_previewCameraDenied;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir la cámara ({detail}).'**
+  String error_previewCameraOpenFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron abrir los ajustes del sistema: {detail}'**
+  String error_cameraPrivacyOpenFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer project.json: {detail}'**
+  String error_projectReadFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Esta toma no tiene audio que reproducir.'**
+  String get error_takeNoAudio;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo preparar la toma ({detail}).'**
+  String error_takeLoadFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo convertir el vídeo de esta toma a H.264: {detail}.'**
+  String error_videoFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer el vídeo ({detail})'**
+  String error_videoUnreadable(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'ffmpeg no pudo convertirlo ({detail})'**
+  String error_videoFfmpegFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'La conversión no pasó la verificación: {detail}; se conserva el original'**
+  String error_videoVerificationFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Latencia: {ms} ms · {samples} muestras'**
+  String error_calRowLatency(num ms, num samples);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Dispersión: {ms} ms · {samples} muestras'**
+  String error_calRowSpread(num ms, num samples);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Retardo del rig: {ms} ms · se corregirá en cada toma'**
+  String error_calRowRigDelay(num ms);
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Retardo del rig: sin canal de referencia: la latencia calibrada vale tal cual'**
+  String get error_calRowRigDelayNone;
+
+  /// Mensaje del núcleo por código (5.5b).
+  ///
+  /// In es, this message translates to:
+  /// **'Tomas corregidas: {count} de este tema, hechas sin calibrar'**
+  String error_calRowCorrectedTakes(int count);
 }
 
 class _AppLocalizationsDelegate

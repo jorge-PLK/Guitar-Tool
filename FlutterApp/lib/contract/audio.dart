@@ -102,9 +102,9 @@ class AudioState {
 
   factory AudioState.fromJson(Json j) => AudioState(
         sessionOpen: j['sessionOpen'] as bool,
-        sessionError: j['sessionError'] as String?,
-        interruptionNote: j['interruptionNote'] as String?,
-        hostError: j['hostError'] as String?,
+        sessionError: j['sessionError'] == null ? null : CoreMessage.fromJson(j['sessionError'] as Json),
+        interruptionNote: j['interruptionNote'] == null ? null : CoreMessage.fromJson(j['interruptionNote'] as Json),
+        hostError: j['hostError'] == null ? null : CoreMessage.fromJson(j['hostError'] as Json),
         hosting: j['hosting'] as bool,
         metersVisible: j['metersVisible'] as bool,
         recording: j['recording'] as bool,
@@ -114,15 +114,18 @@ class AudioState {
         calibrateBlockMessage: j['calibrateBlockMessage'] == null
             ? null
             : CoreMessage.fromJson(j['calibrateBlockMessage'] as Json),
-        recordingNotices: (j['recordingNotices'] as List).cast<String>(),
+        recordingNotices: [
+          for (final n in j['recordingNotices'] as List)
+            CoreMessage.fromJson(n as Json),
+        ],
         mismatchedRate: (j['mismatchedRate'] as num?)?.toDouble(),
         workingSampleRate: (j['workingSampleRate'] as num).toDouble(),
       );
 
   final bool sessionOpen;
-  final String? sessionError;
-  final String? interruptionNote;
-  final String? hostError;
+  final CoreMessage? sessionError;
+  final CoreMessage? interruptionNote;
+  final CoreMessage? hostError;
   final bool hosting;
   final bool metersVisible;
   final bool recording;
@@ -130,15 +133,15 @@ class AudioState {
   final bool calibrationValid;
   final String? calibrateBlock;
   final CoreMessage? calibrateBlockMessage;
-  final List<String> recordingNotices;
+  final List<CoreMessage> recordingNotices;
   final double? mismatchedRate;
   final double workingSampleRate;
 
   Json toJson() => {
         'sessionOpen': sessionOpen,
-        'sessionError': sessionError,
-        'interruptionNote': interruptionNote,
-        'hostError': hostError,
+        'sessionError': sessionError?.toJson(),
+        'interruptionNote': interruptionNote?.toJson(),
+        'hostError': hostError?.toJson(),
         'hosting': hosting,
         'metersVisible': metersVisible,
         'recording': recording,
@@ -146,7 +149,7 @@ class AudioState {
         'calibrationValid': calibrationValid,
         'calibrateBlock': calibrateBlock,
         'calibrateBlockMessage': calibrateBlockMessage?.toJson(),
-        'recordingNotices': recordingNotices,
+        'recordingNotices': [for (final n in recordingNotices) n.toJson()],
         'mismatchedRate': mismatchedRate,
         'workingSampleRate': workingSampleRate,
       }..removeWhere((_, v) => v == null);

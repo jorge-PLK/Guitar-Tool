@@ -97,8 +97,8 @@ struct PlaylistSnapshot: Codable, Sendable {
     var mayBeTruncated: Bool
     /// Hay trabajo en marcha o parado: la lista se conserva al cerrar la hoja.
     var isLive: Bool
-    /// Texto del indicador de la Biblioteca.
-    var indicator: String?
+    /// Indicador de la Biblioteca por código (`playlist-indicator-*`; `current`/`total` en búsqueda e importación).
+    var indicator: CoreMessage?
     var totals: PlaylistTotalsInfo
     var summary: PlaylistSummaryInfo
     var progress: Double
@@ -361,10 +361,9 @@ final class PlaylistEngine {
             if let a = activeJob, a.key != key { closeJob(a, snap) }
             activeJob = (key, title)
             if r.stage == "convert" {
-                jobs.update(key, title: title, stage: "import", state: "running", fraction: nil, text: "Convirtiendo a WAV…")
+                jobs.update(key, title: title, stage: "import", state: "running", fraction: nil, phase: JobPhase.convertingWAV)
             } else {
-                let text = r.progress.map { "Descargando audio… \(Int(($0 * 100).rounded())) %" } ?? "Descargando audio…"
-                jobs.update(key, title: title, stage: "download", state: "running", fraction: r.progress, text: text)
+                jobs.update(key, title: title, stage: "download", state: "running", fraction: r.progress)
             }
         } else if let a = activeJob {
             closeJob(a, snap)

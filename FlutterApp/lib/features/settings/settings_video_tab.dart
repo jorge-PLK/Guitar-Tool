@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/video.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/settings/video_store.dart';
 import 'package:toneforge/features/settings/widgets/camera_preview_box.dart';
 import 'package:toneforge/features/settings/widgets/export_group.dart';
@@ -149,9 +150,8 @@ class _CameraGroup extends ConsumerWidget {
                   if (state.error != null)
                     Align(
                       alignment: Alignment.centerLeft,
-                      // TODO(ola3): traducir por `code` cuando exista el helper común de errores.
                       child: Text(
-                        state.error!.message,
+                        coreErrorText(l, state.error!),
                         style: TfText.body(TfSize.font12).copyWith(color: TfColors.danger),
                       ),
                     ),

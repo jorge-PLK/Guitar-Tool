@@ -1,5 +1,8 @@
 {
-  "indicator" : "Importación cancelada",
+  "indicator" : {
+    "code" : "playlist-indicator-cancelled",
+    "message" : "Importación cancelada"
+  },
   "isLive" : false,
   "items" : [
     {

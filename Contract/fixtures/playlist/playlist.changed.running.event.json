@@ -1,5 +1,12 @@
 {
-  "indicator" : "Importando 1 de 2",
+  "indicator" : {
+    "args" : {
+      "current" : 1,
+      "total" : 2
+    },
+    "code" : "playlist-indicator-running",
+    "message" : "Importando 1 de 2"
+  },
   "isLive" : true,
   "items" : [
     {

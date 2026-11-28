@@ -8,6 +8,7 @@ enum JobStage {
   guitars('guitars'),
   analysis('analysis'),
   download('download'),
+  video('video'),
   unknown('unknown');
 
   const JobStage(this.raw);
@@ -48,8 +49,8 @@ class JobInfo {
     required this.title,
     required this.stage,
     required this.state,
-    required this.text,
     this.fraction,
+    this.phase,
     this.error,
   });
 
@@ -59,7 +60,7 @@ class JobInfo {
         stage: JobStage.fromRaw(json['stage'] as String),
         state: JobState.fromRaw(json['state'] as String),
         fraction: (json['fraction'] as num?)?.toDouble(),
-        text: json['text'] as String,
+        phase: json['phase'] as String?,
         error: json['error'] == null ? null : CoreMessage.fromJson(json['error'] as Json),
       );
 
@@ -71,7 +72,9 @@ class JobInfo {
 
   /// Ausente si es nulo.
   final double? fraction;
-  final String text;
+
+  /// Subfase con frase propia: `converting-wav`, `awaiting-release`, `discarded`, `take-gone`. Ausente si es nula.
+  final String? phase;
 
   /// Ausente si es nulo.
   final CoreMessage? error;
@@ -86,7 +89,7 @@ class JobInfo {
         'stage': stage.raw,
         'state': state.raw,
         if (fraction != null) 'fraction': fraction,
-        'text': text,
+        if (phase != null) 'phase': phase,
         if (error != null) 'error': error!.toJson(),
       };
 }
