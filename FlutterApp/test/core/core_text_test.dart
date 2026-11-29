@@ -196,6 +196,32 @@ void main() {
     });
   });
 
+  group('coreText 5.5e: motivos de audio', () {
+    test('interrupciones por reason, es y en', () {
+      for (final code in ['session-interrupted', 'take-interrupted']) {
+        String t(AppLocalizations l, Map<String, Object?> a) => coreText(l, code, message: 'crudo', args: a);
+        expect(t(es, {'reason': 'device-disconnected', 'detail': 'd'}), contains('Se desconectó el dispositivo.'));
+        expect(t(en, {'reason': 'device-disconnected', 'detail': 'd'}), contains('The device was disconnected.'));
+        expect(t(es, {'reason': 'sample-rate-changed', 'rateHz': 44100, 'detail': 'd'}),
+            contains('El dispositivo cambió a 44,1 kHz.'));
+        expect(t(en, {'reason': 'sample-rate-changed', 'rateHz': 48000, 'detail': 'd'}),
+            contains('The device switched to 48 kHz.'));
+        expect(t(es, {'reason': 'otro', 'detail': 'respaldo'}), contains('respaldo'));
+        expect(t(es, {'reason': 'otro'}), 'crudo');
+      }
+    });
+
+    test('session-unavailable de audio por reason', () {
+      String t(AppLocalizations l, Map<String, Object?> a) =>
+          coreText(l, 'audio-block-session-unavailable', message: 'crudo', args: a);
+      expect(t(es, {'reason': 'device-not-open', 'detail': 'd'}), 'El dispositivo no está abierto.');
+      expect(t(en, {'reason': 'backing-not-playing', 'detail': 'd'}), 'The backing is not playing through the device.');
+      expect(t(es, {'reason': 'host-no-stems', 'detail': 'd'}), es.error_hostNoStems);
+      expect(t(es, {'reason': 'nuevo', 'detail': 'respaldo'}), 'respaldo');
+      expect(t(es, {'reason': 'nuevo'}), 'crudo');
+    });
+  });
+
   group('coreText 5.5d', () {
     const withDetail = <String>[
       'montage-preview-failed', 'montage-preview-video-failed', 'montage-preview-compose-failed',

@@ -20,7 +20,6 @@
     "left" : 1,
     "right" : 2
   },
-  "calibrateBlock" : "El dispositivo está a 44,1 kHz y la frecuencia de trabajo es 48 kHz",
   "calibrateBlockMessage" : {
     "args" : {
       "deviceHz" : 44100,

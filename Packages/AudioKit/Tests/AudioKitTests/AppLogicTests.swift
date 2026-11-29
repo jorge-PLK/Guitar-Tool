@@ -32,7 +32,7 @@ final class AppLogicTests: XCTestCase {
         XCTAssertEqual(RecordingGate.deviceBlock(s), .invalidChannels)
         s = ready()
         s.sessionError = "No se pudo abrir"
-        XCTAssertEqual(RecordingGate.deviceBlock(s), .sessionUnavailable("No se pudo abrir"))
+        XCTAssertEqual(RecordingGate.deviceBlock(s), .sessionUnavailable(.session("No se pudo abrir")))
     }
 
     func testRateMismatchMessageUsesDeviceRateNotSupportedOnes() {

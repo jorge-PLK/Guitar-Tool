@@ -38,6 +38,28 @@ void main() {
     expect(recordBlockText(l, m('session-unavailable')), 'MSG-session-unavailable');
   });
 
+  test('session-unavailable por reason: directo, anidado y respaldo', () {
+    Map<String, Object?> a(String r, [Map<String, Object?>? ra]) =>
+        {'detail': 'det', 'reason': r, 'reasonArgs': ?ra};
+    expect(recordBlockText(l, m('session-unavailable', a('device-not-open'))),
+        l.record_block_sessionUnavailable(l.error_audioReasonDeviceNotOpen));
+    expect(recordBlockText(l, m('session-unavailable', a('backing-not-playing'))),
+        l.record_block_sessionUnavailable(l.error_audioReasonBackingNotPlaying));
+    expect(recordBlockText(l, m('session-unavailable', a('host-rate-mismatch', {'workingHz': 48000}))),
+        l.record_block_sessionUnavailable(l.error_hostRateMismatch('48 kHz')));
+    expect(recordBlockText(l, m('session-unavailable', a('host-no-stems'))),
+        l.record_block_sessionUnavailable(l.error_hostNoStems));
+    expect(
+        recordBlockText(
+            l,
+            m('session-unavailable',
+                a('session-interrupted', {'reason': 'sample-rate-changed', 'rateHz': 44100, 'detail': 'x'}))),
+        l.record_block_sessionUnavailable(
+            l.error_internal(l.error_audioReasonSampleRateChanged('44,1 kHz'))));
+    expect(recordBlockText(l, m('session-unavailable', a('desconocido'))), 'det');
+    expect(recordBlockText(l, m('session-unavailable', {'reason': 'desconocido'})), 'MSG-session-unavailable');
+  });
+
   test('código desconocido -> message', () {
     expect(recordBlockText(l, const CoreMessage(code: 'record-block-nuevo', message: 'Texto del núcleo')), 'Texto del núcleo');
   });

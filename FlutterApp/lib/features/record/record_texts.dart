@@ -1,6 +1,7 @@
 import '../../contract/core_message.dart';
 import '../../contract/record.dart';
 import '../../core/core_text.dart';
+import '../../core/core_text_5b.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Texto de un bloqueo de grabación por código (`record-block-*`); código desconocido: `message`.
@@ -24,8 +25,10 @@ String recordBlockText(AppLocalizations l, CoreMessage m) {
     'record-block-punch-no-take' => l.record_block_punchNoTake,
     // El núcleo manda Hz; la clave ARB lleva «kHz» tras el número.
     'record-block-rate-mismatch' => l.record_block_rateMismatch(khz('deviceHz'), khz('workingHz')),
-    'record-block-session-unavailable' =>
-      m.args['detail'] is String ? l.record_block_sessionUnavailable(m.args['detail']! as String) : m.message,
+    'record-block-session-unavailable' => switch (sessionUnavailableReasonText(l, m.args)) {
+        final String r => l.record_block_sessionUnavailable(r),
+        _ => m.message,
+      },
     'record-block-speed' => l.record_block_speed(arg('rate')),
     _ => m.message,
   };

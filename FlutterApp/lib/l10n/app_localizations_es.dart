@@ -3709,6 +3709,23 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get error_audioReasonDeviceDisconnected =>
+      'Se desconectó el dispositivo.';
+
+  @override
+  String error_audioReasonSampleRateChanged(String rate) {
+    return 'El dispositivo cambió a $rate.';
+  }
+
+  @override
+  String get error_audioReasonDeviceNotOpen =>
+      'El dispositivo no está abierto.';
+
+  @override
+  String get error_audioReasonBackingNotPlaying =>
+      'El backing no está sonando por el dispositivo.';
+
+  @override
   String get error_takeRigDelayUnreliable =>
       'No se pudo medir con fiabilidad el retardo del rig en esta toma (mucho delay o reverb): se usó el último valor bueno.';
 

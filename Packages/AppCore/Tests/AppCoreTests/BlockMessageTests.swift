@@ -13,7 +13,7 @@ final class BlockMessageTests: XCTestCase {
             (.outputDisconnected, "output-disconnected", nil),
             (.rateMismatch(device: 44_100, working: 48_000), "rate-mismatch",
              ["deviceHz": .double(44_100), "workingHz": .double(48_000)]),
-            (.sessionUnavailable("fallo"), "session-unavailable", ["detail": .string("fallo")]),
+            (.sessionUnavailable(.session("fallo")), "session-unavailable", ["detail": .string("fallo")]),
             (.speed(0.75), "speed", ["rate": .double(0.75)]),
             (.loop, "loop", nil),
             (.busy, "busy", nil)

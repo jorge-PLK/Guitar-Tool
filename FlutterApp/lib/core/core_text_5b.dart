@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../l10n/app_localizations.dart';
+import 'core_text.dart';
 
 /// Códigos 5.5b (Grabar, visor, audio, vídeo y Ajustes). `null` si el código no es de este grupo o
 /// falta un dato que la frase necesita (entonces `coreText` cae a `message`).
@@ -57,9 +58,11 @@ String? coreText5b(AppLocalizations l, String code, Map<String, Object?> a) {
       return l.settings_cal_saturatedHint;
     case 'calibration-hint-unstable':
       return l.settings_cal_unstableHint;
+    case 'session-interrupted':
+      final r = interruptionReasonText(l, a);
+      return r == null ? null : l.error_internal(r);
     case 'calibration-failed':
     case 'session-open-failed':
-    case 'session-interrupted':
     case 'model-failed':
       return d(l.error_internal);
     case 'calibration-save-failed':
@@ -92,7 +95,8 @@ String? coreText5b(AppLocalizations l, String code, Map<String, Object?> a) {
     case 'take-cut':
       return l.record_noticeStopped;
     case 'take-interrupted':
-      return d(l.error_takeInterrupted);
+      final r = interruptionReasonText(l, a);
+      return r == null ? null : l.error_takeInterrupted(r);
     case 'take-rig-delay-unreliable':
       return l.error_takeRigDelayUnreliable;
     case 'take-no-sink':
@@ -155,6 +159,40 @@ String? coreText5b(AppLocalizations l, String code, Map<String, Object?> a) {
   return null;
 }
 
+/// Frase de `args.reason` de `session-interrupted` / `take-interrupted`; motivo desconocido: `args.detail`;
+/// sin ninguno de los dos, `null` (el llamador cae a `message`).
+String? interruptionReasonText(AppLocalizations l, Map<String, Object?> a) {
+  switch (a['reason']) {
+    case 'device-disconnected':
+      return l.error_audioReasonDeviceDisconnected;
+    case 'sample-rate-changed':
+      final hz = a['rateHz'];
+      if (hz is num) {
+        final k = '${NumberFormat.decimalPattern(l.localeName).format(hz / 1000)} kHz';
+        return l.error_audioReasonSampleRateChanged(k);
+      }
+  }
+  final dt = a['detail'];
+  return dt is String && dt.isNotEmpty ? dt : null;
+}
+
+/// Motivo de `{audio,record}-block-session-unavailable`: reason directo, o el `code` de otro mensaje con
+/// `args.reasonArgs`; desconocido: `args.detail`; sin datos, `null`.
+String? sessionUnavailableReasonText(AppLocalizations l, Map<String, Object?> a) {
+  final r = a['reason'];
+  if (r == 'device-not-open') return l.error_audioReasonDeviceNotOpen;
+  if (r == 'backing-not-playing') return l.error_audioReasonBackingNotPlaying;
+  final dt = a['detail'];
+  final detail = dt is String && dt.isNotEmpty ? dt : null;
+  if (r is String && r.isNotEmpty) {
+    final ra = a['reasonArgs'];
+    final t = coreText(l, r, message: detail, args: ra is Map ? ra.cast<String, Object?>() : null);
+    // Sin `detail` y código desconocido, coreText devuelve «Error desconocido»: eso es «sin datos».
+    return detail == null && t == l.error_unknown ? null : t;
+  }
+  return detail;
+}
+
 String? _audioBlock(AppLocalizations l, String reason, Map<String, Object?> a) {
   switch (reason) {
     case 'busy':
@@ -177,8 +215,8 @@ String? _audioBlock(AppLocalizations l, String reason, Map<String, Object?> a) {
       if (dv is! num || w is! num) return null;
       return l.settings_audio_block_rateMismatch(dv / 1000, w / 1000);
     case 'session-unavailable':
-      final dt = a['detail'];
-      return dt is String && dt.isNotEmpty ? l.settings_audio_block_sessionUnavailable(dt) : null;
+      final r = sessionUnavailableReasonText(l, a);
+      return r == null ? null : l.settings_audio_block_sessionUnavailable(r);
     case 'speed':
       final r = a['rate'];
       return r is num ? l.settings_audio_block_speed(r) : null;

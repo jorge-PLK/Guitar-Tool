@@ -119,6 +119,9 @@ class TransportCoreClient implements CoreClient {
     return decode(_asJson(await p.completer.future));
   }
 
+  /// Peticiones en vuelo; solo la usa la espera de `--snapshot` (excepción mínima a la congelación de `lib/core`).
+  int get pendingCalls => _pending.length;
+
   @override
   Stream<T> on<T>(String event, T Function(Json) decode) => _events.stream
       .where((e) => e.name == event)

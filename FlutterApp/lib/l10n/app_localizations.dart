@@ -6079,6 +6079,30 @@ abstract class AppLocalizations {
   /// **'{detail} a mitad de la toma: se guardó lo grabado.'**
   String error_takeInterrupted(String detail);
 
+  /// Motivo de interrupción de sesión/toma (5.5e).
+  ///
+  /// In es, this message translates to:
+  /// **'Se desconectó el dispositivo.'**
+  String get error_audioReasonDeviceDisconnected;
+
+  /// Motivo de interrupción; {rate} ya lleva «kHz» (5.5e).
+  ///
+  /// In es, this message translates to:
+  /// **'El dispositivo cambió a {rate}.'**
+  String error_audioReasonSampleRateChanged(String rate);
+
+  /// Motivo de bloqueo session-unavailable (5.5e).
+  ///
+  /// In es, this message translates to:
+  /// **'El dispositivo no está abierto.'**
+  String get error_audioReasonDeviceNotOpen;
+
+  /// Motivo de bloqueo session-unavailable (5.5e).
+  ///
+  /// In es, this message translates to:
+  /// **'El backing no está sonando por el dispositivo.'**
+  String get error_audioReasonBackingNotPlaying;
+
   /// Mensaje del núcleo por código (5.5b).
   ///
   /// In es, this message translates to:

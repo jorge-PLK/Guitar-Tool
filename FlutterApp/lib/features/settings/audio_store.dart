@@ -43,9 +43,6 @@ class AudioStoreState {
       calibration?.phase == CalibrationPhase.running || (audioState?.calibrationRunning ?? false);
 
   /// Motivo por el que «Empezar» está deshabilitado (el estado vivo manda sobre el de `audio.settings`).
-  String? get calibrateBlock => audioState?.calibrateBlock ?? settings?.calibrateBlock;
-
-  /// Mismo motivo con código (`CoreMessage`), con la misma precedencia que `calibrateBlock`.
   CoreMessage? get calibrateBlockMessage =>
       audioState?.calibrateBlockMessage ?? settings?.calibrateBlockMessage;
 

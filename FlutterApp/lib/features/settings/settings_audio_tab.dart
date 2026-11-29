@@ -35,7 +35,7 @@ class SettingsAudioTab extends ConsumerWidget {
     final AudioDevices? dev = s.devices;
     final bool noInput = cfg.inputDeviceUID == null;
     final CoreMessage? bm = s.calibrateBlockMessage;
-    final String? block = bm == null ? s.calibrateBlock : coreMessageText(l, bm);
+    final String? block = bm == null ? null : coreMessageText(l, bm);
     final bool canCalibrate = block == null && !s.calibrating && !s.calibrationRunning;
     final List<double>? levels = noInput || (s.levels?.levels.isEmpty ?? true) ? null : s.levels!.levels;
     final AudioRateMismatch? mm = cfg.rateMismatch;

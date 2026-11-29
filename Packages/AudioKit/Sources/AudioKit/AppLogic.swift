@@ -17,6 +17,26 @@ func khzText(_ hz: Double) -> String {
 // MARK: - Por qué no se puede grabar
 
 /// Motivo por el que calibrar o grabar están desactivados. `message` es lo que se enseña junto al botón.
+/// Causa de `RecordBlock.sessionUnavailable`; lleva el texto del error cuando lo hay.
+public enum SessionUnavailableCause: Equatable, Sendable {
+    case deviceNotOpen
+    case backingNotPlaying
+    /// Error al abrir la sesión.
+    case session(String)
+    /// Error del reproductor alojado en la sesión.
+    case host(String)
+    /// Nota de interrupción de la sesión.
+    case interruption(String)
+
+    public var text: String {
+        switch self {
+        case .deviceNotOpen: return "El dispositivo no está abierto."
+        case .backingNotPlaying: return "El backing no está sonando por el dispositivo."
+        case .session(let s), .host(let s), .interruption(let s): return s
+        }
+    }
+}
+
 public enum RecordBlock: Equatable, Sendable {
     case noInputDevice
     case noGuitarInput
@@ -25,8 +45,8 @@ public enum RecordBlock: Equatable, Sendable {
     case outputDisconnected
     /// «El dispositivo está a X kHz y la frecuencia de trabajo es Y kHz» (mini-spec, «Frecuencia»).
     case rateMismatch(device: Double, working: Double)
-    /// La sesión no se pudo abrir o el reproductor no pudo alojarse en ella (texto del error).
-    case sessionUnavailable(String)
+    /// La sesión no se pudo abrir o el reproductor no pudo alojarse en ella (causa tipada).
+    case sessionUnavailable(SessionUnavailableCause)
     /// Solo se graba al 100 % (mini-spec, «Reglas propias»).
     case speed(Double)
     /// Solo se graba con el bucle desactivado (mini-spec, «Reglas propias»).
@@ -43,7 +63,7 @@ public enum RecordBlock: Equatable, Sendable {
         case .outputDisconnected: return "El dispositivo de salida no está conectado."
         case let .rateMismatch(device, working):
             return "El dispositivo está a \(khzText(device)) y la frecuencia de trabajo es \(khzText(working))"
-        case .sessionUnavailable(let s): return s
+        case .sessionUnavailable(let c): return c.text
         case .speed: return "Solo se graba a velocidad 100 %: pon el tempo al 100 %."
         case .loop: return "Solo se graba sin bucle: quita el bucle."
         case .busy: return "Hay una calibración o una grabación en marcha."
@@ -86,7 +106,7 @@ public enum RecordingGate {
         if !s.hasGuitarIn { return .noGuitarInput }
         if !s.validChannels { return .invalidChannels }
         if let r = s.mismatchedRate { return .rateMismatch(device: r, working: s.workingRate) }
-        if let e = s.sessionError { return .sessionUnavailable(e) }
+        if let e = s.sessionError { return .sessionUnavailable(.session(e)) }
         return nil
     }
 

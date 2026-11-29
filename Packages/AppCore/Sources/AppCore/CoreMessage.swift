@@ -54,7 +54,7 @@ extension RecordBlock {
     var reasonArgs: [String: JSONValue] {
         switch self {
         case let .rateMismatch(device, working): return ["deviceHz": .double(device), "workingHz": .double(working)]
-        case .sessionUnavailable(let s): return ["detail": .string(s)]
+        case .sessionUnavailable(let c): return ["detail": .string(c.text)]
         case .speed(let r): return ["rate": .double(r)]
         default: return [:]
         }

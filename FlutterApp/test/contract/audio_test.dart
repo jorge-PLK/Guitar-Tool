@@ -117,6 +117,18 @@ void main() {
     expect(state.calibrateBlockMessage?.code, 'audio-block-no-input-device');
   });
 
+  test('5.5e: sin calibrateBlock de texto; solo calibrateBlockMessage', () async {
+    for (final n in ['disconnected', 'noinput', 'ratemismatch']) {
+      final s = await _load('audio/audio.settings.$n.result.json');
+      final st = await _load('audio/audio.state.$n.result.json');
+      expect(s.containsKey('calibrateBlock'), isFalse, reason: 'settings $n');
+      expect(st.containsKey('calibrateBlock'), isFalse, reason: 'state $n');
+      expect(AudioSettings.fromJson(s).toJson().containsKey('calibrateBlock'), isFalse);
+      expect(AudioState.fromJson(st).toJson().containsKey('calibrateBlock'), isFalse);
+      expect(AudioState.fromJson(st).calibrateBlockMessage, isNotNull, reason: n);
+    }
+  });
+
   test('guitarnull.error: bad-params (guitarIn no admite null)', () async {
     final e = await _load('audio/audio.setSettings.guitarnull.error.json');
     expect(e['code'], 'bad-params');

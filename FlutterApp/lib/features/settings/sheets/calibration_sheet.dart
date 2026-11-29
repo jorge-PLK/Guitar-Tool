@@ -84,7 +84,7 @@ class _CalibrationSheetState extends ConsumerState<CalibrationSheet> {
       ];
     } else {
       final CoreMessage? bm = s.calibrateBlockMessage;
-      final String? block = bm == null ? s.calibrateBlock : coreMessageText(l, bm);
+      final String? block = bm == null ? null : coreMessageText(l, bm);
       body = _Steps(l, block);
       actions = <Widget>[
         TfSecondaryButton(label: l.settings_cal_cancel, onPressed: _close),

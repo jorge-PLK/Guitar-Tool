@@ -83,8 +83,7 @@ struct AudioSettingsResult: Codable, Sendable, Equatable {
     var rateMismatch: AudioRateMismatch?
     var calibration: AudioCalibrationInfo
     /// Motivo por el que «Calibrar latencia» está desactivado; nil si se puede.
-    var calibrateBlock: String?
-    /// `calibrateBlock` por código `audio-block-<motivo>`.
+    /// Motivo por el que «Calibrar latencia» está desactivado, por código `audio-block-<motivo>`.
     var calibrateBlockMessage: CoreMessage?
 }
 
@@ -99,8 +98,7 @@ struct AudioStateResult: Codable, Sendable, Equatable {
     var recording: Bool
     var calibrationRunning: Bool
     var calibrationValid: Bool
-    var calibrateBlock: String?
-    /// `calibrateBlock` por código `audio-block-<motivo>`.
+    /// Motivo por el que «Calibrar latencia» está desactivado, por código `audio-block-<motivo>`.
     var calibrateBlockMessage: CoreMessage?
     var recordingNotices: [CoreMessage]
     var mismatchedRate: Double?
@@ -358,13 +356,6 @@ final class AudioService {
         String(format: "%.\(digits)f", v).replacingOccurrences(of: ".", with: ",")
     }
 
-    static func dateText(_ d: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "es")
-        f.dateFormat = "d MMM yyyy"
-        return f.string(from: d)
-    }
-
     static func settingsResult(_ c: AudioController) -> AudioSettingsResult {
         let a = c.settings ?? AudioSettings()
         let rate = c.workingRate
@@ -405,8 +396,8 @@ final class AudioService {
                 AudioGuitarChoice(label: $0.label, channels: $0.value)
             },
             outputChannelCount: outChannels, inputChannelCount: inChannels,
-            rateMismatch: mismatch, calibration: calibration, calibrateBlock: c.deviceBlock?.message,
-            calibrateBlockMessage: c.deviceBlock?.coreMessage(prefix: "audio"))
+            rateMismatch: mismatch, calibration: calibration,
+            calibrateBlockMessage: c.deviceBlock.map { c.blockMessage($0, prefix: "audio") })
     }
 
     static func stateResult(_ c: AudioController) -> AudioStateResult {
@@ -414,8 +405,7 @@ final class AudioService {
             sessionOpen: c.session?.isOpen == true, sessionError: c.sessionError, interruptionNote: c.interruptionNote,
             hostError: c.hostError, hosting: c.session?.isOpen == true && c.isHostingPlayer, metersVisible: c.metersVisible,
             recording: c.isRecording, calibrationRunning: c.calibrationIsRunning, calibrationValid: c.calibrationValid,
-            calibrateBlock: c.deviceBlock?.message,
-            calibrateBlockMessage: c.deviceBlock?.coreMessage(prefix: "audio"), recordingNotices: c.takeNotices, mismatchedRate: c.mismatchedRate,
+            calibrateBlockMessage: c.deviceBlock.map { c.blockMessage($0, prefix: "audio") }, recordingNotices: c.takeNotices, mismatchedRate: c.mismatchedRate,
             workingSampleRate: c.workingRate)
     }
 

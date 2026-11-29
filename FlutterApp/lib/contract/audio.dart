@@ -95,7 +95,6 @@ class AudioState {
     this.sessionError,
     this.interruptionNote,
     this.hostError,
-    this.calibrateBlock,
     this.calibrateBlockMessage,
     this.mismatchedRate,
   });
@@ -110,7 +109,6 @@ class AudioState {
         recording: j['recording'] as bool,
         calibrationRunning: j['calibrationRunning'] as bool,
         calibrationValid: j['calibrationValid'] as bool,
-        calibrateBlock: j['calibrateBlock'] as String?,
         calibrateBlockMessage: j['calibrateBlockMessage'] == null
             ? null
             : CoreMessage.fromJson(j['calibrateBlockMessage'] as Json),
@@ -131,7 +129,6 @@ class AudioState {
   final bool recording;
   final bool calibrationRunning;
   final bool calibrationValid;
-  final String? calibrateBlock;
   final CoreMessage? calibrateBlockMessage;
   final List<CoreMessage> recordingNotices;
   final double? mismatchedRate;
@@ -147,7 +144,6 @@ class AudioState {
         'recording': recording,
         'calibrationRunning': calibrationRunning,
         'calibrationValid': calibrationValid,
-        'calibrateBlock': calibrateBlock,
         'calibrateBlockMessage': calibrateBlockMessage?.toJson(),
         'recordingNotices': [for (final n in recordingNotices) n.toJson()],
         'mismatchedRate': mismatchedRate,

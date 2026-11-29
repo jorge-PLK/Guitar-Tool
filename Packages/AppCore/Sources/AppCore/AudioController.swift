@@ -405,8 +405,43 @@ final class AudioController {
     var deviceBlock: RecordBlock? {
         if calibrationIsRunning || isRecording { return .busy }
         if let b = RecordingGate.deviceBlock(deviceState) { return b }
-        if session?.isOpen != true { return .sessionUnavailable(interruptionNote?.message ?? "El dispositivo no está abierto.") }
+        if session?.isOpen != true { return .sessionUnavailable(closedSessionCause) }
         return nil
+    }
+
+    static let deviceNotOpenText = SessionUnavailableCause.deviceNotOpen.text
+    static let backingNotPlayingText = SessionUnavailableCause.backingNotPlaying.text
+
+    private var closedSessionCause: SessionUnavailableCause {
+        interruptionNote.map { .interruption($0.message) } ?? .deviceNotOpen
+    }
+
+    /// El bloqueo como mensaje por código. En `session-unavailable`, `args.reason` es el código de la causa
+    /// (`session-open-failed`, `host-*`, `session-interrupted`, `device-not-open`, `backing-not-playing`),
+    /// `args.reasonArgs` sus `args` (si los hay) y `args.detail` el texto de respaldo.
+    func blockMessage(_ block: RecordBlock, prefix: String) -> CoreMessage {
+        var m = block.coreMessage(prefix: prefix)
+        guard case .sessionUnavailable(let kind) = block else { return m }
+        let cause: CoreMessage?
+        switch kind {
+        case .deviceNotOpen, .backingNotPlaying: cause = nil
+        case .session: cause = sessionError ?? hostError
+        case .host: cause = hostError
+        case .interruption: cause = interruptionNote
+        }
+        var args = m.args ?? [:]
+        args["reason"] = .string(cause?.code ?? (kind == .backingNotPlaying ? "backing-not-playing" : "device-not-open"))
+        if let a = cause?.args, !a.isEmpty { args["reasonArgs"] = .object(a) }
+        m.args = args
+        return m
+    }
+
+    /// Código estable del motivo de una interrupción (`args.reason` de `session-interrupted` y `take-interrupted`).
+    static func interruptionReason(_ r: AudioIOInterruption) -> (code: String, args: [String: JSONValue]) {
+        switch r {
+        case .disconnected: return ("device-disconnected", [:])
+        case .sampleRateChanged(let hz): return ("sample-rate-changed", ["rateHz": .double(hz)])
+        }
     }
 
     /// Motivo para no grabar ahora; nil si se puede.
@@ -414,10 +449,12 @@ final class AudioController {
         var s = deviceState
         if s.sessionError == nil { s.sessionError = hostError?.message }
         if let b = RecordingGate.recordBlock(s, playbackRate: playbackRate, loopActive: loopActive, busy: calibrationIsRunning) {
+            // El error del reproductor entra en la puerta como `sessionError`: se devuelve con su origen.
+            if case .sessionUnavailable(.session(let e)) = b, sessionError == nil { return .sessionUnavailable(.host(e)) }
             return b
         }
-        if session?.isOpen != true { return .sessionUnavailable(interruptionNote?.message ?? "El dispositivo no está abierto.") }
-        if !isHostingPlayer { return .sessionUnavailable(hostError?.message ?? "El backing no está sonando por el dispositivo.") }
+        if session?.isOpen != true { return .sessionUnavailable(closedSessionCause) }
+        if !isHostingPlayer { return .sessionUnavailable(hostError.map { .host($0.message) } ?? .backingNotPlaying) }
         return nil
     }
 
@@ -580,14 +617,16 @@ final class AudioController {
             takeNotices = [Self.detailMessage("take-save-failed", err.errorDescription ?? "\(err)")]
         case .interrupted(let reason):
             // La toma, si la había, ya se guardó con `recordingSaved`: se dice por qué se cortó.
-            if let at = cutAt, Date().timeIntervalSince(at) < 5 {
-                let why = AudioSessionError.interrupted(reason).errorDescription ?? "Se cortó el dispositivo"
-                takeNotices = takeNotices.filter { $0.code != "take-cut" }
-                    + [CoreMessage(code: "take-interrupted", message: "\(why) a mitad de la toma: se guardó lo grabado.",
-                                   args: ["detail": .string(why)])]
-            }
             let note = AudioSessionError.interrupted(reason).errorDescription ?? "Se cortó el dispositivo"
-            interruptionNote = CoreMessage(code: "session-interrupted", message: note, args: ["detail": .string(note)])
+            let why = Self.interruptionReason(reason)
+            var args = why.args
+            args["reason"] = .string(why.code)
+            args["detail"] = .string(note)
+            if let at = cutAt, Date().timeIntervalSince(at) < 5 {
+                takeNotices = takeNotices.filter { $0.code != "take-cut" }
+                    + [CoreMessage(code: "take-interrupted", message: "\(note) a mitad de la toma: se guardó lo grabado.", args: args)]
+            }
+            interruptionNote = CoreMessage(code: "session-interrupted", message: note, args: args)
             devices.refresh(notify: false)
             closeSession()
             currentSetup = nil
@@ -674,7 +713,7 @@ final class AudioController {
     func calibrate() async {
         guard !calibrationIsRunning, let s = session else { return }
         if let block = RecordingGate.deviceBlock(deviceState) {
-            calibrationPhase = .finished(.error(block.coreMessage(prefix: "audio")))
+            calibrationPhase = .finished(.error(blockMessage(block, prefix: "audio")))
             return
         }
         player?.pause()
@@ -758,7 +797,7 @@ final class AudioController {
         takeNotices = []
         guard !isRecording, let s = session, let player, let study else { return }
         if let b = recordBlock(playbackRate: playbackRate, loopActive: loopActive) {
-            takeNotices = [b.coreMessage(prefix: "audio")]
+            takeNotices = [blockMessage(b, prefix: "audio")]
             return
         }
         let id = takeID

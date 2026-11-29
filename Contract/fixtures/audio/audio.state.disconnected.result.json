@@ -1,5 +1,4 @@
 {
-  "calibrateBlock" : "El dispositivo de entrada no está conectado.",
   "calibrateBlockMessage" : {
     "code" : "audio-block-input-disconnected",
     "message" : "El dispositivo de entrada no está conectado."

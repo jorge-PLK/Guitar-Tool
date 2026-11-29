@@ -724,7 +724,7 @@ final class RecordController {
     /// Lo mismo que `blockReason` con código estable `record-block-<motivo>` y args (regla 6 de la arquitectura Flutter).
     var blockMessage: CoreMessage? {
         guard phase == .idle else { return nil }
-        if let b = audio.recordBlock(playbackRate: 1, loopActive: false) { return b.coreMessage(prefix: "record") }
+        if let b = audio.recordBlock(playbackRate: 1, loopActive: false) { return audio.blockMessage(b, prefix: "record") }
         if activePart == nil { return CoreMessage(code: "record-block-no-part", message: "Elige una parte.") }
         if punchEnabled {
             if selectedTake == nil {

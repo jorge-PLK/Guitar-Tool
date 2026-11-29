@@ -135,7 +135,6 @@ class AudioSettings {
     this.inputDeviceUID,
     this.guitarIn,
     this.rateMismatch,
-    this.calibrateBlock,
     this.calibrateBlockMessage,
   });
 
@@ -152,7 +151,6 @@ class AudioSettings {
             ? null
             : AudioRateMismatch.fromJson(j['rateMismatch'] as Json),
         calibration: AudioCalibrationSummary.fromJson(j['calibration'] as Json),
-        calibrateBlock: j['calibrateBlock'] as String?,
         calibrateBlockMessage: j['calibrateBlockMessage'] == null
             ? null
             : CoreMessage.fromJson(j['calibrateBlockMessage'] as Json),
@@ -170,7 +168,6 @@ class AudioSettings {
   final List<AudioGuitarChoice> guitarChoices;
   final AudioRateMismatch? rateMismatch;
   final AudioCalibrationSummary calibration;
-  final String? calibrateBlock;
   final CoreMessage? calibrateBlockMessage;
 
   /// Canales del dispositivo elegido; 0 si no hay dispositivo o está desconectado.
@@ -188,7 +185,6 @@ class AudioSettings {
         'guitarChoices': [for (final g in guitarChoices) g.toJson()],
         'rateMismatch': rateMismatch?.toJson(),
         'calibration': calibration.toJson(),
-        'calibrateBlock': calibrateBlock,
         'calibrateBlockMessage': calibrateBlockMessage?.toJson(),
         'outputChannelCount': outputChannelCount,
         'inputChannelCount': inputChannelCount,

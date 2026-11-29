@@ -94,6 +94,68 @@ final class AudioTests: XCTestCase {
         p.setChangeHandler(nil)
     }
 
+    // MARK: Códigos de interrupción y de bloqueo de sesión (5.5e)
+
+    func testInterruptionReasonCodes() {
+        let gone = AudioController.interruptionReason(.disconnected("uid"))
+        XCTAssertEqual(gone.code, "device-disconnected")
+        XCTAssertTrue(gone.args.isEmpty)
+        let rate = AudioController.interruptionReason(.sampleRateChanged(44_100))
+        XCTAssertEqual(rate.code, "sample-rate-changed")
+        XCTAssertEqual(rate.args["rateHz"], .double(44_100))
+    }
+
+    func testSessionUnavailableReasonCodes() throws {
+        let (c, _) = try makeController()
+        // Sin sesión ni nota: el dispositivo no está abierto.
+        let notOpen = c.blockMessage(.sessionUnavailable(.deviceNotOpen), prefix: "record")
+        XCTAssertEqual(notOpen.code, "record-block-session-unavailable")
+        XCTAssertEqual(notOpen.args?["reason"], .string("device-not-open"))
+        XCTAssertEqual(notOpen.args?["detail"], .string(AudioController.deviceNotOpenText))
+        XCTAssertNil(notOpen.args?["reasonArgs"])
+        // Sesión abierta sin reproductor alojado (real): el backing no suena.
+        try guitarSetup(c)
+        let b = try XCTUnwrap(c.recordBlock(playbackRate: 1, loopActive: false))
+        let m = c.blockMessage(b, prefix: "audio")
+        XCTAssertEqual(m.code, "audio-block-session-unavailable")
+        XCTAssertEqual(m.args?["reason"], .string("backing-not-playing"))
+        XCTAssertEqual(m.args?["detail"], .string(AudioController.backingNotPlayingText))
+        // Otros bloqueos no llevan `reason`.
+        XCTAssertNil(c.blockMessage(.loop, prefix: "audio").args?["reason"])
+    }
+
+    /// Bloqueo con causa anidada por el camino real: la sesión no abre y `reason`/`reasonArgs` salen de `sessionError`.
+    func testSessionOpenFailureBlockCarriesNestedCause() throws {
+        struct Boom: Error {}
+        let store = ProfileStore(url: try tempDir().appendingPathComponent("profile.json"))
+        let c = AudioController(provider: AudioController.simulatedProvider(), store: store, makeIO: { _ in throw Boom() })
+        c.start()
+        try guitarSetup(c)
+        let cause = try XCTUnwrap(c.sessionError)
+        XCTAssertEqual(cause.code, "session-open-failed")
+        let block = try XCTUnwrap(c.deviceBlock)
+        XCTAssertEqual(block, .sessionUnavailable(.session(cause.message)))
+        let m = c.blockMessage(block, prefix: "audio")
+        XCTAssertEqual(m.code, "audio-block-session-unavailable")
+        XCTAssertEqual(m.args?["reason"], .string("session-open-failed"))
+        XCTAssertEqual(m.args?["detail"], .string(cause.message))
+        let rec = try XCTUnwrap(c.recordBlock(playbackRate: 1, loopActive: false))
+        XCTAssertEqual(c.blockMessage(rec, prefix: "record").args?["reason"], .string("session-open-failed"))
+    }
+
+    /// Sin sesión ni notas, el bloqueo real de calibrar/grabar es `device-not-open` (sin `reasonArgs`).
+    func testDeviceNotOpenBlockByRealPath() throws {
+        let (c, _) = try makeController()
+        XCTAssertNil(c.session)
+        XCTAssertEqual(c.deviceBlock, .noInputDevice)
+        try c.updateAudio { $0.chooseInput(AudioController.simulatedInputUID); $0.guitarIn = [1] }
+        try c.updateAudio { $0.chooseInput(nil) }
+        XCTAssertEqual(AudioController.deviceNotOpenText, "El dispositivo no está abierto.")
+        let m = c.blockMessage(.sessionUnavailable(.deviceNotOpen), prefix: "audio")
+        XCTAssertEqual(m.args?["reason"], .string("device-not-open"))
+        XCTAssertNil(m.args?["reasonArgs"])
+    }
+
     // MARK: Abrir y cerrar
 
     func testOpensAndClosesWithSettings() async throws {
@@ -136,7 +198,7 @@ final class AudioTests: XCTestCase {
         XCTAssertEqual(s.rateMismatch?.useLabel.args, ["hz": .double(44100)])
         XCTAssertEqual(s.rateMismatch?.message.args, ["deviceHz": .double(44100), "workingHz": .double(48000)])
         XCTAssertEqual(s.rateMismatch?.message.message, "El dispositivo está a 44,1 kHz y la frecuencia de trabajo es 48 kHz")
-        XCTAssertNotNil(s.calibrateBlock)
+        XCTAssertNotNil(s.calibrateBlockMessage)
     }
 
     func testDisconnectedDeviceKeepsItsName() throws {
