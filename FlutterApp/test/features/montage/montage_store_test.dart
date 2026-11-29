@@ -214,9 +214,10 @@ void main() {
   test('framingFrame resuelve la ruta relativa contra la carpeta del tema', () async {
     final s = await opened();
     final f = await store(s.c).framingFrame('t1', 3);
-    expect(f!.themeFolder, '/Users/x/Projects/Tema-abc');
+    final folder = joinPath('/Users/x/Projects', 'Tema-abc', windows: Platform.isWindows);
+    expect(f!.themeFolder, folder);
     expect(f.result.path, startsWith('cache/montage/'));
-    expect(f.absolutePath, '/Users/x/Projects/Tema-abc/${f.result.path}');
+    expect(f.absolutePath, joinPath(folder, f.result.path, windows: Platform.isWindows));
     expect(s.core.calls.last.params, {'takeId': 't1', 'time': 3});
   });
 
