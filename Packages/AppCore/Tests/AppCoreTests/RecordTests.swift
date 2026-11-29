@@ -645,9 +645,9 @@ final class RecordTests: XCTestCase {
                 s = try await snap(r, "record.state")
                 worst = max(worst, Date().timeIntervalSince(t) * 1000)
             }
-            print("W2 Grabar elegida=\(chosen): estado \(s.camera.state) tras \(Date().timeIntervalSince(t0) * 1000) ms (primer snapshot \(firstSnap) ms, peor snapshot \(worst) ms) nombre=\(s.camera.name ?? "-") mensaje=\(s.camera.message ?? "-") lista=\(s.camera.cameras.count) chosenId=\(s.camera.chosenId ?? "-")")
+            print("W2 Grabar elegida=\(chosen): estado \(s.camera.state) tras \(Date().timeIntervalSince(t0) * 1000) ms (primer snapshot \(firstSnap) ms, peor snapshot \(worst) ms) nombre=\(s.camera.name ?? "-") mensaje=\(s.camera.message?.code ?? "-") lista=\(s.camera.cameras.count) chosenId=\(s.camera.chosenId ?? "-")")
             firstSnap = 0
-            XCTAssertEqual(s.camera.state, "live", "\(s.camera.message ?? "")")
+            XCTAssertEqual(s.camera.state, "live", "\(s.camera.message?.code ?? "")")
             _ = await call(r.router, "record.close")
         }
     }
