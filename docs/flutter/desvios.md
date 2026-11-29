@@ -104,14 +104,14 @@ Abiertos al cerrar la ola 1, para la ola 5 (mensajes del núcleo por código):
 
 | Id | Pantalla | Qué | Clase | Ola | Ficha |
 | --- | --- | --- | --- | --- | --- |
-| L14 | Biblioteca, importación | `AppCore` no emite `args` en ningún `RPCError`. Dart lee `version`, `name`, `status` y `retryAfter` de `args` (nombres supuestos de `SourceError` y `SpotifySearchError`) y, si faltan, cae a una expresión regular sobre `message`. `LinkFailure` (contrato) no lee `args` | hueco claro (N1) | 5 | N1 |
-| L15 | Biblioteca, importación | El aviso genérico de importación sale sin título (`ImportNotice` sin `title`) y las filas fallidas de una lista muestran `error.title` y `error.detail` del núcleo sin traducir por `code` | hueco claro (N1) | 5 | N1 |
-| L16 | Biblioteca | Portada de fila: Flutter usa `ProjectSummary.cover`; SwiftUI mira siempre `<carpeta>/source/cover.jpg` (`LibraryView.swift:412-415`). Puede diferir si `cover` falta y el fichero existe | se mide (ola 5) | 5 | b:40 |
+| L14 | Biblioteca, importación | `AppCore` no emite `args` en ningún `RPCError`. Dart lee `version`, `name`, `status` y `retryAfter` de `args` (nombres supuestos de `SourceError` y `SpotifySearchError`) y, si faltan, cae a una expresión regular sobre `message`. `LinkFailure` (contrato) no lee `args` | resuelto (c378193, 7f0c3dd): `RPCError` con `args` y Dart traduce por `code` | 5 | N1 |
+| L15 | Biblioteca, importación | El aviso genérico de importación sale sin título (`ImportNotice` sin `title`) y las filas fallidas de una lista muestran `error.title` y `error.detail` del núcleo sin traducir por `code` | resuelto (c378193, 7f0c3dd) | 5 | N1 |
+| L16 | Biblioteca | Portada de fila: Flutter usa `ProjectSummary.cover`; SwiftUI mira siempre `<carpeta>/source/cover.jpg` (`LibraryView.swift:412-415`). Puede diferir si `cover` falta y el fichero existe | descartado: `cover` = `fileExists` de `source/cover.jpg` (`LibraryMethods.swift:189-197`), coincide con SwiftUI | 5 | b:40 |
 
 Pendiente (menor, sin hacer):
 
 - El user agent de Songsterr está duplicado en Dart (`songsterrPreviewUserAgent`); podría exponerlo el núcleo.
-- Avisos, flash y `tab.error` por código (ola 5).
+- Avisos, flash y `tab.error` por código (ola 5): hecho (11c7bf1).
 
 Descartados (sin trabajo, constan por si se vuelve a preguntar):
 
@@ -141,7 +141,7 @@ Montaje D9 (M1) no se repite: ver la fila M1 de los heredados.
 | Id | Qué | Estado |
 | --- | --- | --- |
 | GR11 | Motivo de bloqueo por código: `record.state.block` y `audio.*.calibrateBlock` (campo `calibrateBlockMessage`) llevan `CoreMessage {code, message, args}` aditivo junto al texto (commit `4d07d46`; cliente en `core_message.dart`). No existe `audio.recordBlock`: el bloqueo llega solo por `record.state.block` y `calibrateBlock` | resuelto (`4d07d46`) |
-| N1b | Textos del núcleo en español que quedan para la ola 5 (decisión de Jorge, 25/11/2026): filas del resultado de calibración (`success.rows`); los 5 errores de Grabar y Ajustes que se muestran con `error.message`; `AudioMethods.swift` 177-181, 367, 370, 376-379 y 409-416; `CameraPreview` 59, 153 y 172. `video.preview.start.failed` mete `\(error)` en `message` | abierto (ola 5) |
+| N1b | Textos del núcleo en español que quedan para la ola 5 (decisión de Jorge, 25/11/2026): filas del resultado de calibración (`success.rows`); los 5 errores de Grabar y Ajustes que se muestran con `error.message`; `AudioMethods.swift` 177-181, 367, 370, 376-379 y 409-416; `CameraPreview` 59, 153 y 172. `video.preview.start.failed` mete `\(error)` en `message` | resuelto (c5ed087, 9dbf333, c9d2dbe) |
 | GR12 | Un solo códec de vídeo: no se puede fixturear en Mac (el selector oculto de AJ6 solo se prueba con datos de test) | informativo |
 | FC1b | `contrato-tipos-c.md` no recogía `takeview.video` ni los campos FC1 `videoWidth`, `videoHeight` y `videoRotation` de `TakeViewSnapshot` | resuelto (contrato actualizado) |
 | GR13 | Artista: Grabar lo toma de `library.list`, porque el snapshot de `record` no lo trae. `snapshot.projectId` no se compara con el proyecto pedido (el fixture trae `…0004`) | interfaz en Dart |
@@ -182,9 +182,33 @@ Jorge validó en el Mac (vista previa, «Encuadre» en vivo, exportación a −1
 | W6 | Escritor H.264 de Windows con perfil High a 14,1 Mb/s (60b3f14) | resuelto (validado por Jorge) |
 | N1c | `audioErrorCode`: los avisos de salida de audio van por código (`AudioIOError: LocalizedError`; `AudioErrorText` en `AppCore` con `code`, `openMessage`, `playMessage` y `playRPCError`; campo `audioErrorCode` en `StudyTransport`, `TakeViewSnapshot`, `MontageTransportInfo` y en `args` del `RPCError` `audio-unavailable`; Dart `lib/core/audio_error_text.dart` `audioErrorText` con las claves ARB `audioErrorNotConnected`, `audioErrorSampleRate`, `audioErrorBusy` y `audioErrorUnavailable`). Cierra el «texto en crudo» del error de audio (10617a7) | resuelto (10617a7) |
 | MO17 | Coalescencia del arrastre en Montaje: `requestStill` con un solo trabajador que recompone con el último instante; `framingFrame` con `LatestWinsRunner<Value>` por toma y PNG y escritura fuera del `MainActor`; contadores `stillRequests`/`stillRenders`; `ScrubTrace` (`TF_TRACE_SCRUB=1`) y `MontageScrubBenchTests` (con `TF_REAL_SCRUB`). En el PC, vista previa 15/30 composiciones en lugar de 2/30 y ráfaga de 10 fotogramas de «Encuadre» de 5,7 s a 1,3 s (debug) (103f84f) | resuelto (validado por Jorge en el PC) |
-| W7 | Vista previa de Montaje en Windows, modo apilado con 3 tomas: va pesada al saltar, porque `MontagePreview.frame` decodifica las partes en serie. Mejora propuesta: decodificar las partes en paralelo con la vista previa en pausa (como `partSource` en la exportación) y, a fondo, decodificación y NV12↔BGRA en D3D11. Otra propuesta sin hacer: fotograma de arrastre de «Encuadre» a 640 px y lectores precalentados | abierto |
+| W7 | Vista previa de Montaje en Windows, modo apilado con 3 tomas: va pesada al saltar, porque `MontagePreview.frame` decodifica las partes en serie. Mejora propuesta: decodificar las partes en paralelo con la vista previa en pausa (como `partSource` en la exportación) y, a fondo, decodificación y NV12↔BGRA en D3D11. Otra propuesta sin hacer: fotograma de arrastre de «Encuadre» a 640 px y lectores precalentados | abierto · después de la 7f (decisión de Jorge, 28/11) |
 
 Nota de herramientas del PC (sin commit): `Tools/flutter/pc.sh` con `PC_NO_TURN=1` (sin turno de `pcq`, solo a mano por Jorge) y los pasos `stop`, `review-c` y `review-d`.
+
+## Ola 5 · mensajes por código
+
+Los mensajes del núcleo viajan como `CoreMessage {code, message, args}` y Dart los traduce por ARB. Commits: c378193 y 7f0c3dd (biblioteca, importación, listas, trabajos), c5ed087 y 9dbf333 (grabar, audio, vídeo, ajustes), 11c7bf1 (estudio, tablatura, Songsterr, montaje), c9d2dbe (interrupción y bloqueo de audio).
+
+| Id | Qué | Estado |
+| --- | --- | --- |
+| O5-1 | Avisos de importación de Songsterr genéricos (`songsterr-warning`): `TabKit` devuelve `String` | aceptado (11c7bf1) |
+| O5-2 | `choices[].label` sigue como dato | aceptado |
+| O5-3 | Los códigos `not-ready` no distinguen la causa | aceptado |
+| O5-4 | `ui-tab-export-failed` es local de Flutter | informativo |
+| O5-5 | `TabTrackInfo.error` no se muestra; SwiftUI tampoco lo mostraba (1:1) | informativo |
+| O5-6 | El detalle técnico de `describe(error)` en delete, trash y playlist-separate queda como dato en `args` | aceptado |
+| O5-7 | `takeview.open` con toma inexistente devuelve `take-no-audio` | aceptado (c5ed087) |
+| O5-8 | Los `args` de calibración van redondeados a los decimales mostrados | aceptado (c5ed087) |
+| O5-9 | `AudioCalibrationInfo.label` y `AudioCalibrationRow` eliminados: `rows` pasa a `[CoreMessage]` y Dart formatea con `latencyMS` y `date` | aceptado (c5ed087) |
+| O5-10 | `audioError: String?` convive con `audioErrorCode` | aceptado |
+| O5-11 | Nombres de dispositivos, canales y cámara quedan como datos | aceptado |
+| O5-12 | `separationError` persistido con `code` y `args`; los proyectos viejos muestran su texto | aceptado (decisión de Jorge, 28/11; 9dbf333) |
+| O5-13 | `audio.settings.calibrateInstructions` eliminado; Dart usa las claves ARB `settings_calibrateInstruction1..3` | resuelto (11c7bf1) |
+| O5-14 | `--snapshot` espera al núcleo: `pendingCalls` en `core_client` (excepción a la congelación de `core/`) | resuelto (c9d2dbe) |
+| O5-15 | Borrado de las UIs viejas al empezar la ola (decisión de Jorge, 28/11): `App/`, `WinApp`, `Tools/webdev`; recursos a `Resources/` | resuelto (2301e3a) |
+| O5-16 | `FrameRelay` JPEG y `mediaBase` fuera de `AppCore` | resuelto (afd4b6f) |
+| O5-17 | Test «audio no salta al mover desfase», perdido con `take-sync.js` y repuesto sin JS en la 5.5b | resuelto (c5ed087): `OffsetSheetTests.testOffsetChangeDoesNotTouchCoreAudio` |
 
 ## Notas de plataforma
 
