@@ -35,7 +35,7 @@ Conviertes y validas los modelos de ToneForge (app de macOS en Swift; los modelo
 
 ## Reglas
 
-- No toques `Packages/`, `App/` ni `docs/` salvo que el encargo lo pida: integrar el modelo en la app es otra tarea.
+- No toques `Packages/`, `Resources/`, `FlutterApp/` ni `docs/` salvo que el encargo lo pida: integrar el modelo en la app es otra tarea.
 - Respeta las licencias citadas en la spec (BTC con pesos no comerciales: válido para uso personal; no redistribuir).
 - Sin commit.
 

@@ -24,15 +24,15 @@ Después: actualizador (7d) → instalador de Windows → fase de cambios de UX 
 ## Estructura
 
 - `Packages/<Kit>/`: un paquete Swift por módulo con sus tests (nombres en `docs/plan.md`, «Forma de trabajo», incluido ModelKit). Lo que depende de la pedalera va detrás de un protocolo con versión simulada.
-- `App/`: proyecto Xcode generado con XcodeGen (`App/project.yml`; regenerar con `xcodegen generate --spec App/project.yml`), solo UI y cableado. Embebe el helper `tf-separate` (de StemKit). La lógica y sus tests viven en los paquetes. **Congelado** desde la 7f, igual que `WinApp/Web` y `Tools/webdev`.
-- `FlutterApp/` (desde la ola 0 de la 7f): la interfaz única de Mac y Windows. Habla solo con `AppCore` por el puente FFI (`AppCoreFFI`, en `Packages/AppCore`); DTO generados contra `Contract/fixtures/`. Scripts en `Tools/flutter/`.
+- `FlutterApp/` (desde la ola 0 de la 7f): la interfaz única de Mac y Windows. Habla solo con `AppCore` por el puente FFI (`AppCoreFFI`, en `Packages/AppCore`); DTO generados contra `Contract/fixtures/`. Scripts en `Tools/flutter/`; `embed-resources.sh` embebe en la app Mac el dylib, `tf-separate`, los modelos y el SoundFont. La lógica y sus tests viven en los paquetes.
+- `Resources/`: recursos embebidos (zips de modelos, alphaTab con SoundFont, icono; en Windows los instala CMake).
 - `Vendor/helpers/`: helpers embebidos (yt-dlp, Deno, ffmpeg), no se versiona; se generan con `Tools/helpers/fetch.sh` y `build-ffmpeg.sh`.
 - `Probes/P<n>-<tema>/`: scripts de la Fase 0 (Python o Swift). Fuera de la puerta de tests.
 - `Tools/`: scripts de desarrollo (`test.sh`; entorno Python en `Tools/py/.venv`). `Temp/`: informes y logs, no se versiona.
 
 ## Verificar
 
-- **`Tools/test.sh`** sin argumentos: `swift test` de cada paquete + build de la app, salida resumida (totales, fallos, errores con fichero:línea). Escribe `Temp/last-run.txt`, que es lo que lee `commit-gate.sh`. **`Tools/test.sh <Paquete> [Filtro]`** mientras se itera (no escribe `last-run.txt`). Salida 0 verde, 1 fallos, 2 compilación o nada que probar. Logs completos en `Temp/logs/`.
+- **`Tools/test.sh`** sin argumentos: `swift test` de cada paquete + build de la app Flutter de macOS + tests de Flutter, salida resumida (totales, fallos, errores con fichero:línea). Escribe `Temp/last-run.txt`, que es lo que lee `commit-gate.sh`. **`Tools/test.sh <Paquete> [Filtro]`** mientras se itera (no escribe `last-run.txt`). Salida 0 verde, 1 fallos, 2 compilación o nada que probar. Logs completos en `Temp/logs/`.
 - Nunca `xcodebuild` ni `swift test` a pelo: miles de líneas que se quedan en contexto.
 - Los tests pesados con modelo se activan con `TF_MODEL_TESTS=1` y se lanzan siempre bajo `Probes/P4-modelos/common/guard.py`, de uno en uno.
 - **El hardware y el oído son de Jorge.** Ningún agente toca el dispositivo de audio ni decide si algo suena bien: devuelve números (latencia en ms, distancia, desfase) y el comando o el WAV para que Jorge lo pruebe. Lo visual de la app lo juzga el hilo principal leyendo la captura.
@@ -59,9 +59,9 @@ Nunca `general-purpose`, `claude` ni un agente "Lead": el hook global `agent-rou
 
 ## Reglas
 
-- **UIs viejas congeladas (ADR-021, decisión 4).** En `fase-7f`, `App/Sources`, `WinApp/Web` y `Tools/webdev` no se tocan; se borran en el commit de cierre de la fase. La paridad Mac/Windows ya no se aplica a ellas.
+- **UIs viejas borradas (ADR-021, decisión 4).** `App/`, `WinApp` y `Tools/webdev` se borraron en la ola 5 (2301e3a); no hay más interfaz que `FlutterApp/`.
 - **Mac y Windows, paridad sobre Flutter.** Toda función o cambio de comportamiento va a `AppCore` y a `FlutterApp/`, que es la misma en las dos plataformas, y se comprueba en el Mac y en el PC x64 (`Tools/flutter/pc.sh`). Flutter habla solo con `AppCore`; un hueco de núcleo se arregla en `AppCore` con test y se anota en `docs/flutter/desvios.md`. Lo que no pueda igualarse en función se lista a Jorge.
-- **Port 1:1 (ADR-021).** Aspecto e interacción = SwiftUI; comportamiento = `AppCore`. Robustez, fiabilidad y rendimiento mandan sobre el 1:1 y sobre cualquier ADR previo (Jorge, 22/11/2026). Añadir o cambiar un plugin, o tocar la ABI congelada, es una pregunta a Jorge.
+- **Port 1:1 (ADR-021).** Aspecto e interacción = SwiftUI (sus capturas en `docs/flutter/ref/`); comportamiento = `AppCore`. Robustez, fiabilidad y rendimiento mandan sobre el 1:1 y sobre cualquier ADR previo (Jorge, 22/11/2026). Añadir o cambiar un plugin, o tocar la ABI congelada, es una pregunta a Jorge.
 - Fase a fase, una rama por fase (`fase-N`). Preguntar antes de inventar reglas que no estén en la spec.
 - Al cerrar una fase (`/phase-close`), en el mismo commit: `docs/codemap/<Kit>.md` y la línea 3 de `docs/CODEMAP.md`, "Estado actual" de este fichero (máximo 3 líneas: lo cargan todas las sesiones), casillas y condición de paso en `docs/plan/fase-N.md`, lo aprendido en `docs/spec.md` o `docs/spec/fase-N.md` y el ADR.
 - Commits en inglés, imperativo, estilo de `git log`; sin trailer `Co-Authored-By`. Desde la Fase 7f (Jorge, 22/11/2026): commits pequeños y frecuentes con `git push` a la rama de la fase tras cada uno, sin pedir confirmación, para que Jorge valide en paralelo en el PC. Nunca push a `main` ni forzado.

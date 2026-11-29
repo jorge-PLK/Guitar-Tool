@@ -88,10 +88,10 @@ Además, mientras Grabar está abierta, los fotogramas de cámara van por el can
 | `position` | Double (s) | no | Posición del reproductor. En `record.state` es la del instante del emit; la comparación de cambios la ignora. |
 | `busy` | Bool | no | |
 | `blockReason` | String | sí | Si no nil, `record.start` da `record-blocked`. |
-| `loadError` | String | sí | |
-| `messages` | [String] | no | |
-| `notices` | [String] | no | Avisos de la última toma del dispositivo. |
-| `takeSaveError` | String | sí | |
+| `loadError` | CoreMessage | sí | `load-stems-failed`, `load-audio-output-failed`, `load-takes-failed` (`args.detail`). |
+| `messages` | [CoreMessage] | no | `take-*`, `record-*`, `punch-take-not-found`, `project-orphan-takes`, `profile-save-failed`, `audio-block-<motivo>`. |
+| `notices` | [CoreMessage] | no | Avisos de la última toma del dispositivo (`take-save-failed`, `take-cut`, `take-interrupted` con `args.reason`, `take-rig-delay-unreliable`, `take-no-sink`). |
+| `takeSaveError` | CoreMessage | sí | `take-project-save-failed` (`args.detail`) o `take-project-save-unsupported`. |
 | `countIn` | Bool | no | |
 | `preRollBars` | Int | no | 0...2. |
 | `startSectionId` | String | sí | |
@@ -127,7 +127,7 @@ Además, mientras Grabar está abierta, los fotogramas de cámara van por el can
 - `RecordMixInfo` (:94): `masterGainDB: Double`, `channels: [RecordMixChannel]`, `takeChannels: [RecordTakeChannel]`, `anySolo: Bool`, `outputName: String`.
 - `RecordMixChannel` (:72): `id: String`, `kind: String` (`vocals|drums|bass|guitar|piano|other`), `guitarRole: String?` (solo con guitarras separadas), `name: String`, `gainDB: Double`, `muted: Bool` (incluye `forcedMuted`), `solo: Bool`, `forcedMuted: Bool` (la guitarra de la parte que se graba; no reactivable). Orden: voz, batería, bajo, guitarra(s), piano, resto (`AC/StudyMethods.swift:17`).
 - `RecordTakeChannel` (:84): `id: String` (`take-<partId>`), `partId: String`, `name: String` («Tú · nombre de la parte»), `gainDB: Double`, `muted: Bool`, `solo: Bool`.
-- `RecordCameraInfo` (:107): `state: String` (`idle|none|denied|simulated|failed|live`, `AC/RecordController.swift:117-124`), `message: String?`, `name: String?`, `label: String?`, `width: Int?`, `height: Int?` (px), `fps: Double?`, `rotation: Int` (grados), `defaultOffsetMs: Double?` (ms, redondeado), `cameras: [RecordCameraEntry]`, `chosenId: String?`.
+- `RecordCameraInfo` (:107): `state: String` (`idle|none|denied|simulated|failed|live`, `AC/RecordController.swift:117-124`), `message: CoreMessage?` (`record-camera-none`, `-chosen-missing`, `-disconnected`, `-denied`, `record-camera-open-failed` con `args.detail`), `name: String?`, `label: String?`, `width: Int?`, `height: Int?` (px), `fps: Double?`, `rotation: Int` (grados), `defaultOffsetMs: Double?` (ms, redondeado), `cameras: [RecordCameraEntry]`, `chosenId: String?`.
 - `RecordCameraEntry` (:102): `id: String`, `name: String`.
 - `RecordOffsetInfo` (:122): `takeId: String`, `isNew: Bool`, `videoPath: String`, `audioPath: String` (relativas a la carpeta de proyectos; cadena vacía si no hay), `songStart: Double` (s), `fps: Double`, `frameMs: Double` (`1000/max(fps,1)`), `cameraId`, `cameraName: String`, `initialMs: Double` (ms redondeado), `valueMs: Double` (ms), `minMs: Double` (-500), `maxMs: Double` (+500), `rotation: Int`, `punches: [RecordPunchTake]`.
 - `RecordAudioInfo` (:140): `sessionOpen: Bool`, `hosting: Bool`, `recording: Bool`, `outputName: String`.
@@ -140,12 +140,13 @@ Ningún DTO de `record` tiene `encode(to:)` a mano: no hay `null` explícito.
 |---|---|---|
 | `not-open` | `AC/RecordMethods.swift:389` (constante `notOpen`, usada en :379, :385, :392, :506, :510); :433 | Grabar no está abierta; o `open` sin tema en Backing (:433, «No hay ningún tema abierto en Backing»). |
 | `bad-params` | :286, :307, :397, :404, :425, :436 | `replaces` no es rol; `bars` fuera de 0...2; `takeId` no UUID; `channel` desconocido; `projectId` distinto del tema abierto. |
-| `not-found` | :277, :297, :398 | Parte, sección o toma inexistente. |
+| `not-found` | :277, :297, :398 | Parte, sección o toma inexistente (`take-not-found`, `args.takeId`, en `library.deleteTake`/`markBest`). |
 | `busy` | :268, :289, :345 | `start` con toma en curso; `addPart` o `adjustOffset` fuera de `idle`. |
 | `record-blocked` | :267 | `start` con `blockReason` (el mensaje es el motivo). |
 | `no-video` | :347 | `adjustOffset` en toma sin vídeo. |
 | `no-offset` | :352 | `setOffset` sin hoja abierta. |
-| `internal` | :374, :439, :453 | Fallo al borrar la toma (mensaje del controlador); sin servicio de audio; sin biblioteca. |
+| `take-delete-failed` (antes `internal`; `args.detail`) | :374 | Fallo al borrar la toma. |
+| `internal` | :439, :453 | Sin servicio de audio; sin biblioteca. |
 
 ---
 
@@ -191,7 +192,7 @@ Fichero: `AC/TakeViewMethods.swift`.
 | `position` | Double (s) | no | Tiempo de la toma, sin alisar. |
 | `epoch` | Int | no | Sube en cada discontinuidad (play, pausa, seek, final). |
 | `outputName` | String | no | Salida de audio. |
-| `audioError` | String | sí | Fallo al abrir/reproducir la salida. |
+| `audioError` | CoreMessage | sí | Fallo al abrir/reproducir la salida: `audio-open-failed` / `audio-play-failed` con `args.detail` y `args.code` (`not-connected`, `sample-rate-mismatch`, `busy` o `unavailable`). `audioErrorCode` ya no existe. |
 | `videoWidth`, `videoHeight` | Int | sí | FC1: tamaño del fotograma del vídeo de la toma; ausentes si no hay vídeo. |
 | `videoRotation` | Int | sí | FC1: giro del vídeo en grados (p. ej. 90); ausente si no hay vídeo. |
 
@@ -206,8 +207,9 @@ Ningún DTO de `takeview` tiene `encode(to:)` a mano.
 | `not-open` | `AC/TakeViewMethods.swift:278` | Transporte sin toma abierta («No hay ninguna toma abierta en el visor.»). |
 | `bad-params` | :270, :302 | `seconds` no finito; `projectId`/`takeId` no UUID. |
 | `not-found` | :311, :315, :363 | Toma sin audio (`processedFile`/`songStart` ausentes o duración 0): «Esta toma no tiene audio que reproducir.». Más los errores de `Bridge.service`/`lib.folder`/`takeBacking` (`no-projects-folder`, `not-found` del contrato general). |
-| `internal` | :308 | No se pudo leer `project.json`. |
-| `load-failed` | :348, :372 | No se pudieron cargar las pistas. |
+| `project-read-failed` (antes `internal`; `args.detail`) | :308 | No se pudo leer `project.json`. |
+| `take-no-audio` (antes `not-found` en toma sin audio) | :311, :315, :363 | Esta toma no tiene audio que reproducir. |
+| `take-load-failed` (antes `load-failed`; `args.detail`) | :348, :372 | No se pudo preparar la toma. |
 | `no-offset` | :361 | `openOffset` sin hoja de desfase abierta en Grabar. |
 | `audio-unavailable` | :177 | `play` y la salida de audio no abre (`audioError` queda puesto). |
 
@@ -333,16 +335,16 @@ Unidades: «tema» = segundos de la canción; «vídeo» = segundos del vídeo m
 - `MontageCutInfo` :54 `{id: String, time: Double, partId: String?, covered: Bool, eligible: [String]}` (`partId` ausente = automático; `eligible` ordenado).
 - `MontagePlaneShotInfo` :65 `{start, end: Double, partId: String?, black: Bool}`.
 - `MontageBoxInfo` :72 `{x, y, width, height: Double}` (normalizada 0...1). `MontageOffsetInfo` :79 `{x, y: Double}` (rango -0,5...0,5 según la hoja del Mac).
-- `MontageFramingInfo` :84 `{takeId: String, status: String (pending|analyzing|ready|failed), progress: Double (0...1), samples: Int?, detected: Int?, error: String?, mode: String (fixed|follow), manualBox: MontageBoxInfo?, followZoom: Double, followOffset: MontageOffsetInfo}`.
+- `MontageFramingInfo` :84 `{takeId: String, status: String (pending|analyzing|ready|failed), progress: Double (0...1), samples: Int?, detected: Int?, error: CoreMessage? (`montage-framing-failed`, `video-failed`; `args.detail`), mode: String (fixed|follow), manualBox: MontageBoxInfo?, followZoom: Double, followOffset: MontageOffsetInfo}`.
 - `MontageResolutionInfo` :99 `{width, height: Int}` (px).
 - `MontageExportOptions` :104 `{codecs: [String], containers: [String], resolutions: [MontageResolutionInfo], fps: [Double]}`; en Windows `codecs` solo `h264`.
 - `MontageExportInfo` :127 `{codec, effectiveCodec, container: String, resolution: MontageResolutionInfo, size: MontageResolutionInfo (final según layout), fps: Double, normalize, limiter, trackWAVs: Bool, options: MontageExportOptions, canExport: Bool}`. `codec` = guardado (puede ser `hevc`); `effectiveCodec` = el que se usará.
-- `MontageExportEvent` :144 `{phase: String (idle|running|done|failed|cancelled), stage: String? (solo running; texto del núcleo: «Mezclando el audio» o «Codificando el vídeo»), progress: Double (0...1; mezcla ocupa el primer 15 %), message: String? (solo failed), result: MontageExportResultInfo? (solo done)}`. También es `MontageSnapshot.exportStatus`.
+- `MontageExportEvent` :144 `{phase: String (idle|running|done|failed|cancelled), stage: CoreMessage? (solo running: `montage-stage-mixing` o `montage-stage-encoding`), progress: Double (0...1; mezcla ocupa el primer 15 %), message: CoreMessage? (solo failed: `montage-export-failed`, `args.detail`), result: MontageExportResultInfo? (solo done)}`. También es `MontageSnapshot.exportStatus`.
 - `MontageExportResultInfo` :112 `{path: String (ABSOLUTA, `r.url.path`, no relativa), tracksDirectory: String? (absoluta), finalLUFS: Double? (LUFS), finalTruePeakDB: Double (dBTP), normalized, limitedByPeak, limiterEnabled, limiterApplied: Bool, limiterMaxReductionDB: Double (dB), limiterOutOfTolerance: Bool, clippedFiles: [String], codec: String}`.
-- `MontageFramingEvent` :153 `{takeId, status (como arriba), progress: Double, samples: Int?, detected: Int?, error: String?}`.
-- `MontagePreviewInfo` :171 `{phase: String (none|preparing|ready|error), error: String?, audio: MontageAudioInfo, fps: Double, maxDimension: Int (640), width, height: Int (tamaño de fotogramas), duration: Double? (vídeo, s), delivered, skipped: Int, lastFrameMillis: Double (ms), frameP50Ms, frameP95Ms: Double (ms; 512 últimos)}`.
-- `MontageAudioInfo` :162 `{phase: String (none|preparing|ready|silent|error), error: String?, progress: Double, file: String? (nombre del WAV en `cache/montage/`)}`.
-- `MontageTransportInfo` :191 `{playing: Bool, position: Double (tema, s), videoPosition: Double (vídeo, s), span: MontageRangeInfo, audioError: String?}`.
+- `MontageFramingEvent` :153 `{takeId, status (como arriba), progress: Double, samples: Int?, detected: Int?, error: CoreMessage?}`.
+- `MontagePreviewInfo` :171 `{phase: String (none|preparing|ready|error), error: CoreMessage? (`montage-preview-failed`, `-video-failed`, `-compose-failed`, `args.detail`), audio: MontageAudioInfo, fps: Double, maxDimension: Int (640), width, height: Int (tamaño de fotogramas), duration: Double? (vídeo, s), delivered, skipped: Int, lastFrameMillis: Double (ms), frameP50Ms, frameP95Ms: Double (ms; 512 últimos)}`.
+- `MontageAudioInfo` :162 `{phase: String (none|preparing|ready|silent|error), error: CoreMessage? (`montage-audio-mix-failed`, `montage-audio-open-failed`; `args.detail`, `args.code`), progress: Double, file: String? (nombre del WAV en `cache/montage/`)}`.
+- `MontageTransportInfo` :191 `{playing: Bool, position: Double (tema, s), videoPosition: Double (vídeo, s), span: MontageRangeInfo, audioError: CoreMessage?}` (`audio-play-failed`, `montage-audio-*`; `args.code` en lugar del antiguo `audioErrorCode`).
 - `MontagePositionEvent` :242 `{seconds: Double (tema), videoSeconds: Double (vídeo), playing: Bool}`.
 
 Ningún DTO de `montage` tiene `encode(to:)` a mano: no hay `null` explícito.
@@ -353,8 +355,10 @@ Ningún DTO de `montage` tiene `encode(to:)` a mano: no hay `null` explícito.
 |---|---|---|
 | `not-open` | `AC/MontageMethods.swift:489` | Método sin tema abierto en Montaje. |
 | `bad-params` | :371, :412, :416, :419, :420, :435, :466, :470, :492, :536 | layout, codec, container, resolution, fps, mode o seconds inválidos; id no UUID. |
-| `internal` | :540; `AC/MontageController.swift:837`, :847 | `project.json` ilegible; fallo leyendo o guardando el fotograma de encuadre. |
+| `project-read-failed` / `montage-frame-read-failed` / `montage-frame-save-failed` (antes `internal`; `args.detail`) | :540; `AC/MontageController.swift:837`, :847 | `project.json` ilegible; fallo leyendo o guardando el fotograma de encuadre. |
 | `not-ready` | :476 | `startExport` sin plan («No hay tomas con vídeo que montar.»), con exportación en curso o con el análisis sin terminar. |
 | `audio-unavailable` | `AC/MontageController.swift:718` | `play` con la salida de audio no disponible (mensaje = `audioError`). |
-| `not-found` | `AC/MontageController.swift:832` | `framingFrame` en toma sin vídeo. También los de `Bridge.service`/`folder(id:)` en `open`. |
-| `no-frame` | `AC/MontageController.swift:840` | `framingFrame` sin imagen en ese instante. |
+| `montage-take-no-video` (antes `not-found`) | `AC/MontageController.swift:832` | `framingFrame` en toma sin vídeo. También los de `Bridge.service`/`folder(id:)` en `open`. |
+| `montage-take-no-frame` (antes `no-frame`) | `AC/MontageController.swift:840` | `framingFrame` sin imagen en ese instante. |
+
+Actualizado 29/11/2026 (ola 5: mensajes por código)

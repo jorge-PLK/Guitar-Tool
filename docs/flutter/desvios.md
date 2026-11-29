@@ -27,7 +27,7 @@ Estado a comprobar al empezar la ola 0 contra `docs/plan/fase-7c.md` («Condici�
 | M1 | Hoja «Encuadre» en el Mac (`takeFrame` tenía `nil`; `MontageServices.swift:73-78` ya tiene rama Mac) | 4 | núcleo, vídeo | resuelto en código (`a5f9eb6`); pendiente de que Jorge compruebe `framingFrame` con vídeo real en el Mac |
 | R3, M2 | Rendimiento de cámara y vista previa en el Mac | P9 | medida | lo sustituye la prueba 3 de P9 (píxeles crudos) |
 | T3 | Guardar fichero y abrir URL desde el anfitrión | 0 | anfitrión Flutter | resuelto en código (b5f880d): `saveFile` y `openURL` por `hostRequest`; falta el lado Dart (F1) |
-| S4 | Modelos embebidos en `Bundle.main` | 5 | empaquetado | pose resuelta (98cf9e8), resto abierto. Pose: el modelo va empaquetado en `<exe>\models\pose\model.onnx` (CMake, desde `Vendor/models-win`; `pc.sh sync` lo sube al clon f7). Orden: ruta explícita, `TF_MODELS_DIR`, empaquetado, `C:\tf-models`. Siguen pendientes el resto de modelos |
+| S4 | Modelos embebidos en `Bundle.main` | 5 | empaquetado | resuelto (98cf9e8, 55e9b24, 6872233, cd7c27a). Windows resuelve `TF_MODELS_DIR` → `<exe>\models\<id>\model.onnx` (btc, basic_pitch, lead_rhythm, adtof, pose; CMake los instala desde `Vendor/models-win`) → `ModelStore`. beat_this se descarga de la release `models-win-v1` (publicada, solo beat_this, MIT con LICENSE). bs_roformer (licencia desconocida) no se publica ni se descarga: se copia a mano a `<exe>\models\bs_roformer\model.onnx` o a `TF_MODELS_DIR`, y si falta el error es `model-missing-local` (args `modelName`, `path`; ARB `error_modelMissingLocal`). Mac: zips de modelos y SoundFont desde `Resources/` por `Tools/flutter/embed-resources.sh` |
 | — | Audio y cámara reales del Mac por el puente de `AppCore` | 3 | hardware (Jorge) | abierto |
 
 ## Nuevos de la 7f
@@ -209,6 +209,11 @@ Los mensajes del núcleo viajan como `CoreMessage {code, message, args}` y Dart 
 | O5-15 | Borrado de las UIs viejas al empezar la ola (decisión de Jorge, 28/11): `App/`, `WinApp`, `Tools/webdev`; recursos a `Resources/` | resuelto (2301e3a) |
 | O5-16 | `FrameRelay` JPEG y `mediaBase` fuera de `AppCore` | resuelto (afd4b6f) |
 | O5-17 | Test «audio no salta al mover desfase», perdido con `take-sync.js` y repuesto sin JS en la 5.5b | resuelto (c5ed087): `OffsetSheetTests.testOffsetChangeDoesNotTouchCoreAudio` |
+| O5-18 | Ajustes · Modelos en Windows: la fila de bs_roformer sigue como descargable y al pulsar da `model-missing-local` | aceptado (decisión de Jorge, 29/11/2026; se revisa en la fase del instalador) |
+| O5-19 | `ModelDescriptor.onnxFiles` lista aún bs_roformer y T575 aunque ya no se descargan | informativo (dato muerto) |
+| O5-20 | `archiveBytes` de `models.list` en Windows = 701.163.604 (bs_roformer.onnx) frente a 327.743.996 del fixture Mac; Dart no depende | informativo |
+| O5-21 | Empaquetado Windows: `AppCoreFFI.dll` + 20 DLL del núcleo (144,4 MB) junto al exe por `TF_CORE_DIR` en CMake; `LoadLibrary` con PATH mínimo OK | resuelto (55e9b24) |
+| O5-22 | Empaquetado Mac: `embed-resources.sh` compila y embebe `libAppCoreFFI.dylib` (debug/release, firma ad hoc, `@rpath`); release arm64 autónoma (`EXCLUDED_ARCHS = x86_64`) | resuelto (a1f4bf2) |
 
 ## Notas de plataforma
 

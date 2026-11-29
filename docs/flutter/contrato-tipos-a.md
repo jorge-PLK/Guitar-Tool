@@ -58,15 +58,15 @@ Results:
 - `RevertedResult` :106 `{reverted: Bool}` (siempre `true` si no lanza).
 
 Payload de evento:
-- `LinkFinished` :96 `{jobId: String, id: String?, duplicate: Bool, notices: [String], error: Failure?}`. `id` = UUID del proyecto (importado o duplicado existente); ausente si hay `error`. `notices` = avisos no fatales de la descarga. Si se canceló, `error.code == "cancelled"`.
-  - `Failure` :97 `{code: String, message: String}`; `message` = `"<título>\n<detalle>"` o solo título.
+- `LinkFinished` :96 `{jobId: String, id: String?, duplicate: Bool, notices: [CoreMessage], error: CoreMessage?}`. `id` = UUID del proyecto (importado o duplicado existente); ausente si hay `error`. `notices` = avisos no fatales de la descarga (p. ej. `import-notice-m4a-fallback`). Si se canceló, `error.code == "cancelled"`.
+  - `CoreMessage` `{code: String, message: String, args: {…}?}`; en `error`, `message` = `"<título>\n<detalle>"` o solo título, y `args` según el código (`version`, `detail`, `name`, `status`).
 
 ### Códigos de `RPCError` (link y tools)
 
 - `bad-params`: `LinkMethods.swift:178` (resolve, url vacía), `:194` (search, query vacía), `:216` (addManual), `:286` (import: `url` no es YouTube), `:291` (import sin `candidateId` ni `url`).
 - `not-found`: `:280` (import: `candidateId` no está en la última resolución).
 - `cancelled`: `:207` (search cancelada). También en `link.finished.error`.
-- `spotify-missing-credentials`, `spotify-rejected`, `spotify-rate-limited`, `spotify-offline`, `spotify-bad-response`: `:199-203` (de `SpotifySearchError`, emitidos en `:205`); `spotify-offline` también por defecto en `:209`.
+- `spotify-missing-credentials`, `spotify-rejected`, `spotify-rate-limited`, `spotify-offline`, `spotify-bad-response`: `:199-203` (de `SpotifySearchError`, emitidos en `:205`); `spotify-offline` también por defecto en `:209`. `spotify-rejected` lleva `args.status`; `spotify-rate-limited`, `args.retryAfter` (segundos).
 - `internal`: `:452` (revertYtDlp).
 - `no-projects-folder`: `Bridge.swift:208`, `:212` vía `Bridge.service` (llamada en `LinkMethods.swift:179`, `:270`).
 - `resolve`, `addManual`, `updateYtDlp` y `link.finished.error` pasan por `SourceMessages.rpc` (`AC/LinkImportSession.swift:234-243`). Códigos de `SourceMessages.code(for:)` (`:209-231`; el `RPCError` se construye en `:236`): `offline`, `unsupported-link`, `spotify-unreadable`, `age-restricted`, `region`, `private-video`, `removed`, `no-audio-format`, `extractor-broken`, `ffmpeg-failed`, `helper-missing`, `launch-failed`, `http-status`, `timed-out`, `cancelled`, `checksum-mismatch`, `update-failed`, `rate-limited`, `no-audio-produced`. Los errores ajenos a SourceKit pasan por `JobEngine.map` (`AC/JobQueue.swift:367-383`): `cancelled` (:369), `not-found` (:373), `empty-title` (:374), `unsafe-deletion` (:376), `work-in-progress` (:378), `internal` (:380, :383).
@@ -114,20 +114,20 @@ Params:
 
 Results:
 - `PlaylistCloseResult` :108 `{closed: Bool, live: Bool}`. Sin sesión: `closed:false, live:false` (`:230`). Viva sin `force`: `closed:false, live:true`. Con `force` cancela la cola.
-- `PlaylistSnapshot` :78 `{step: String, searchDone: Int?, searchTotal: Int?, error: PlaylistErrorInfo?, name: String, source: String, kind: String, mayBeTruncated: Bool, isLive: Bool, indicator: String?, totals: PlaylistTotalsInfo, summary: PlaylistSummaryInfo, progress: Double, update: PlaylistUpdateInfo, warnings: [String], items: [PlaylistItemInfo]}`.
+- `PlaylistSnapshot` :78 `{step: String, searchDone: Int?, searchTotal: Int?, error: PlaylistErrorInfo?, name: String, source: String, kind: String, mayBeTruncated: Bool, isLive: Bool, indicator: String?, totals: PlaylistTotalsInfo, summary: PlaylistSummaryInfo, progress: Double, update: PlaylistUpdateInfo, warnings: [CoreMessage], items: [PlaylistItemInfo]}`.
   - `step`: `loading|tracks|searching|review|running|stopped|summary|error`.
   - `searchDone`/`searchTotal`: solo con `searching`. `error`: solo con `stopped` y `error`.
-  - `source`: `spotify|youtube`. `kind`: `playlist|album`. `mayBeTruncated`: la lista puede estar cortada. `isLive`: hay trabajo en marcha o parado (la lista se conserva al cerrar la hoja). `indicator`: texto del indicador de Biblioteca. `progress`: 0...1 de la cola. `warnings`: avisos no fatales (p. ej. «No se pudo separar …», `:194`).
+  - `source`: `spotify|youtube`. `kind`: `playlist|album`. `mayBeTruncated`: la lista puede estar cortada. `isLive`: hay trabajo en marcha o parado (la lista se conserva al cerrar la hoja). `indicator`: texto del indicador de Biblioteca. `progress`: 0...1 de la cola. `warnings`: avisos no fatales como `CoreMessage` (p. ej. `playlist-separate-failed` con `args.title`/`args.detail`). `indicator` sigue siendo texto sin código.
   - También viaja en `AppInfo.playlist` y en `LinkResolveResult.playlist`.
 - `PlaylistItemInfo` :25 `{id: String, title: String, artist: String, duration: Double?, kind: String, selected: Bool, status: String, stage: String?, progress: Double?, error: PlaylistErrorInfo?, inLibrary: LinkTrackInfo?, possible: LinkTrackInfo?, candidates: [LinkCandidateInfo], chosen: LinkCandidateInfo?}`.
   - `kind`: `spotify|youtube`. `duration` en segundos. `artist` siempre presente (puede ser `""`).
   - `status`: `pending|searching|proposed|doubtful|downloading|imported|skipped|inLibrary|failed` (`:269-282`).
   - `stage`: solo `downloading`: `download|convert`. `progress` 0...1: solo `downloading` en `download` (ausente = indeterminado; en `convert` siempre ausente, `:276-277`).
   - `error`: solo `failed`. `inLibrary`: el propio tema ya está en la biblioteca. `possible`: «Puede que ya lo tengas» (mismo título y artista, otro id).
-- `PlaylistErrorInfo` :10 `{code: String, title: String, detail: String, suggestsUpdate: Bool}`. `code` = mismos códigos de `SourceMessages.code` (lista en link). `suggestsUpdate` true con `extractor-broken` (página ofrece «Actualizar y reintentar»).
+- `PlaylistErrorInfo` :10 `{code: String, title: String, detail: String, args: {…}?, suggestsUpdate: Bool}`. `code` = mismos códigos de `SourceMessages.code` (lista en link); `args` según el código (`version`, `detail`, `name`, `status`). `suggestsUpdate` true con `extractor-broken` (página ofrece «Actualizar y reintentar»).
 - `PlaylistTotalsInfo` :48 `{total, selected, imported, skipped, failed, inLibrary, remaining, queued, duplicates: Int}`. `queued` = marcados con candidato y sin terminar (el `n` de «Descargar y procesar (n)»). `duplicates` ⊂ `imported`.
 - `PlaylistSummaryInfo` :63 `{imported, skipped, inLibrary, failed, remaining: Int, cancelled: Bool}`. Duplicados ya repartidos: `imported = totals.imported - duplicates`, `inLibrary = totals.inLibrary + duplicates` (`:301`).
-- `PlaylistUpdateInfo` :72 `{updating: Bool, alreadyLatest: Bool, error: String?}`.
+- `PlaylistUpdateInfo` :72 `{updating: Bool, alreadyLatest: Bool, error: CoreMessage?}`.
 
 ### Códigos de `RPCError` (playlist)
 
@@ -177,26 +177,27 @@ Results y payloads:
 - `AudioRateOption` :28 `{rate: Double, label: String}` (valores 44100 y 48000).
 - `AudioBackingChoice` :33 `{label: String, left: Int, right: Int}`.
 - `AudioGuitarChoice` :39 `{label: String, channels: [Int]?}` (`channels` ausente = «Sin asignar»).
-- `AudioRateMismatch` :45 `{deviceRate: Double, workingRate: Double, message: String, hint: String, canUseDeviceRate: Bool, useLabel: String}` (Hz; textos ya en español).
-- `AudioCalibrationInfo` :55 `{calibrated: Bool, label: String, latencyMS: Double?, date: Date?}`. `label` «Sin calibrar» o «Calibrada · 2,05 ms · 3 feb 2026» (coma decimal, locale es). `date` ISO-8601 sin fracciones. `latencyMS` = `latencySamples / workingRate * 1000` (`:366`).
-- `AudioSettingsResult` :68 `{outputDeviceUID: String?, inputDeviceUID: String?, backingOut: AudioChannelPair, guitarIn: [Int]?, workingSampleRate: Double, allowedSampleRates: [AudioRateOption], backingChoices: [AudioBackingChoice], guitarChoices: [AudioGuitarChoice], rateMismatch: AudioRateMismatch?, calibration: AudioCalibrationInfo, calibrateBlock: String?, calibrateInstructions: [String]}`. Aquí `outputDeviceUID`/`inputDeviceUID`/`guitarIn` ausentes = salida del sistema / sin entrada / sin asignar (no hay `null`). `calibrateBlock` = motivo por el que «Calibrar latencia» está desactivado; ausente si se puede. `calibrateInstructions`: 3 textos fijos (`:177-181`).
-- `AudioStateResult` :85 `{sessionOpen: Bool, sessionError: String?, interruptionNote: String?, hostError: String?, hosting: Bool, metersVisible: Bool, recording: Bool, calibrationRunning: Bool, calibrationValid: Bool, calibrateBlock: String?, recordingNotices: [String], mismatchedRate: Double?, workingSampleRate: Double}`. `hosting` = el reproductor de estudio suena por la sesión (necesario para grabar). Frecuencias en Hz.
-- `AudioCalibrationState` :126 `{phase: String, progress: Double?, outcome: String?, success: AudioCalibrationSuccess?, failure: AudioCalibrationFailure?, error: String?}`. `phase`: `idle|running|finished`. `progress` 0...1, solo `running` (empieza en 0). `outcome`: `success|failure|error`, solo `finished`; rellena a la vez `success`, `failure` o `error` respectivamente (`:420-449`).
-- `AudioCalibrationSuccess` :102 `{latencyMS: Double, latencySamples: Double, spreadMS: Double, spreadSamples: Double, rigDelayMS: Double?, correctedTakes: Int, rows: [AudioCalibrationRow]}`. Muestras a la frecuencia de trabajo. `rigDelayMS` ausente = sin canal de referencia.
-- `AudioCalibrationRow` :113 `{label: String, value: String}` (texto ya formateado: filas «Latencia», «Dispersión», «Retardo del rig», y «Tomas corregidas» si `correctedTakes > 0`).
-- `AudioCalibrationFailure` :118 `{reason: String, spreadMS: Double, title: String, hint: String}`. `reason`: `noSignal|saturated|unstable` (`LatencyFailure` rawValue, `AudioKit/LatencyProbe.swift:5-11`).
+- `AudioRateMismatch` :45 `{deviceRate: Double, workingRate: Double, message: CoreMessage, hint: CoreMessage, canUseDeviceRate: Bool, useLabel: CoreMessage}` (Hz; códigos `audio-rate-mismatch` con `args.deviceHz`/`workingHz`, `audio-rate-mismatch-hint`, `audio-rate-use-device` con `args.hz`).
+- `AudioCalibrationInfo` :55 `{calibrated: Bool, latencyMS: Double?, date: Date?}`. Ya no lleva `label`: Dart formatea con `latencyMS` y `date`. `date` ISO-8601 sin fracciones. `latencyMS` = `latencySamples / workingRate * 1000` (`:366`).
+- `AudioSettingsResult` :68 `{outputDeviceUID: String?, inputDeviceUID: String?, backingOut: AudioChannelPair, guitarIn: [Int]?, workingSampleRate: Double, allowedSampleRates: [AudioRateOption], backingChoices: [AudioBackingChoice], guitarChoices: [AudioGuitarChoice], rateMismatch: AudioRateMismatch?, calibration: AudioCalibrationInfo, calibrateBlockMessage: CoreMessage?, inputChannelCount: Int, outputChannelCount: Int}`. Aquí `outputDeviceUID`/`inputDeviceUID`/`guitarIn` ausentes = salida del sistema / sin entrada / sin asignar (no hay `null`). `calibrateBlockMessage` = motivo por el que «Calibrar latencia» está desactivado (código `audio-block-<motivo>`, p. ej. `audio-block-rate-mismatch` con `args.deviceHz`/`workingHz`); ausente si se puede. `calibrateBlock` (String) y `calibrateInstructions` ya no existen: Dart tiene las instrucciones en ARB.
+- `AudioStateResult` :85 `{sessionOpen: Bool, sessionError: CoreMessage?, interruptionNote: CoreMessage?, hostError: CoreMessage?, hosting: Bool, metersVisible: Bool, recording: Bool, calibrationRunning: Bool, calibrationValid: Bool, calibrateBlockMessage: CoreMessage?, recordingNotices: [CoreMessage], mismatchedRate: Double?, workingSampleRate: Double}`. `hosting` = el reproductor de estudio suena por la sesión (necesario para grabar). Frecuencias en Hz.
+- `AudioCalibrationState` :126 `{phase: String, progress: Double?, outcome: String?, success: AudioCalibrationSuccess?, failure: AudioCalibrationFailure?, error: CoreMessage?}`. `phase`: `idle|running|finished`. `progress` 0...1, solo `running` (empieza en 0). `outcome`: `success|failure|error`, solo `finished`; rellena a la vez `success`, `failure` o `error` respectivamente (`:420-449`).
+- `AudioCalibrationSuccess` :102 `{latencyMS: Double, latencySamples: Double, spreadMS: Double, spreadSamples: Double, rigDelayMS: Double?, correctedTakes: Int, rows: [CoreMessage]}`. Muestras a la frecuencia de trabajo. `rigDelayMS` ausente = sin canal de referencia. `AudioCalibrationRow` ya no existe: cada fila es un `CoreMessage` con código `calibration-row-latency` / `-spread` (`args.ms`, `args.samples`), `-rig-delay` (`args.ms`), `-rig-delay-none` y `-corrected-takes` (`args.count`, solo si `correctedTakes > 0`).
+- `AudioCalibrationFailure` :118 `{reason: String, spreadMS: Double, title: CoreMessage, hint: CoreMessage}`. Códigos `calibration-failure-<reason>` (`unstable` lleva `args.spreadMS`) y `calibration-hint-<reason>`. `AudioCalibrationState.error` usa `calibration-failed`, `calibration-save-failed`, `calibration-no-settings` (`args.detail`) o `audio-block-<motivo>`. `reason`: `noSignal|saturated|unstable` (`LatencyFailure` rawValue, `AudioKit/LatencyProbe.swift:5-11`).
 - `AudioLevelsEvent` :137 `{levels: [Float], rmsDB: [Float], peakDB: [Float]}`. Un elemento por canal de entrada. `levels` 0...1 (derivado de `rmsDB` con suelo -60 dBFS, `AudioController.swift:176`); `rmsDB`/`peakDB` en dBFS (silencio = -120). Arrays vacíos = sin sesión.
 
 ### Códigos de `RPCError` (audio)
 
 Solo `audio.setSettings`:
 - `bad-params`: `AudioMethods.swift:300` (`workingSampleRate` no es 44100 ni 48000), `:303` (`backingOut` con canal < 1), `:313` (`AudioSettingsError`: canales inválidos, texto de `RecordBlock.invalidChannels`).
-- `internal`: `:315` (no se pudo guardar el perfil).
-El resto de métodos de audio no lanzan; los errores de sesión, grabación y calibración van como texto en `AudioStateResult`/`AudioCalibrationState`.
+- `profile-save-failed` (antes `internal`; `args.detail`): no se pudo guardar el perfil.
+El resto de métodos de audio no lanzan; los errores de sesión, grabación y calibración van como `CoreMessage` en `AudioStateResult`/`AudioCalibrationState` (`session-open-failed`, `session-interrupted`, `host-rate-mismatch`, `host-no-stems`, `host-device-failed`, `take-*`). `session-interrupted` y `take-interrupted` llevan `args.reason` (`device-disconnected`, `sample-rate-changed` con `args.rateHz`) y `detail`; los `audio-block-session-unavailable` llevan `args.reason` y `args.reasonArgs?`.
 
 ---
 
 ## frames
+
+> Pasado: el `FrameRelay` en JPEG y los eventos `frames.*` se eliminaron de AppCore en afd4b6f; solo queda el modo pixelSink (tipo propio). Lo que sigue describe el contrato anterior.
 
 ### Método
 
@@ -244,9 +245,9 @@ Sin eventos propios (los fotogramas son `frames.camera`, ver arriba).
 
 ### DTO
 
-- `CameraPreviewResult` :10 `{state: String, message: String?, cameraId: String?, cameraName: String?, width: Int?, height: Int?, fps: Double?, rotation: Int, fromRecord: Bool}`.
+- `CameraPreviewResult` :10 `{state: String, message: CoreMessage?, cameraId: String?, cameraName: String?, width: Int?, height: Int?, fps: Double?, rotation: Int, fromRecord: Bool}`.
   - `state`: `idle|live|simulated|noCamera|denied|failed` (`:12`). Con `fromRecord: true` el `state` es el de Grabar: `idle|live|simulated|denied|failed`, y `none` se traduce a `noCamera` (`:97`).
-  - `message`: texto en español para `noCamera|denied|failed`; ausente si hay imagen. Textos: «ToneForge no tiene permiso para usar la cámara.» (`:59`), «No hay ninguna cámara conectada.» / «La cámara elegida está desconectada.» (`:172`), «No se pudo abrir la cámara (…).» (`:153`).
+  - `message`: `CoreMessage` para `noCamera|denied|failed` (`preview-camera-none`, `-chosen-missing`, `-denied`, `-open-failed` con `args.detail`); ausente si hay imagen. Textos de respaldo: «ToneForge no tiene permiso para usar la cámara.» (`:59`), «No hay ninguna cámara conectada.» / «La cámara elegida está desconectada.» (`:172`), «No se pudo abrir la cámara (…).» (`:153`).
   - `cameraId`, `cameraName`: cámara efectiva. `width`, `height` (px), `fps`: formato abierto realmente; ausentes si no se abrió captura (`noCamera`, `denied` previo a abrir, `failed`).
   - `rotation`: grados horarios guardados para esa cámara (siempre presente; `0` si no hay cámara). Lo aplica la página; el JPEG llega sin girar.
   - `fromRecord`: Grabar abierta y ya manda su cámara por `frames.camera`.
@@ -255,7 +256,7 @@ Sin eventos propios (los fotogramas son `frames.camera`, ver arriba).
 ### Códigos de `RPCError` (video.preview)
 
 - Ninguno en `start`/`stop`: los fallos van en `state`/`message`.
-- `video.openCameraPrivacy` (mismo fichero): `internal` en `CameraPreview.swift:49`.
+- `video.openCameraPrivacy` (mismo fichero): `camera-privacy-open-failed` (antes `internal`; `args.detail`) en `CameraPreview.swift:49`.
 
 ---
 
@@ -265,3 +266,5 @@ Sin eventos propios (los fotogramas son `frames.camera`, ver arriba).
 - `contrato.md` y el encargo hablan de «15 fps» para los canales de fotogramas: solo `camera` lo cumple; `montage` va a 60 fps con `latestWins`.
 - Origen y unidad del `ptsMs` de `montage` sin confirmar en el controlador (el nombre del parámetro dice ms).
 - Sin validar contra la pedalera ni de oído (pendiente de Jorge): latencias y textos de calibración con dispositivo real, y la cadencia real de `frames.camera` en cámaras físicas.
+
+Actualizado 29/11/2026 (ola 5: mensajes por código)

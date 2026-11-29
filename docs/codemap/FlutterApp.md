@@ -43,6 +43,8 @@
 | `FlutterApp/lib/core/songsterr_hidden_host.dart` (Fase 7f, 053579a) | `HiddenSongsterrHost`: host de Songsterr oculto del cliente Flutter; serializa las cargas, sondea el script de listo y traduce los errores HTTP con su código. Elige host por plataforma (`platform` y `windowsFactory` inyectables); en Windows usa `OverlayWebPage` (e0997b2). Test `HostBrokerLoadTests` |
 | `FlutterApp/lib/core/songsterr_overlay_page.dart` (Fase 7f, e0997b2) | `OverlayWebPage` (implementa `HiddenWebPage`) y `findRootOverlay`: `TfWebView` invisible (1200x800, opacidad 0) en el `Overlay` raíz para cargar Songsterr en Windows (desvío W3) |
 | `FlutterApp/lib/core/audio_error_text.dart` (Fase 7f, 10617a7) | `audioErrorText`: traduce `audioErrorCode` a las claves ARB `audioErrorNotConnected`, `audioErrorSampleRate`, `audioErrorBusy` y `audioErrorUnavailable` |
+| `FlutterApp/lib/core/core_text.dart`, `core_text_5a2.dart`, `core_text_5b.dart`, `core_text_5c.dart`, `core_text_5d.dart`, `core_text_tab.dart`, `core_text_songsterr.dart` (Fase 7f, ola 5) | Traducción de los mensajes del núcleo por `code` y `args` a las claves ARB `error_*` (p. ej. `error_modelMissingLocal`), un fichero por área; sin texto en crudo del núcleo |
+| `FlutterApp/lib/shell/snapshot.dart`, `lib/core/core_client.dart` (Fase 7f, c9d2dbe) | `--snapshot` espera al núcleo: `pendingCalls` en `core_client` cuenta las llamadas en vuelo antes de capturar |
 | `FlutterApp/lib/core/frame_channel.dart` (Fase 7f, 080b93b) | `FrameChannel` con `acquire`/`release` y conteo de usos del búfer |
 | `FlutterApp/test/**/goldens/` | Goldens; se regeneran con `TF_UPDATE_GOLDENS=1` |
 

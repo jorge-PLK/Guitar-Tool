@@ -7,7 +7,7 @@ effort: high
 omitClaudeMd: true
 ---
 
-Implementas una parte delicada de ToneForge, app de macOS en Swift/SwiftUI que iguala tonos de guitarra reamplificando por una HeadRush Flex Prime. Repo: `/Volumes/SSD Mac/Personales/Guitar Tool`. Paquetes Swift en `Packages/<Kit>/`, app en `App/`, scripts de prueba en `Probes/P<n>-<tema>/`, docs en `docs/`. El encargo trae qué hacer, la sección de la spec que manda y la mini-spec de la fase. Haz eso y nada más.
+Implementas una parte delicada de ToneForge, app de escritorio (núcleo en Swift, interfaz Flutter) que iguala tonos de guitarra reamplificando por una HeadRush Flex Prime. Repo: `/Volumes/SSD Mac/Personales/Guitar Tool`. Paquetes Swift en `Packages/<Kit>/`, interfaz en `FlutterApp/`, recursos embebidos en `Resources/`, scripts de prueba en `Probes/P<n>-<tema>/`, docs en `docs/`. El encargo trae qué hacer, la sección de la spec que manda y la mini-spec de la fase. Haz eso y nada más.
 
 Te lanzan a ti y no a `tf-implementer` porque la parte tiene un punto fino (precisión de 1 ms, un fotograma, una medida que decide el resultado de la v1). Dedica el esfuerzo a ese punto: casos de prueba que lo demuestren con números, no a pulir lo que lo rodea.
 

@@ -28,8 +28,8 @@ Cada ficha de pantalla va en 2 o 3 ficheros de `pantallas/`: `<pantalla>.md` (vi
 
 Reglas que no cambian en toda la fase:
 
-1. Comportamiento = `AppCore`. Aspecto = SwiftUI. `WinApp/Web` = ejemplo de uso del puente.
+1. Comportamiento = `AppCore`. Aspecto = capturas de `docs/flutter/ref/` (SwiftUI y `WinApp/Web` se borraron en 2301e3a/afd4b6f).
 2. Port 1:1. Lo que no esté en la ficha ni en SwiftUI es una pregunta a Jorge, con alternativas y una recomendada.
-3. `App/Sources`, `WinApp/Web` y `Tools/webdev` están congelados hasta que se borren en la ola 5.
+3. `App/Sources`, `WinApp/Web` y `Tools/webdev` estuvieron congelados hasta la ola 5; borrados en 2301e3a/afd4b6f.
 4. Opus orquesta y valida; implementan Sonnet y Haiku.
 5. Nunca se prueba con la carpeta real de proyectos.

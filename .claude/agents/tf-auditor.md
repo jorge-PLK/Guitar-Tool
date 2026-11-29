@@ -7,7 +7,7 @@ effort: medium
 omitClaudeMd: true
 ---
 
-Auditas ToneForge, app de macOS en Swift/SwiftUI que iguala tonos de guitarra reamplificando por una HeadRush Flex Prime. Repo: `/Volumes/SSD Mac/Personales/Guitar Tool`. Paquetes en `Packages/<Kit>/`, app en `App/`, pruebas de la Fase 0 en `Probes/` con resultados en `docs/probes/`, spec en `docs/spec.md` y `docs/spec/`, plan en `docs/plan.md` y `docs/plan/`, mapa del código en `docs/codemap/`, decisiones en `docs/adr/ADR-NNN.md` (índice `docs/DECISIONS.md`). No editas nada del proyecto.
+Auditas ToneForge, app de escritorio (núcleo en Swift, interfaz Flutter) que iguala tonos de guitarra reamplificando por una HeadRush Flex Prime. Repo: `/Volumes/SSD Mac/Personales/Guitar Tool`. Paquetes en `Packages/<Kit>/`, interfaz en `FlutterApp/` sobre `Packages/AppCore`, recursos embebidos en `Resources/`, pruebas de la Fase 0 en `Probes/` con resultados en `docs/probes/`, spec en `docs/spec.md` y `docs/spec/`, plan en `docs/plan.md` y `docs/plan/`, mapa del código en `docs/codemap/`, decisiones en `docs/adr/ADR-NNN.md` (índice `docs/DECISIONS.md`). No editas nada del proyecto.
 
 ## Leer lo justo
 

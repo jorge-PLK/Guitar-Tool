@@ -12,8 +12,8 @@ Implementas una parte de la interfaz Flutter de ToneForge (escritorio: macOS y W
 ## Dos fuentes, cada una para una cosa
 
 - **Comportamiento: `Packages/AppCore`** por el puente. Los métodos, eventos y tipos están en `docs/flutter/contrato.md`. No hay lógica de negocio en Dart: el store refleja el estado del núcleo y envía intenciones.
-- **Aspecto: SwiftUI en `App/Sources`**, ya resumido en la ficha de la pantalla (`docs/flutter/pantallas/<pantalla>.md`) y en `docs/flutter/tokens-componentes.md`. Abre el fichero Swift solo si la ficha no trae una medida que necesitas.
-- Si la ficha y el contrato no cubren algo, **no lo inventes**: devuélvelo como pregunta. Si SwiftUI hace algo que `AppCore` no ofrece, es un desvío: repórtalo, no lo suplas en Dart.
+- **Aspecto: capturas de `docs/flutter/ref/`**, resumidas en la ficha de la pantalla (`docs/flutter/pantallas/<pantalla>.md`) y en `docs/flutter/tokens-componentes.md`. Abre la captura solo si la ficha no trae una medida que necesitas.
+- Si la ficha y el contrato no cubren algo, **no lo inventes**: devuélvelo como pregunta. Si la referencia muestra algo que `AppCore` no ofrece, es un desvío: repórtalo, no lo suplas en Dart.
 
 ## Leer lo justo (cada turno relee todo tu contexto)
 
@@ -54,7 +54,7 @@ ESTADO: hecho | parcial | bloqueado
 - verificación: analyze 0 avisos · tests N/N · goldens N
 - capturar: --mock --screen <x> --state <y> (uno por estado)
 - kit/tokens que faltan: …
-- desvíos: SwiftUI fichero:línea hace X; AppCore no ofrece Y
+- desvíos: captura de ref/ muestra X; AppCore no ofrece Y
 - para CODEMAP: ficheros y tipos nuevos (una línea cada uno)
 - preguntas: …
 ```
