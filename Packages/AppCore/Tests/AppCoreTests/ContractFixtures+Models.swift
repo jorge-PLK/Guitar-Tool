@@ -41,7 +41,8 @@ final class ContractFixturesModelsTests: XCTestCase {
         let downloader = FixtureModelDownloader()
         let service = SettingsService(profile: ProfileStore(url: support.appendingPathComponent("profile.json")), jobs: jobs,
                                       activeFolder: jobs.root, modelsRoot: support.appendingPathComponent("Models"),
-                                      cameras: SimulatedSettingsCameras(cameras: []), downloader: downloader)
+                                      cameras: SimulatedSettingsCameras(cameras: []), downloader: downloader,
+                                      windowsLayout: false)  // contrato común Mac/Windows: bs_roformer se descarga como en el Mac
         let events = FixtureModelEvents()
         service.setSink { events.add($0) }
         let router = Router()

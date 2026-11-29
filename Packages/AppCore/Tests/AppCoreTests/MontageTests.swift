@@ -659,7 +659,8 @@ final class MontageTests: XCTestCase {
         await waitUntil { frames.all.last.map { abs($0.pts - box.composer!.videoTime(songTime: last) * 1000) < 1 } ?? false }
         await sleep(0.2)
         XCTAssertEqual(c.stillRequests - requests0, 20)
-        XCTAssertLessThanOrEqual(c.stillRenders - renders0, 4)
+        // Tope 8 de 20 peticiones: en Windows los sleeps de 10 ms duran más y caben más composiciones de 80 ms; sin coalescer serían 20.
+        XCTAssertLessThanOrEqual(c.stillRenders - renders0, 8)
         XCTAssertEqual(frames.all.last?.pts ?? -1, box.composer!.videoTime(songTime: last) * 1000, accuracy: 1)
         let pts = frames.all.map(\.pts)
         XCTAssertEqual(pts, pts.sorted())   // orden correcto

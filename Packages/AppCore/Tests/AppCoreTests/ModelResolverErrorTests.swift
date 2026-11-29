@@ -16,7 +16,9 @@ final class ModelResolverErrorTests: XCTestCase {
     private func resolver(failing error: Error) -> ModelResolver {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("resolver-err-\(UUID().uuidString)", isDirectory: true)
         let store = ModelStore(root: root, downloader: Failing(error: error), format: .onnx)
-        return ModelResolver(store: store, environment: [:])
+        var r = ModelResolver(store: store, environment: [:])
+        r.windowsLayout = false  // bs_roformer no se descarga en Windows: el test debe dar igual en las dos plataformas
+        return r
     }
 
     func testHTTP404NamesTheModel() async {

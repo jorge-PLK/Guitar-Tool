@@ -409,7 +409,7 @@ final class SettingsTests: XCTestCase {
 
     func testModelsDownloadReportsProgressConcurrencyAndFailure() async throws {
         let fake = FakeDownloader()
-        let rig = try SRig(downloader: fake)
+        let rig = try SRig(downloader: fake, windowsLayout: false)  // el caso de Windows lo cubre ...NeverDownloadsSeparatorOnWindows
         defer { rig.cleanup() }
         let first = await rig.result("models.download", "{}")
         XCTAssertEqual(first["started"] as? Bool, true)
