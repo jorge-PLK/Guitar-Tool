@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
 import 'package:toneforge/features/tab/tab_store.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
@@ -96,7 +97,7 @@ TabState tabState(
       projectId: 'p',
       phase: TabPhase.ready,
       tracks: tracks,
-      notices: const <String>[],
+      notices: const [],
       canUndo: false,
       canRedo: false,
       editMode: false,
@@ -115,7 +116,7 @@ Future<FakeTabStore> pumpCard(
   WidgetTester tester,
   Widget child, {
   TabState? tab,
-  String? flash,
+  CoreMessage? flash,
   Size size = const Size(900, 600),
 }) async {
   setTestSurface(tester, size);

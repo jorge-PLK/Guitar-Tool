@@ -23,8 +23,10 @@ struct StudyGuitarsInfo: Codable, Sendable {
     var names: [String: String]
     /// `idle`, `processing` o `failed` (paso de guitarras de la cola).
     var process: String
-    var error: String?
-    var saveError: String?
+    /// `guitar-split-failed` (`args.detail`), `guitar-lead-model-unavailable`, `model-unavailable-*`; nil si no falló.
+    var error: CoreMessage?
+    /// `study-sections-save-failed`, `study-save-failed`, `study-names-save-failed` o `study-guitar-options-save-failed`.
+    var saveError: CoreMessage?
 }
 
 struct StudyPreviewSections: Codable, Sendable { var sections: [StudySectionInfo] }
@@ -44,7 +46,7 @@ struct StudyEditState: Codable, Sendable {
 /// (transposición, capo, tonalidad): acordes con `display`/`shape` y `key.display` al día. `study.guitars` no lo usa.
 struct StudyAnalysisEvent: Codable, Sendable {
     var state: String
-    var error: String?
+    var error: CoreMessage?
     var analysis: StudyAnalysisInfo?
 }
 
@@ -100,7 +102,7 @@ final class StudyEditsLink: @unchecked Sendable {
     private let lock = NSLock()
     private var _jobs: JobEngine?
     private var _lastAnalysis: String?
-    private var _process: [UUID: (state: String, error: String?)] = [:]
+    private var _process: [UUID: (state: String, error: CoreMessage?)] = [:]
 
     var jobs: JobEngine? {
         get { lock.withLock { _jobs } }
@@ -114,8 +116,8 @@ final class StudyEditsLink: @unchecked Sendable {
             return true
         }
     }
-    func process(_ id: UUID) -> (state: String, error: String?) { lock.withLock { _process[id] ?? ("idle", nil) } }
-    func setProcess(_ id: UUID, _ state: String, _ error: String? = nil) { lock.withLock { _process[id] = (state, error) } }
+    func process(_ id: UUID) -> (state: String, error: CoreMessage?) { lock.withLock { _process[id] ?? ("idle", nil) } }
+    func setProcess(_ id: UUID, _ state: String, _ error: CoreMessage? = nil) { lock.withLock { _process[id] = (state, error) } }
 }
 
 // MARK: - Servicio
@@ -173,7 +175,7 @@ extension StudyService {
         router.register("study.applySections") { [self] (_: Empty) -> StudyEditState in
             try await edit(async: { s, _ in
                 await s.applySectionsNow()
-                if let e = s.guitarOptionsError { throw RPCError(code: "save-failed", message: e) }
+                if let e = s.guitarOptionsError { throw RPCError(code: "save-failed", message: e.message, args: e.args ?? [:]) }
             })
         }
         router.register("study.discardSections") { [self] (_: Empty) -> StudyEditState in
@@ -192,10 +194,10 @@ extension StudyService {
             try await edit(async: { s, _ in
                 s.guitarOptionsError = nil
                 do { _ = try await s.store.saveGuitarStereoSplit(id: s.projectID, p.on) } catch {
-                    let m = "No se pudieron guardar las opciones: \(error.localizedDescription)"
+                    let m = AudioController.detailMessage("study-guitar-options-save-failed", error.localizedDescription)
                     s.guitarOptionsError = m
                     s.reload()
-                    throw RPCError(code: "save-failed", message: m)
+                    throw RPCError(code: "save-failed", message: m.message, args: m.args ?? [:])
                 }
                 s.reload()
             })
@@ -284,12 +286,12 @@ extension StudyService {
         }
     }
 
-    static func analysisLabel(_ state: AnalysisState) -> (String, String?) {
+    static func analysisLabel(_ state: AnalysisState) -> (String, CoreMessage?) {
         switch state {
         case .missing: ("missing", nil)
         case .analyzing: ("analyzing", nil)
         case .ready: ("ready", nil)
-        case let .failed(m): ("failed", m)
+        case let .failed(m): ("failed", JobEngine.stageFailure("analysis-failed", m))
         }
     }
 
@@ -354,7 +356,7 @@ extension StudyService {
 
     func emitAnalysis(_ s: StudySession) {
         let (state, error) = Self.analysisLabel(s.analysisState)
-        guard edits.markAnalysis("\(s.projectID)|\(state)|\(error ?? "")") else { return }
+        guard edits.markAnalysis("\(s.projectID)|\(state)|\(error?.code ?? "")|\(error?.message ?? "")") else { return }
         emit("study.analysis", StudyAnalysisEvent(state: state, error: error))
     }
 
@@ -432,7 +434,7 @@ extension StudyService {
         case .guitarSplitFailed(let id, let message):
             guard id == s.projectID else { return }
             reloadTracksIfChanged(o)   // si falló tras soltar las pistas (`releaseFiles`), se vuelven a abrir
-            notifyGuitars(id, "failed", message)
+            notifyGuitars(id, "failed", JobEngine.stageFailure("guitar-split-failed", message))
         default:
             break
         }
@@ -440,13 +442,13 @@ extension StudyService {
 
     /// Trabajo de guitarras: guarda el estado, avisa a la página (`study.guitars`: ella relee el snapshot, como el Mac
     /// refresca la hoja al cambiar `guitarProcess`) y pide `study.state`.
-    func notifyGuitars(_ id: UUID, _ state: String, _ error: String? = nil) {
+    func notifyGuitars(_ id: UUID, _ state: String, _ error: CoreMessage? = nil) {
         edits.setProcess(id, state, error)
         emitGuitars(state, error)
         stateChanged()
     }
 
-    func emitGuitars(_ state: String, _ error: String?) {
+    func emitGuitars(_ state: String, _ error: CoreMessage?) {
         emit("study.guitars", StudyAnalysisEvent(state: state, error: error))
     }
 

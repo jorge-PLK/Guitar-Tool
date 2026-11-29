@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/tab.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/tab/songsterr_sheet.dart';
 import 'package:toneforge/features/tab/tab_canvas.dart';
 import 'package:toneforge/features/tab/tab_canvas_controller.dart';
@@ -13,6 +14,7 @@ import 'package:toneforge/features/tab/tab_stage.dart';
 import 'package:toneforge/features/tab/tab_store.dart';
 import 'package:toneforge/features/tab/tab_theme_chooser.dart';
 import 'package:toneforge/features/tab/tab_transport.dart';
+import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/shell/selected_project.dart';
 import 'package:toneforge/shell/shell_route.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -30,7 +32,7 @@ class TabScreen extends ConsumerWidget {
     if (tab == null) {
       final error = ref.watch(tabStoreProvider.select((s) => s.error));
       if (error != null) {
-        return Center(child: TfStateMessage(icon: ShellRoute.tab.icon, text: error.message));
+        return Center(child: TfStateMessage(icon: ShellRoute.tab.icon, text: coreErrorText(AppLocalizations.of(context), error)));
       }
       // Controlador sin crear: solo la cabecera y un Spacer (TabScreen.swift:62-69).
       return const _Frame(children: [TabHeader(), Spacer()]);

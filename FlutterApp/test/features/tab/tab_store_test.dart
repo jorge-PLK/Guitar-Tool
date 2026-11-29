@@ -121,11 +121,11 @@ void main() {
     final h = ProviderContainerHandle(makeContainer(core));
     h.container.listen(tabStoreProvider, (_, _) {});
     await tester.pump();
-    core.emit('tab.state', {...fixture('tab.open.result.json'), 'flash': 'Guardado X.gp.'});
+    core.emit('tab.state', {...fixture('tab.open.result.json'), 'flash': {'code': 'tab-flash-exported', 'message': 'Guardado X.gp.', 'args': {'file': 'X.gp'}}});
     await tester.pump();
-    expect(h.state.flash, 'Guardado X.gp.');
+    expect(h.state.flash?.message, 'Guardado X.gp.');
     await tester.pump(const Duration(milliseconds: 2900));
-    expect(h.state.flash, 'Guardado X.gp.');
+    expect(h.state.flash?.message, 'Guardado X.gp.');
     await tester.pump(const Duration(milliseconds: 200));
     expect(h.state.flash, isNull);
   });
@@ -134,10 +134,10 @@ void main() {
     final (core, h) = await boot();
     core.emit('tab.state', {
       ...fixture('tab.open.result.json'),
-      'notices': ['uno'],
+      'notices': [{'code': 'songsterr-warning', 'message': 'uno', 'args': {'detail': 'uno'}}],
     });
     await settle();
-    expect(h.state.notices, ['uno']);
+    expect([for (final n in h.state.notices) n.message], ['uno']);
     final t = await h.notifier.dismissNotices();
     expect(core.calls.last.method, 'tab.dismissNotices');
     expect(core.calls.last.params, isEmpty);
@@ -145,10 +145,10 @@ void main() {
     expect(h.state.notices, isEmpty);
     core.emit('tab.state', {
       ...fixture('tab.open.result.json'),
-      'notices': ['uno'],
+      'notices': [{'code': 'songsterr-warning', 'message': 'uno', 'args': {'detail': 'uno'}}],
     });
     await settle();
-    expect(h.state.notices, ['uno']);
+    expect([for (final n in h.state.notices) n.message], ['uno']);
   });
 
   test('dismissNotices sin tablatura abierta deja el error not-open', () async {

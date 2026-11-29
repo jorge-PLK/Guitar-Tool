@@ -66,5 +66,8 @@
     ]
   },
   "stage" : "working",
-  "workingText" : "Descargando pistas de Songsterr…"
+  "workingText" : {
+    "code" : "songsterr-downloading",
+    "message" : "Descargando pistas de Songsterr…"
+  }
 }

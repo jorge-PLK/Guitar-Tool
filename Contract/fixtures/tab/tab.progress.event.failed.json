@@ -1,5 +1,11 @@
 {
-  "error" : "No se pudo transcribir la pista.",
+  "error" : {
+    "args" : {
+      "detail" : "No se pudo transcribir la pista."
+    },
+    "code" : "tab-transcribe-failed",
+    "message" : "No se pudo transcribir la pista."
+  },
   "fraction" : 0.40000000000000002,
   "state" : "failed",
   "track" : "bass"

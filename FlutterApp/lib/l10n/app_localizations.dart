@@ -3133,6 +3133,12 @@ abstract class AppLocalizations {
   /// **'Cancelar'**
   String get tab_sheetCancel;
 
+  /// No description provided for @tab_sheetChoiceLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'{name} ({percent} %)'**
+  String tab_sheetChoiceLabel(String name, int percent);
+
   /// No description provided for @tab_sheetClose.
   ///
   /// In es, this message translates to:
@@ -6258,6 +6264,504 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Tomas corregidas: {count} de este tema, hechas sin calibrar'**
   String error_calRowCorrectedTakes(int count);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo preparar la vista previa ({detail}).'**
+  String error_montagePreviewFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo preparar la vista previa: {detail}'**
+  String error_montagePreviewVideoFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo componer la vista previa ({detail}).'**
+  String error_montagePreviewComposeFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo mezclar el audio de la vista previa ({detail}).'**
+  String error_montageAudioMixFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir el audio de la vista previa ({detail}).'**
+  String error_montageAudioOpenFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo reproducir: la salida de audio no abre ({detail}).'**
+  String error_audioPlayFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir la salida de audio ({detail}).'**
+  String error_audioOpenFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo exportar el vídeo ({detail}).'**
+  String error_montageExportFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'Mezclando el audio'**
+  String get error_montageStageMixing;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'Codificando el vídeo'**
+  String get error_montageStageEncoding;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay tomas con vídeo que montar.'**
+  String get error_montageNoVideoTakes;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'Ya hay una exportación en curso.'**
+  String get error_montageExportRunning;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'Hay vídeos de tomas convirtiéndose a H.264 (o con la conversión fallida): espera a que acaben.'**
+  String get error_montageVideosConverting;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'El análisis de encuadre aún no ha terminado.'**
+  String get error_montageFramingPending;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'La toma no tiene vídeo.'**
+  String get error_montageTakeNoVideo;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo leer el fotograma de la toma ({detail}).'**
+  String error_montageFrameReadFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'La toma no tiene imagen en ese instante.'**
+  String get error_montageTakeNoFrame;
+
+  /// Mensaje del núcleo por código (5.5d).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar el fotograma ({detail}).'**
+  String error_montageFrameSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'El tema no tiene stems que reproducir.'**
+  String get error_backingNoStems;
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron guardar las secciones: {detail}'**
+  String error_studySectionsSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar el estudio: {detail}'**
+  String error_studySaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron guardar los nombres: {detail}'**
+  String error_studyNamesSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron guardar las opciones: {detail}'**
+  String error_studyGuitarOptionsSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'Modelo de solista no disponible'**
+  String get error_guitarLeadModelUnavailable;
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'Modelo de solista no disponible: {detail}'**
+  String error_guitarLeadModelUnavailableDetail(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo descargar el modelo «{modelName}» (HTTP {status}).'**
+  String error_modelUnavailableHttp(String modelName, String status);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'Falta el modelo «{modelName}» y no hay conexión.'**
+  String error_modelUnavailableOffline(String modelName);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo preparar el modelo «{modelName}»: {detail}'**
+  String error_modelUnavailable(String modelName, String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'No se encuentra el helper de separación (tf-separate) junto a la app.'**
+  String get error_separationHelperMissing;
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'La separación superó el límite de memoria ({gb} GB).'**
+  String error_separationMemoryLimit(String gb);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'El helper de separación falló (código {code}).'**
+  String error_separationHelperFailed(String code);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'El helper de separación falló (código {code}). {tail}'**
+  String error_separationHelperFailedTail(String code, String tail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'Entrada no válida: {detail}'**
+  String error_separationInvalidInput(String detail);
+
+  /// Mensaje del núcleo por código (5.5c1).
+  ///
+  /// In es, this message translates to:
+  /// **'El tema no tiene una separación terminada.'**
+  String get error_separationNotFinished;
+
+  /// Mensaje del núcleo por código (5.5c2a, Tablatura).
+  ///
+  /// In es, this message translates to:
+  /// **'Falta «track».'**
+  String get error_tabMissingTrack;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Pista desconocida: {track}.'**
+  String error_tabUnknownTrack(String track);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'«source» debe ser «automatic» o «songsterr».'**
+  String get error_tabBadSource;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay biblioteca donde guardar la fuente.'**
+  String get error_tabNoLibrary;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la fuente: {detail}'**
+  String error_tabSourceSaveFailed(String detail);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay partitura.'**
+  String get error_tabNoScore;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'La tablatura no está lista para transcribir.'**
+  String get error_tabNotReadyTranscribe;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'La pista «{track}» no se puede transcribir.'**
+  String error_tabTrackNotTranscribable(String track);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Acción de tramo desconocida: {action}.'**
+  String error_tabUnknownSpanAction(String action);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Esa posición no está en la partitura.'**
+  String get error_tabPositionNotInScore;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'La tablatura no está lista.'**
+  String get error_tabNotReady;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'«value» debe ser un dígito.'**
+  String get error_tabValueNotDigit;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Pieza de batería desconocida: {piece}.'**
+  String error_tabUnknownDrumPiece(String piece);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Adorno desconocido: {name}.'**
+  String error_tabUnknownOrnament(String name);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Faltan «track» y «preset» válidos.'**
+  String get error_tabMissingTrackPreset;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Operación de edición desconocida: {op}.'**
+  String error_tabUnknownEditOp(String op);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay partitura que exportar.'**
+  String get error_tabNoScoreToExport;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'«data» no es base64 válido.'**
+  String get error_tabBadBase64;
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar {file}: {detail}'**
+  String error_tabExportSaveFailed(String file, String detail);
+
+  /// Aviso del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Se han rehecho: {redone}. Su audio cambió, así que se perdieron las ediciones de esas pistas.'**
+  String error_tabNoticeRedone(String redone);
+
+  /// Aviso del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Transcripción: {shifted} notas fuera del registro de la afinación se subieron o bajaron una octava y {dropped} se quitaron por no caber en las cuerdas.'**
+  String error_tabNoticeTranscriptionBoth(String shifted, String dropped);
+
+  /// Aviso del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Transcripción: {shifted} notas fuera del registro de la afinación se subieron o bajaron una octava.'**
+  String error_tabNoticeTranscriptionShifted(String shifted);
+
+  /// Aviso del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Transcripción: {dropped} se quitaron por no caber en las cuerdas.'**
+  String error_tabNoticeTranscriptionDropped(String dropped);
+
+  /// Fallos tab-*-failed y avisos songsterr-warning: el texto técnico viaja en args.detail (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'{detail}'**
+  String error_tabDetail(String detail);
+
+  /// Mensaje del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Falta el soundfont de la síntesis ({path}).'**
+  String error_tabSoundfontMissing(String path);
+
+  /// Aviso efímero del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay golpes seleccionados.'**
+  String get error_tabFlashNoHits;
+
+  /// Aviso efímero del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay ninguna nota seleccionada.'**
+  String get error_tabFlashNoNotes;
+
+  /// Aviso efímero del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'{shifted} notas se movieron una octava y {dropped} se quitaron por no caber en la afinación.'**
+  String error_tabFlashTuningReport(String shifted, String dropped);
+
+  /// Aviso efímero del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la tablatura: {detail}'**
+  String error_tabFlashSaveFailed(String detail);
+
+  /// Aviso efímero del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo sintetizar la pista: {detail}'**
+  String error_tabFlashSynthFailed(String detail);
+
+  /// Aviso efímero del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Guardado {file}.'**
+  String error_tabFlashExported(String file);
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay nada seleccionado.'**
+  String get error_tabEditNothingSelected;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Esa edición no vale para esta pista.'**
+  String get error_tabEditWrongTrackKind;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay otra cuerda en esa dirección.'**
+  String get error_tabEditNoString;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'El traste saldría de 0–24.'**
+  String get error_tabEditFretRange;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Ya hay una nota en esa cuerda en ese punto.'**
+  String get error_tabEditStringOccupied;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Esa posición no está en la rejilla de la pista.'**
+  String get error_tabEditInvalidPosition;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'Esa duración no cabe.'**
+  String get error_tabEditInvalidDuration;
+
+  /// Aviso de edición del núcleo por código (5.5c2a).
+  ///
+  /// In es, this message translates to:
+  /// **'No hay una nota anterior igual en esa cuerda a la que ligarla.'**
+  String get error_tabEditNoTieOrigin;
+
+  /// Mensaje del núcleo por código (5.5c2b).
+  ///
+  /// In es, this message translates to:
+  /// **'Alineando con el audio…'**
+  String get error_songsterrAligning;
+
+  /// No description provided for @error_songsterrLoadUnsupported.
+  ///
+  /// In es, this message translates to:
+  /// **'Este programa no puede leer páginas de Songsterr.'**
+  String get error_songsterrLoadUnsupported;
+
+  /// No description provided for @error_songsterrLoadOffline.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la página.'**
+  String get error_songsterrLoadOffline;
+
+  /// No description provided for @error_songsterrLoadTimeout.
+  ///
+  /// In es, this message translates to:
+  /// **'La página tardó demasiado en cargar.'**
+  String get error_songsterrLoadTimeout;
+
+  /// No description provided for @error_songsterrLoadCancelled.
+  ///
+  /// In es, this message translates to:
+  /// **'Carga cancelada.'**
+  String get error_songsterrLoadCancelled;
+
+  /// No description provided for @error_songsterrLoadHttp.
+  ///
+  /// In es, this message translates to:
+  /// **'La página respondió con el error {status}.'**
+  String error_songsterrLoadHttp(int status);
+
+  /// No description provided for @error_songsterrNothingToAlign.
+  ///
+  /// In es, this message translates to:
+  /// **'Ninguna pista de guitarra o bajo de Songsterr se pudo medir con el audio del tema.'**
+  String get error_songsterrNothingToAlign;
+
+  /// No description provided for @error_songsterrNoBeatGrid.
+  ///
+  /// In es, this message translates to:
+  /// **'El tema aún no tiene análisis de pulso.'**
+  String get error_songsterrNoBeatGrid;
+
+  /// No description provided for @error_songsterrPercent.
+  ///
+  /// In es, this message translates to:
+  /// **'{n} %'**
+  String error_songsterrPercent(int n);
+
+  /// No description provided for @error_songsterrGridSaveFailed.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo guardar la rejilla de Songsterr: {detail}'**
+  String error_songsterrGridSaveFailed(String detail);
 }
 
 class _AppLocalizationsDelegate

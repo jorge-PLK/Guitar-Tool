@@ -311,15 +311,15 @@ final class SongsterrTests: XCTestCase {
         var s = try await waitSheet(f) { ($0["search"] as? [String: Any])?["phase"] as? String == "failed" }
         var issue = try XCTUnwrap((s["search"] as? [String: Any])?["issue"] as? [String: Any])
         XCTAssertEqual(issue["kind"] as? String, "noResults")
-        XCTAssertEqual(issue["message"] as? String, "No está en Songsterr.")
-        XCTAssertEqual(issue["suggestion"] as? String, "Puedes transcribir el tema automáticamente.")
+        XCTAssertEqual((issue["message"] as? [String: Any])?["message"] as? String, "No está en Songsterr.")
+        XCTAssertEqual((issue["suggestion"] as? [String: Any])?["message"] as? String, "Puedes transcribir el tema automáticamente.")
         XCTAssertEqual(issue["canRetry"] as? Bool, false)
 
         f.fetcher.result = .failure(SourceError.httpStatus(429))
         _ = try await result(f, "tab.songsterr.retry")
         s = try await waitSheet(f) { (($0["search"] as? [String: Any])?["issue"] as? [String: Any])?["kind"] as? String == "rateLimited" }
         issue = try XCTUnwrap((s["search"] as? [String: Any])?["issue"] as? [String: Any])
-        XCTAssertEqual(issue["message"] as? String, "Songsterr está limitando las peticiones. Espera un poco y vuelve a intentarlo.")
+        XCTAssertEqual((issue["message"] as? [String: Any])?["message"] as? String, "Songsterr está limitando las peticiones. Espera un poco y vuelve a intentarlo.")
         XCTAssertEqual(issue["canRetry"] as? Bool, true)
         XCTAssertNil(issue["suggestion"])
     }
@@ -331,7 +331,7 @@ final class SongsterrTests: XCTestCase {
         _ = try await waitSheet(f) { $0["canUse"] as? Bool == true }
         _ = try await result(f, "tab.songsterr.link", "{\"link\":\"https://example.com/x-s9\"}")
         var s = try await waitSheet(f) { $0["linkIssue"] != nil }
-        XCTAssertEqual((s["linkIssue"] as? [String: Any])?["message"] as? String, "Ese enlace no es de Songsterr.")
+        XCTAssertEqual(((s["linkIssue"] as? [String: Any])?["message"] as? [String: Any])?["message"] as? String, "Ese enlace no es de Songsterr.")
         // Enlace bueno: se añade arriba y queda marcado.
         f.pages.results["https://www.songsterr.com/a/wsa/song-tab-s9"] = .success(HiddenPage(status: 200, html: page(9)))
         _ = try await result(f, "tab.songsterr.link", "{\"link\":\"https://www.songsterr.com/a/wsa/song-tab-s9\"}")
@@ -363,16 +363,16 @@ final class SongsterrTests: XCTestCase {
         XCTAssertTrue(input.soloSpans.isEmpty)
 
         let pairing = try XCTUnwrap(s["pairing"] as? [String: Any])
-        XCTAssertEqual(pairing["intro"] as? String, "Qué pista de Songsterr va con cada stem. La confianza es el parecido medido con el audio.")
+        XCTAssertEqual((pairing["intro"] as? [String: Any])?["message"] as? String, "Qué pista de Songsterr va con cada stem. La confianza es el parecido medido con el audio.")
         let slots = try XCTUnwrap(pairing["slots"] as? [[String: Any]])
         XCTAssertEqual(slots.map { $0["stemId"] as? String }, ["bass", "drums"])
         XCTAssertEqual(slots[0]["track"] as? Int, 1)
-        XCTAssertEqual(slots[0]["confidenceText"] as? String, "80 %")
+        XCTAssertEqual((slots[0]["confidenceText"] as? [String: Any])?["message"] as? String, "80 %")
         XCTAssertEqual((slots[0]["choices"] as? [[String: Any]])?.first?["label"] as? String, "Bajo (80 %)")
         XCTAssertEqual(pairing["extraNames"] as? [String], ["Rítmica"])
-        XCTAssertEqual(pairing["extraText"] as? String,
+        XCTAssertEqual((pairing["extraText"] as? [String: Any])?["message"] as? String,
                        "Pistas extra, sin stem: Rítmica. Entran en la tablatura y en el .gp y solo suenan con «Oír transcripción».")
-        XCTAssertEqual((pairing["warnings"] as? [String])?.count, 1)
+        XCTAssertEqual((pairing["warnings"] as? [[String: Any]])?.count, 1)
 
         // Batería a automática, y de vuelta al bajo.
         var a = try await result(f, "tab.songsterr.assign", "{\"stemId\":\"drums\",\"track\":null}")
@@ -390,7 +390,7 @@ final class SongsterrTests: XCTestCase {
         XCTAssertEqual(Set(ids ?? []), ["bass", "drums", "songsterr-0"])
         let origins = Dictionary(uniqueKeysWithValues: ((tab["tracks"] as? [[String: Any]]) ?? []).map { ($0["id"] as! String, $0["origin"] as! String) })
         XCTAssertEqual(origins["bass"], "songsterr")
-        XCTAssertEqual((tab["notices"] as? [String])?.count, 1)
+        XCTAssertEqual((tab["notices"] as? [[String: Any]])?.count, 1)
 
         let layout = ProjectLayout(folder: f.folder)
         let saved = try XCTUnwrap(TabService.loadSaved(layout.tabScoreFile))
@@ -433,7 +433,7 @@ final class SongsterrTests: XCTestCase {
         _ = try await waitSheet(f) { $0["canUse"] as? Bool == true }
         _ = try await result(f, "tab.songsterr.use")
         var s = try await waitSheet(f) { $0["stage"] as? String == "failed" }
-        XCTAssertEqual((s["failure"] as? [String: Any])?["message"] as? String, "Songsterr ha cambiado su formato.")
+        XCTAssertEqual(((s["failure"] as? [String: Any])?["message"] as? [String: Any])?["message"] as? String, "Songsterr ha cambiado su formato.")
         let retried = try await result(f, "tab.songsterr.retryImport")
         XCTAssertNotNil(retried["stage"])
         _ = try await waitSheet(f) { $0["stage"] as? String == "failed" }

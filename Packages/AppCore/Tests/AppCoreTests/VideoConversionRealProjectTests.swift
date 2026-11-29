@@ -61,7 +61,7 @@ final class VideoConversionRealProjectTests: XCTestCase {
             for p in c.draft?.plan.parts ?? [] {
                 say("planpart \(p.name) presence=\(p.presence.count) url=\(p.video?.url?.path ?? "nil") punches=\(p.video?.punches.map { $0.videoURL?.path ?? "nil" } ?? [])")
             }
-            say("previewError=\(c.previewError ?? "nil")")
+            say("previewError=\(c.previewError?.message ?? "nil")")
         } else { say("montage.current = nil") }
         say("engine wired into montageService=\(bridge.montageService.videoConversion != nil)")
         let snap = await bridge.router.handle("{\"id\":2,\"method\":\"montage.snapshot\",\"params\":{}}")

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 import 'montage_events.dart';
 import 'record_state.dart' show enumOf;
 import 'takeview.dart' show TakeViewVideoStatus;
@@ -212,7 +213,7 @@ class MontageFramingInfo {
         progress: (j['progress'] as num).toDouble(),
         samples: j['samples'] as int?,
         detected: j['detected'] as int?,
-        error: j['error'] as String?,
+        error: j['error'] == null ? null : CoreMessage.fromJson(j['error'] as Json),
         mode: j['mode'] as String,
         manualBox: j['manualBox'] == null ? null : MontageBoxInfo.fromJson(j['manualBox'] as Json),
         followZoom: (j['followZoom'] as num).toDouble(),
@@ -223,7 +224,7 @@ class MontageFramingInfo {
   final double progress;
   final int? samples;
   final int? detected;
-  final String? error;
+  final CoreMessage? error;
   final String mode;
   final MontageBoxInfo? manualBox;
   final double followZoom;
@@ -234,7 +235,7 @@ class MontageFramingInfo {
         'progress': progress,
         if (samples != null) 'samples': samples,
         if (detected != null) 'detected': detected,
-        if (error != null) 'error': error,
+        if (error != null) 'error': error!.toJson(),
         'mode': mode,
         if (manualBox != null) 'manualBox': manualBox!.toJson(),
         'followZoom': followZoom,
@@ -327,17 +328,17 @@ class MontageAudioInfo {
   factory MontageAudioInfo.fromJson(Json j) => MontageAudioInfo(
         phase: enumOf(MontageAudioPhase.values, MontageAudioPhase.unknown, j['phase']),
         progress: (j['progress'] as num).toDouble(),
-        error: j['error'] as String?,
+        error: j['error'] == null ? null : CoreMessage.fromJson(j['error'] as Json),
         file: j['file'] as String?,
       );
   final MontageAudioPhase phase;
   final double progress;
-  final String? error;
+  final CoreMessage? error;
   final String? file;
   Json toJson() => {
         'phase': phase.name,
         'progress': progress,
-        if (error != null) 'error': error,
+        if (error != null) 'error': error!.toJson(),
         if (file != null) 'file': file,
       };
 }
@@ -363,7 +364,7 @@ class MontagePreviewInfo {
   });
   factory MontagePreviewInfo.fromJson(Json j) => MontagePreviewInfo(
         phase: enumOf(MontagePreviewPhase.values, MontagePreviewPhase.unknown, j['phase']),
-        error: j['error'] as String?,
+        error: j['error'] == null ? null : CoreMessage.fromJson(j['error'] as Json),
         audio: MontageAudioInfo.fromJson(j['audio'] as Json),
         fps: (j['fps'] as num).toDouble(),
         maxDimension: j['maxDimension'] as int,
@@ -378,7 +379,7 @@ class MontagePreviewInfo {
         videos: [for (final v in j['videos'] as List) TakeViewVideoStatus.fromJson(v as Json)],
       );
   final MontagePreviewPhase phase;
-  final String? error;
+  final CoreMessage? error;
   final MontageAudioInfo audio;
   final double fps;
   final int maxDimension;
@@ -395,7 +396,7 @@ class MontagePreviewInfo {
   final List<TakeViewVideoStatus> videos;
   Json toJson() => {
         'phase': phase.name,
-        if (error != null) 'error': error,
+        if (error != null) 'error': error!.toJson(),
         'audio': audio.toJson(),
         'fps': fps,
         'maxDimension': maxDimension,
@@ -414,29 +415,26 @@ class MontagePreviewInfo {
 /// Transporte. `position` = tema; `videoPosition` = vídeo.
 @immutable
 class MontageTransportInfo {
-  const MontageTransportInfo({required this.playing, required this.position, required this.videoPosition, required this.span, this.audioError, this.audioErrorCode});
+  const MontageTransportInfo({required this.playing, required this.position, required this.videoPosition, required this.span, this.audioError});
   factory MontageTransportInfo.fromJson(Json j) => MontageTransportInfo(
         playing: j['playing'] as bool,
         position: (j['position'] as num).toDouble(),
         videoPosition: (j['videoPosition'] as num).toDouble(),
         span: MontageRangeInfo.fromJson(j['span'] as Json),
-        audioError: j['audioError'] as String?,
-        audioErrorCode: j['audioErrorCode'] as String?,
+        audioError: j['audioError'] == null ? null : CoreMessage.fromJson(j['audioError'] as Json),
       );
   final bool playing;
   final double position;
   final double videoPosition;
   final MontageRangeInfo span;
-  final String? audioError;
-  /// `not-connected`, `sample-rate-mismatch`, `busy`, `unavailable`; otro valor o nulo: usa `audioError`.
-  final String? audioErrorCode;
+  /// `args.code`: `not-connected`, `sample-rate-mismatch`, `busy`, `unavailable`.
+  final CoreMessage? audioError;
   Json toJson() => {
         'playing': playing,
         'position': position,
         'videoPosition': videoPosition,
         'span': span.toJson(),
-        if (audioError != null) 'audioError': audioError,
-        if (audioErrorCode != null) 'audioErrorCode': audioErrorCode,
+        if (audioError != null) 'audioError': audioError!.toJson(),
       };
 }
 

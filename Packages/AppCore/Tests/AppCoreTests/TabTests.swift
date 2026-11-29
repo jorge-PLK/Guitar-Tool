@@ -130,7 +130,7 @@ final class TabTests: XCTestCase {
         XCTAssertEqual(track(s, "bass")?["transcription"] as? String, "queued")
         XCTAssertNotNil(track(s, "bass")?["fingerprint"])
         let r = await call(f, "tab.score")
-        XCTAssertEqual((r["error"] as? [String: Any])?["code"] as? String, "not-ready")
+        XCTAssertEqual((r["error"] as? [String: Any])?["code"] as? String, "tab-no-score")
         let noStudy = await call(f, "tab.close")
         XCTAssertNotNil(noStudy["result"])
     }
@@ -318,9 +318,10 @@ final class TabTests: XCTestCase {
     func testDismissNoticesClearsAndEmitsState() async throws {
         let f = try await makeFixture()
         _ = try await openAndTranscribe(f)
-        await f.bridge.tabService.setNotices(["Aviso de prueba."])
+        await f.bridge.tabService.setNotices([CoreMessage(code: "songsterr-warning", message: "Aviso de prueba.", args: ["detail": .string("Aviso de prueba.")])])
         var s = try await result(f, "tab.state")
-        XCTAssertEqual(s["notices"] as? [String], ["Aviso de prueba."])
+        XCTAssertEqual((s["notices"] as? [[String: Any]])?.first?["message"] as? String, "Aviso de prueba.")
+        XCTAssertEqual((s["notices"] as? [[String: Any]])?.first?["code"] as? String, "songsterr-warning")
         s = try await result(f, "tab.dismissNotices")
         XCTAssertEqual(s["notices"] as? [String], [])
         s = try await result(f, "tab.state")
@@ -431,7 +432,7 @@ final class TabTests: XCTestCase {
         s = try await result(f, "tab.edit", "{\"op\":\"tuning\",\"track\":\"bass\",\"preset\":\"dropD\"}")
         XCTAssertEqual((track(s, "bass")?["tuning"] as? [String: Any])?["preset"] as? String, "dropD")
         let bad = await call(f, "tab.edit", "{\"op\":\"nope\"}")
-        XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "bad-params")
+        XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "tab-unknown-edit-op")
         // Se guarda con rebote: tras cerrar está en disco.
         _ = try await result(f, "tab.close")
         let saved = try XCTUnwrap(TabService.loadSaved(ProjectLayout(folder: f.folder).tabScoreFile))
@@ -479,7 +480,7 @@ final class TabTests: XCTestCase {
         XCTAssertEqual(viaHost["saved"] as? Bool, true)
         XCTAssertEqual(try Data(contentsOf: out2), bytes)
         let bad = await call(f, "tab.export", "{\"data\":\"%%%\"}")
-        XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "bad-params")
+        XCTAssertEqual((bad["error"] as? [String: Any])?["code"] as? String, "tab-bad-base64")
     }
 
     func testExportFileNameCleansSeparators() {

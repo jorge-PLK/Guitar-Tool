@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/study.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/backing/study_store.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/icons.dart';
@@ -64,8 +66,10 @@ class _Status extends StatelessWidget {
         ],
       );
     }
-    final String? msg = info.process == StudyGuitarProcess.failed ? info.error : info.saveError;
-    if (msg == null || msg.isEmpty) return const SizedBox.shrink();
+    final CoreMessage? cm = info.process == StudyGuitarProcess.failed ? info.error : info.saveError;
+    if (cm == null) return const SizedBox.shrink();
+    final String msg = coreMessageText(AppLocalizations.of(context), cm);
+    if (msg.isEmpty) return const SizedBox.shrink();
     final TextStyle danger = style.copyWith(color: TfColors.danger);
     return Row(
       mainAxisSize: MainAxisSize.min,

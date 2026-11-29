@@ -142,10 +142,43 @@ struct PortableAudioImporter: AudioImporting {
     }
 }
 
-/// Error con mensaje legible (queda en `separation.error` y llega a la página).
-struct SeparationFailure: LocalizedError {
+/// Error con mensaje legible (queda en `separation.error` y llega a la página) y, si es tipado, su código y `args`
+/// (`separation-failed` con `args.detail` = el texto cuando no lo es).
+struct SeparationFailure: LocalizedError, CodedFailure {
     let message: String
+    var failureCode: String = "separation-failed"
+    var failureArgs: [String: String]
     var errorDescription: String? { message }
+
+    init(message: String, code: String = "separation-failed", args: [String: String]? = nil) {
+        self.message = message
+        failureCode = code
+        failureArgs = args ?? ["detail": message]
+    }
+
+    /// `separation-helper-missing`: sin `tf-separate` junto a la app.
+    static let helperMissing = SeparationFailure(
+        message: "No se encuentra el helper de separación (tf-separate) junto a la app.", code: "separation-helper-missing", args: [:])
+}
+
+/// Un modelo que no se pudo obtener llega con su código: `model-unavailable-http` (`modelName`, `status`),
+/// `model-unavailable-offline` (`modelName`) o `model-unavailable` (`modelName`, `detail`).
+extension ModelUnavailableError: @retroactive CodedFailure {
+    public var failureCode: String {
+        switch reason {
+        case .http: return "model-unavailable-http"
+        case .offline: return "model-unavailable-offline"
+        case .other: return "model-unavailable"
+        }
+    }
+
+    public var failureArgs: [String: String] {
+        switch reason {
+        case .http(let s): return ["modelName": modelName, "status": "\(s)"]
+        case .offline: return ["modelName": modelName]
+        case .other(let m): return ["modelName": modelName, "detail": m]
+        }
+    }
 }
 
 /// Adaptador `StemSeparating`: asegura el modelo y lanza `tf-separate` con `SeparationRunner`.
@@ -165,7 +198,7 @@ struct PortableStemSeparator: StemSeparating {
 
     func separate(input: URL, outputDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
         guard let helperURL else {
-            throw SeparationFailure(message: "No se encuentra el helper de separación (tf-separate) junto a la app.")
+            throw SeparationFailure.helperMissing
         }
         let share = await models.isInstalled(ModelCatalog.separatorBSRoformerSW.id) ? 0 : Self.preparationShare
         if share > 0 { progress(0) }
@@ -188,12 +221,16 @@ struct PortableStemSeparator: StemSeparating {
         switch e {
         case .memoryLimitExceeded:
             let gb = Double(limit) / 1_000_000_000
-            return SeparationFailure(message: "La separación superó el límite de memoria (\(String(format: "%g", gb)) GB).")
+            let g = String(format: "%g", gb)
+            return SeparationFailure(message: "La separación superó el límite de memoria (\(g) GB).",
+                                     code: "separation-memory-limit", args: ["gb": g])
         case .helperFailed(let code, let tail):
             let t = tail.trimmingCharacters(in: .whitespacesAndNewlines)
-            return SeparationFailure(message: "El helper de separación falló (código \(code))." + (t.isEmpty ? "" : " " + t))
+            return SeparationFailure(message: "El helper de separación falló (código \(code))." + (t.isEmpty ? "" : " " + t),
+                                     code: "separation-helper-failed",
+                                     args: t.isEmpty ? ["code": "\(code)"] : ["code": "\(code)", "tail": t])
         case .cancelled: return CancellationError()
-        case .invalidInput(let m): return SeparationFailure(message: "Entrada no válida: \(m)")
+        case .invalidInput(let m): return SeparationFailure(message: "Entrada no válida: \(m)", code: "separation-invalid-input", args: ["detail": m])
         }
     }
 }
@@ -216,8 +253,10 @@ struct PortableStudyAnalyzer: StudyAnalyzing {
 
     let models: ModelResolver
 
-    struct MissingSeparation: LocalizedError {
+    struct MissingSeparation: LocalizedError, CodedFailure {
         var errorDescription: String? { "El tema no tiene una separación terminada." }
+        var failureCode: String { "separation-not-finished" }
+        var failureArgs: [String: String] { [:] }
     }
 
     static func fingerprint(for project: Project) -> AnalysisFingerprint? {

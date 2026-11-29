@@ -38,12 +38,12 @@ final class StudyAnalysisEvent {
 
   factory StudyAnalysisEvent.fromJson(Json j) => StudyAnalysisEvent(
         state: _enumOr(StudyAnalysisState.values, j['state'], StudyAnalysisState.unknown),
-        error: _sn(j['error']),
+        error: _msg(j['error']),
         analysis: _opt(j['analysis'], StudyAnalysisInfo.fromJson),
       );
 
   final StudyAnalysisState state;
-  final String? error;
+  final CoreMessage? error;
 
   /// Análisis completo con los acordes recalculados (tras transpose/capo/key).
   final StudyAnalysisInfo? analysis;
@@ -55,9 +55,9 @@ final class StudyGuitarsEvent {
 
   factory StudyGuitarsEvent.fromJson(Json j) => StudyGuitarsEvent(
         state: _enumOr(StudyGuitarProcess.values, j['state'], StudyGuitarProcess.unknown),
-        error: _sn(j['error']),
+        error: _msg(j['error']),
       );
 
   final StudyGuitarProcess state;
-  final String? error;
+  final CoreMessage? error;
 }

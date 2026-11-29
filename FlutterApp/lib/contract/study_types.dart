@@ -110,7 +110,6 @@ final class StudyTransport {
     required this.anySolo,
     required this.audioError,
     required this.outputName,
-    this.audioErrorCode,
   });
 
   factory StudyTransport.fromJson(Json j) => StudyTransport(
@@ -126,9 +125,8 @@ final class StudyTransport {
         masterGainDB: _d(j['masterGainDB']),
         channels: _items(j['channels'], StudyChannel.fromJson),
         anySolo: _b(j['anySolo']),
-        audioError: _sn(j['audioError']),
+        audioError: _msg(j['audioError']),
         outputName: _s(j['outputName']),
-        audioErrorCode: _sn(j['audioErrorCode']),
       );
 
   final bool playing;
@@ -143,10 +141,8 @@ final class StudyTransport {
   final double masterGainDB;
   final List<StudyChannel> channels;
   final bool anySolo;
-  final String? audioError;
+  final CoreMessage? audioError;
   final String outputName;
-  /// `not-connected`, `sample-rate-mismatch`, `busy`, `unavailable`; otro valor o nulo: usa `audioError`.
-  final String? audioErrorCode;
 }
 
 final class StudyAudioInfo {
@@ -201,7 +197,7 @@ final class StudyOpenResult {
         artist: _sn(j['artist']),
         duration: _d(j['duration']),
         sampleRate: _d(j['sampleRate']),
-        loadError: _sn(j['loadError']),
+        loadError: _msg(j['loadError']),
         audio: StudyAudioInfo.fromJson(_map(j['audio'])),
         transport: StudyTransport.fromJson(_map(j['transport'])),
         emptyStems: _items(j['emptyStems'], StudyEmptyStem.fromJson),
@@ -219,7 +215,7 @@ final class StudyOpenResult {
   final String? artist;
   final double duration;
   final double sampleRate;
-  final String? loadError;
+  final CoreMessage? loadError;
   final StudyAudioInfo audio;
   final StudyTransport transport;
   final List<StudyEmptyStem> emptyStems;

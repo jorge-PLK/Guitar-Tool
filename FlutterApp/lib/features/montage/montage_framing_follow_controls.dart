@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 
+import '../../contract/core_message.dart';
 import '../../contract/montage.dart';
+import '../../core/core_text.dart';
 import '../../l10n/app_localizations.dart';
 import '../../theme/tokens.dart';
 import '../../theme/typography.dart';
@@ -17,7 +19,7 @@ class FramingStatusLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l = AppLocalizations.of(context);
-    final ({int? samples, int? detected, String? error}) d = state.framingDetails(takeId);
+    final ({int? samples, int? detected, CoreMessage? error}) d = state.framingDetails(takeId);
     final String text;
     final Color color;
     switch (state.framingStatus(takeId)) {
@@ -33,7 +35,7 @@ class FramingStatusLine extends StatelessWidget {
           color = TfColors.muted;
         }
       case MontageFramingStatus.failed:
-        text = l.montageFramingStatusFailed(d.error ?? '');
+        text = l.montageFramingStatusFailed(d.error == null ? '' : coreMessageText(l, d.error!));
         color = TfColors.danger;
       case MontageFramingStatus.pending || MontageFramingStatus.unknown || null:
         text = l.montageFramingStatusQueued;

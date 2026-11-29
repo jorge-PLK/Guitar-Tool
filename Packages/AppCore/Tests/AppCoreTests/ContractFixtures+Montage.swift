@@ -149,11 +149,11 @@ final class ContractFixturesMontageTests: XCTestCase {
 
         // Eventos de valores fijos.
         try rig.variantEvent("montage.export", variant: "running",
-                             MontageExportEvent(phase: "running", stage: "Codificando el vídeo", progress: 0.4, message: nil, result: nil))
+                             MontageExportEvent(phase: "running", stage: MontageController.stageEncoding, progress: 0.4, message: nil, result: nil))
         try rig.variantEvent("montage.export", variant: "running-mixing",
-                             MontageExportEvent(phase: "running", stage: "Mezclando el audio", progress: 0.1, message: nil, result: nil))
+                             MontageExportEvent(phase: "running", stage: MontageController.stageMixing, progress: 0.1, message: nil, result: nil))
         try rig.variantEvent("montage.export", variant: "failed",
-                             MontageExportEvent(phase: "failed", stage: nil, progress: 0.4, message: "No se pudo exportar.", result: nil))
+                             MontageExportEvent(phase: "failed", stage: nil, progress: 0.4, message: MontageController.detailMessage("montage-export-failed", "No se pudo exportar el vídeo (disco lleno).", "disco lleno"), result: nil))
         try rig.variantEvent("montage.export", variant: "cancelled",
                              MontageExportEvent(phase: "cancelled", stage: nil, progress: 0.4, message: nil, result: nil))
         try rig.variantEvent("montage.framing", variant: "analyzing",
@@ -162,7 +162,7 @@ final class ContractFixturesMontageTests: XCTestCase {
                              MontageFramingEvent(takeId: t1, status: "ready", progress: 1, samples: 20, detected: 18, error: nil))
         try rig.variantEvent("montage.framing", variant: "failed",
                              MontageFramingEvent(takeId: t1, status: "failed", progress: 0, samples: nil, detected: nil,
-                                                 error: "No se pudo analizar el vídeo."))
+                                                 error: MontageController.detailMessage("montage-framing-failed", "no se pudo analizar", "no se pudo analizar")))
         try rig.variantEvent("montage.position", variant: "paused", MontagePositionEvent(seconds: 4, videoSeconds: 1.5, playing: false))
         try rig.variantEvent("montage.position", variant: "playing", MontagePositionEvent(seconds: 4.5, videoSeconds: 2, playing: true))
     }
@@ -268,7 +268,7 @@ final class ContractFixturesMontageTests: XCTestCase {
         analyzing.isAnalyzing = true
         try writeState(rig, "analyzing", analyzing, event: true)
 
-        let exporting = MontageExportEvent(phase: "running", stage: "Codificando el vídeo", progress: 0.42, message: nil, result: nil)
+        let exporting = MontageExportEvent(phase: "running", stage: MontageController.stageEncoding, progress: 0.42, message: nil, result: nil)
         var s = base
         s.exportStatus = exporting
         try writeState(rig, "exporting", s, event: true)
@@ -286,7 +286,7 @@ final class ContractFixturesMontageTests: XCTestCase {
         try writeState(rig, "exported", s, event: true)
         try rig.variantEvent("montage.export", variant: "exported", exported)
 
-        let failed = MontageExportEvent(phase: "failed", stage: nil, progress: 0.42, message: "No se pudo exportar.", result: nil)
+        let failed = MontageExportEvent(phase: "failed", stage: nil, progress: 0.42, message: MontageController.detailMessage("montage-export-failed", "No se pudo exportar el vídeo (disco lleno).", "disco lleno"), result: nil)
         s = base
         s.exportStatus = failed
         try writeState(rig, "export-failed", s, event: true)

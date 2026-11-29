@@ -129,7 +129,6 @@ class AudioSettings {
     required this.backingChoices,
     required this.guitarChoices,
     required this.calibration,
-    required this.calibrateInstructions,
     required this.outputChannelCount,
     required this.inputChannelCount,
     this.outputDeviceUID,
@@ -157,7 +156,6 @@ class AudioSettings {
         calibrateBlockMessage: j['calibrateBlockMessage'] == null
             ? null
             : CoreMessage.fromJson(j['calibrateBlockMessage'] as Json),
-        calibrateInstructions: (j['calibrateInstructions'] as List).cast<String>(),
         outputChannelCount: j['outputChannelCount'] as int,
         inputChannelCount: j['inputChannelCount'] as int,
       );
@@ -174,7 +172,6 @@ class AudioSettings {
   final AudioCalibrationSummary calibration;
   final String? calibrateBlock;
   final CoreMessage? calibrateBlockMessage;
-  final List<String> calibrateInstructions;
 
   /// Canales del dispositivo elegido; 0 si no hay dispositivo o está desconectado.
   final int outputChannelCount;
@@ -193,7 +190,6 @@ class AudioSettings {
         'calibration': calibration.toJson(),
         'calibrateBlock': calibrateBlock,
         'calibrateBlockMessage': calibrateBlockMessage?.toJson(),
-        'calibrateInstructions': calibrateInstructions,
         'outputChannelCount': outputChannelCount,
         'inputChannelCount': inputChannelCount,
       }..removeWhere((_, v) => v == null);

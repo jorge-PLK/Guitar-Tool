@@ -1,5 +1,11 @@
 {
-  "error" : "No se pudo analizar el vídeo.",
+  "error" : {
+    "args" : {
+      "detail" : "no se pudo analizar"
+    },
+    "code" : "montage-framing-failed",
+    "message" : "no se pudo analizar"
+  },
   "progress" : 0,
   "status" : "failed",
   "takeId" : "00000000-0000-0000-0000-000000000001"

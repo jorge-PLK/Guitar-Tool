@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/icons.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -47,7 +49,7 @@ class SongsterrPairingRow extends StatelessWidget {
   /// «Solo k (m:ss)» entre el nombre y la flecha (filas de solo).
   final String? soloLabel;
   final double? confidence;
-  final String? confidenceText;
+  final CoreMessage? confidenceText;
   final bool showConfidence;
 
   @override
@@ -81,7 +83,9 @@ class SongsterrPairingRow extends StatelessWidget {
           if (plainText == null) const Spacer(),
           if (showConfidence)
             Text(
-              confidenceText ?? l.tab_sheetConfidenceUnmeasured,
+              confidenceText == null
+                  ? l.tab_sheetConfidenceUnmeasured
+                  : coreMessageText(l, confidenceText!),
               style: TextStyle(color: songsterrConfidenceColor(confidence), fontFeatures: _tabular),
             ),
         ],
@@ -91,13 +95,18 @@ class SongsterrPairingRow extends StatelessWidget {
 }
 
 List<TfDropdownItem<int>> _items(
-    List<SongsterrChoiceInfo> choices, String none) {
+    AppLocalizations l, List<SongsterrChoiceInfo> choices, String none) {
   return <TfDropdownItem<int>>[
     TfDropdownItem<int>(value: songsterrNoTrack, label: none),
     for (final SongsterrChoiceInfo c in choices)
-      TfDropdownItem<int>(value: c.track, label: c.label),
+      TfDropdownItem<int>(value: c.track, label: _choiceLabel(l, c)),
   ];
 }
+
+/// «Nombre (80 %)»: se compone aquí con `name` y `similarity` (el `label` del núcleo es español).
+String _choiceLabel(AppLocalizations l, SongsterrChoiceInfo c) => c.similarity == null
+    ? c.name
+    : l.tab_sheetChoiceLabel(c.name, (c.similarity! * 100).round());
 
 /// Filas de un slot: normal, solista sin secciones o una por solo.
 List<Widget> songsterrSlotRows(
@@ -131,7 +140,7 @@ List<Widget> songsterrSlotRows(
       arrow: TfIcon.arrowRight,
       dropdown: TfDropdown<int>(
         width: TfSize.songsterrSlotDropdownWidth,
-        items: _items(slot.choices, l.tab_sheetPickAutomatic),
+        items: _items(l, slot.choices, l.tab_sheetPickAutomatic),
         value: slot.track ?? songsterrNoTrack,
         onChanged: (int v) => assign(SongsterrAssignParams(
             stemId: slot.stemId, track: v == songsterrNoTrack ? null : v)),
@@ -151,7 +160,7 @@ Widget _soloDropdownFor(
 ) {
   return TfDropdown<int>(
     width: TfSize.songsterrSoloDropdownWidth,
-    items: _items(solo.choices, l.tab_sheetSoloNone),
+    items: _items(l, solo.choices, l.tab_sheetSoloNone),
     value: solo.track ?? songsterrNoTrack,
     onChanged: (int v) => assign(SongsterrAssignParams(
         stemId: slot.stemId, solo: solo.index, track: v == songsterrNoTrack ? null : v)),

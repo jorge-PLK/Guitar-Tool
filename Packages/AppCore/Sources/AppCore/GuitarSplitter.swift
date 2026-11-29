@@ -14,11 +14,14 @@ struct PortableGuitarSplitter: GuitarSplitting {
     var separatorFactory: (@Sendable () async throws -> (any LeadGuitarSeparating)?)? = nil
 
     /// Mismo error y mismo texto que el Mac: la cola lo deja en `guitarSplitFailed` y llega a la página.
-    struct LeadModelUnavailable: LocalizedError {
+    struct LeadModelUnavailable: LocalizedError, CodedFailure {
         var detail: String?
         var errorDescription: String? {
             detail.map { "Modelo de solista no disponible: \($0)" } ?? "Modelo de solista no disponible"
         }
+        /// `guitar-lead-model-unavailable` (sin `args`) o, con causa técnica, `args.detail`.
+        var failureCode: String { "guitar-lead-model-unavailable" }
+        var failureArgs: [String: String] { detail.map { ["detail": $0] } ?? [:] }
     }
 
     /// Asegura el modelo (instalación o descarga) y construye el separador; no lo carga todavía.

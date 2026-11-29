@@ -58,7 +58,7 @@ TabState tabState(
       projectId: 'p',
       phase: TabPhase.ready,
       tracks: tracks,
-      notices: const <String>[],
+      notices: const [],
       canUndo: canUndo,
       canRedo: canRedo,
       editMode: false,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/montage.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/core/frame_channel.dart';
 import 'package:toneforge/core/frame_providers.dart';
 import 'package:toneforge/features/montage/montage_export_banner.dart';
@@ -83,7 +84,7 @@ class _MontageScreenState extends ConsumerState<MontageScreen> {
       case MontageStatus.loading:
         return const Center(child: TfSpinner.small());
       case MontageStatus.error:
-        return _LoadError(message: state.loadError!.message, onRetry: _store.retry);
+        return _LoadError(message: coreErrorText(AppLocalizations.of(context), state.loadError!), onRetry: _store.retry);
       case MontageStatus.ready:
         return _Content(state: state, onGoRecord: _goRecord);
     }

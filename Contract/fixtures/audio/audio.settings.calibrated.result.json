@@ -20,11 +20,6 @@
     "left" : 1,
     "right" : 2
   },
-  "calibrateInstructions" : [
-    "Conecta con un cable una salida del dispositivo a su entrada de guitarra.",
-    "Con una pedalera, carga un rig vacío y baja el volumen de salida: el bucle realimenta (entrada, rig, salida, cable, entrada).",
-    "La prueba son 10 pitidos agudos en unos 5 segundos. Mide el retardo de ida y vuelta, que es el desfase que tendrá una toma respecto al backing que se oye."
-  ],
   "calibration" : {
     "calibrated" : true,
     "date" : "2026-01-01T00:00:00Z",

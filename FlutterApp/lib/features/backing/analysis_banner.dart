@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/study.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/backing/study_store.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -42,7 +43,7 @@ class LoadErrorBanner extends ConsumerWidget {
     final error = ref.watch(studyStoreProvider.select((s) => s.study?.loadError));
     if (error == null) return const SizedBox.shrink();
     return BannerBox(
-      child: Text(error, style: TfText.body(TfSize.font13).copyWith(color: TfColors.danger)),
+      child: Text(coreMessageText(AppLocalizations.of(context), error), style: TfText.body(TfSize.font13).copyWith(color: TfColors.danger)),
     );
   }
 }
@@ -80,7 +81,7 @@ class AnalysisBanner extends ConsumerWidget {
         return BannerBox(
           child: _WithAction(
             text: Text(
-              l.backing_analysisFailed(analysis?.error ?? ''),
+              l.backing_analysisFailed(analysis?.error == null ? '' : coreMessageText(l, analysis!.error!)),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: text.copyWith(color: TfColors.danger),

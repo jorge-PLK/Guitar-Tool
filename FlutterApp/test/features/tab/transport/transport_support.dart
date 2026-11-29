@@ -43,7 +43,7 @@ TabState tabWith({TabSpanInfo? span, TabSelectionInfo? selection}) => TabState(
       projectId: 'p',
       phase: TabPhase.ready,
       tracks: const <TabTrackInfo>[],
-      notices: const <String>[],
+      notices: const [],
       canUndo: false,
       canRedo: false,
       editMode: false,

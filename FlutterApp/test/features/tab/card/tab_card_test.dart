@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
 import 'package:toneforge/features/tab/tab_card.dart';
 import 'package:toneforge/features/tab/tab_footer.dart';
@@ -222,7 +223,7 @@ void main() {
       final store = await pumpCard(tester, const TabFooter(), tab: tab);
       expect(find.text(summaryText), findsOneWidget);
       expect(_textColor(tester, summaryText), TfColors.muted);
-      store.set(TabStoreState(tab: tab, flash: 'Guardado x.gp.'));
+      store.set(TabStoreState(tab: tab, flash: const CoreMessage(code: 'tab-flash-exported', message: 'Guardado x.gp.', args: {'file': 'x.gp'})));
       await tester.pump();
       expect(find.text('Guardado x.gp.'), findsOneWidget);
       expect(find.text(summaryText), findsNothing);

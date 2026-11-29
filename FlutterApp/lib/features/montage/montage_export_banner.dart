@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 import 'package:toneforge/contract/montage.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/icons.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -34,7 +35,7 @@ class MontageExportBanner extends StatelessWidget {
             spacing: TfSpace.s12,
             children: <Widget>[
               Text(
-                l.montageExportStage(export.stage ?? ''),
+                l.montageExportStage(export.stage == null ? '' : coreMessageText(l, export.stage!)),
                 style: TfText.body(TfSize.font13, TfWeight.medium).copyWith(color: TfColors.text),
               ),
               Flexible(
@@ -58,7 +59,7 @@ class MontageExportBanner extends StatelessWidget {
           Row(
             spacing: TfSpace.s12,
             children: <Widget>[
-              Expanded(child: Text(l.montageErrExport(export.message ?? ''), style: _line(TfColors.danger))),
+              Expanded(child: Text(export.message == null ? l.error_unknown : coreMessageText(l, export.message!), style: _line(TfColors.danger))),
               TfSecondaryButton(label: l.montageClose, height: TfSize.control32, onPressed: onDismiss),
             ],
           ),

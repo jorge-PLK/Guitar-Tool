@@ -110,9 +110,8 @@ struct TakeViewSnapshot: Codable, Sendable, Equatable {
     var position: Double
     var epoch: Int
     var outputName: String
-    var audioError: String?
-    /// `not-connected` | `sample-rate-mismatch` | `busy` | `unavailable`; nil si `audioError` es nil.
-    var audioErrorCode: String?
+    /// `audio-open-failed` / `audio-play-failed`; `args.code` = `not-connected` | `sample-rate-mismatch` | `busy` | `unavailable`.
+    var audioError: CoreMessage?
     /// Fase 7c: el vídeo aún no se puede ver (convirtiéndose a H.264, convertido pero con el original aún en uso por otro
     /// programa, o fallido); nil = listo. El progreso vivo está en `jobs.progress` con la clave `video.jobId`; el cambio
     /// con el visor abierto llega por `takeview.video`.
@@ -164,8 +163,7 @@ final class TakeViewSession {
     let isOffset: Bool
     private(set) var backingOn = true
     private(set) var epoch = 0
-    private(set) var audioError: String?
-    private(set) var audioErrorCode: String?
+    private(set) var audioError: CoreMessage?
     var clock = TakeViewClock()
     /// FC1: formato del vídeo de la toma (nil = sin vídeo).
     var videoWidth: Int?
@@ -175,7 +173,7 @@ final class TakeViewSession {
     var player: StudyPlayer { audio.player }
 
     init(projectId: UUID, takeId: UUID, audio: StudyAudio, duration: Double, songStart: Double, base: Double,
-         backingIDs: [String], hasBacking: Bool, audioError: String?, audioErrorCode: String? = nil,
+         backingIDs: [String], hasBacking: Bool, audioError: CoreMessage?,
          restartMargin: Double = TakeViewConstants.restartMargin, isOffset: Bool = false) {
         self.restartMargin = restartMargin
         self.isOffset = isOffset
@@ -189,7 +187,6 @@ final class TakeViewSession {
         self.backingIDs = backingIDs
         self.hasBacking = hasBacking
         self.audioError = audioError
-        self.audioErrorCode = audioErrorCode
     }
 
     var isPlaying: Bool { player.isPlaying }
@@ -207,12 +204,10 @@ final class TakeViewSession {
         do {
             try player.play()
             audioError = nil
-            audioErrorCode = nil
         } catch {
-            let message = AudioErrorText.playMessage(error)
+            let message = AudioErrorText.playError(error)
             audioError = message
-            audioErrorCode = AudioErrorText.code(error)
-            throw AudioErrorText.playRPCError(error, message: message)
+            throw AudioErrorText.playRPCError(error, message)
         }
         bump()
     }
@@ -359,7 +354,7 @@ final class TakeViewService {
     func snapshot(_ s: TakeViewSession) -> TakeViewSnapshot {
         TakeViewSnapshot(projectId: s.projectId.uuidString, takeId: s.takeId.uuidString, duration: s.duration, songStart: s.songStart,
                          hasBacking: s.hasBacking, backingOn: s.backingOn, playing: s.isPlaying, position: s.position,
-                         epoch: s.epoch, outputName: s.audio.outputName, audioError: s.audioError, audioErrorCode: s.audioErrorCode,
+                         epoch: s.epoch, outputName: s.audio.outputName, audioError: s.audioError,
                          video: videoConversion.flatMap { TakeVideoStatusInfo(takeId: s.takeId, state: $0.currentState(takeId: s.takeId)) },
                          videoWidth: s.videoWidth, videoHeight: s.videoHeight, videoRotation: s.videoRotation)
     }
@@ -436,7 +431,7 @@ final class TakeViewService {
         }
         // Parada exacta al final de la toma por muestras, en el reproductor (el ticker solo actualiza el estado).
         audio.player.endTime = base + duration
-        let (audioError, audioErrorCode) = Self.prepare(audio, first: first)
+        let audioError = Self.prepare(audio, first: first)
         audio.player.seek(to: base)
         let layout = ProjectLayout(folder: folder)
         #if canImport(AVFoundation)
@@ -450,8 +445,7 @@ final class TakeViewService {
                         + (take.punches ?? []).map { $0.videoFile.map { layout.url(relative: $0) } },
                      title: project.song.title)
         let session = TakeViewSession(projectId: pid, takeId: tid, audio: audio, duration: duration, songStart: start, base: base,
-                                      backingIDs: ids, hasBacking: !backing.tracks.isEmpty, audioError: audioError,
-                                      audioErrorCode: audioErrorCode)
+                                      backingIDs: ids, hasBacking: !backing.tracks.isEmpty, audioError: audioError)
         if take.videoFile != nil, let f = take.videoFormat {
             session.videoWidth = f.width
             session.videoHeight = f.height
@@ -477,7 +471,7 @@ final class TakeViewService {
             throw Self.loadFailed(error)
         }
         audio.player.endTime = duration
-        let (audioError, audioErrorCode) = Self.prepare(audio, first: src.audioURL)
+        let audioError = Self.prepare(audio, first: src.audioURL)
         audio.player.seek(to: 0)
         #if canImport(AVFoundation)
         await startVideo(audioURL: src.audioURL, songStart: src.songStart, videoURL: src.videoURL, punches: src.punches,
@@ -485,7 +479,7 @@ final class TakeViewService {
         #endif
         requestVideo(takeId: src.takeId, files: src.videoURLs, title: "")
         let session = TakeViewSession(projectId: src.projectId, takeId: src.takeId, audio: audio, duration: duration,
-                                      songStart: src.songStart, base: 0, backingIDs: [], hasBacking: false, audioError: audioError, audioErrorCode: audioErrorCode,
+                                      songStart: src.songStart, base: 0, backingIDs: [], hasBacking: false, audioError: audioError,
                                       restartMargin: TakeViewConstants.offsetRestartMargin, isOffset: true)
         if src.videoWidth > 0, src.videoHeight > 0 {
             session.videoWidth = src.videoWidth
@@ -521,11 +515,9 @@ final class TakeViewService {
         return RPCError(code: "take-load-failed", message: "No se pudo preparar la toma (\(d)).", args: ["detail": .string(d)])
     }
 
-    private static func prepare(_ audio: StudyAudio, first: URL) -> (message: String?, code: String?) {
-        do { try audio.prepare(firstTrack: first) } catch {
-            return (AudioErrorText.openMessage(error), AudioErrorText.code(error))
-        }
-        return (nil, nil)
+    private static func prepare(_ audio: StudyAudio, first: URL) -> CoreMessage? {
+        do { try audio.prepare(firstTrack: first) } catch { return AudioErrorText.openError(error) }
+        return nil
     }
 
     private func install(_ s: TakeViewSession) -> TakeViewSnapshot {

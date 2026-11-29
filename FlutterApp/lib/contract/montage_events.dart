@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 import 'record_state.dart' show enumOf;
 
 // Eventos `montage.export`, `montage.framing` y `montage.position`.
@@ -78,24 +79,24 @@ class MontageExportEvent {
   factory MontageExportEvent.fromJson(Json j) => MontageExportEvent(
         phase: enumOf(MontageExportPhase.values, MontageExportPhase.unknown, j['phase']),
         progress: (j['progress'] as num).toDouble(),
-        stage: j['stage'] as String?,
-        message: j['message'] as String?,
+        stage: j['stage'] == null ? null : CoreMessage.fromJson(j['stage'] as Json),
+        message: j['message'] == null ? null : CoreMessage.fromJson(j['message'] as Json),
         result: j['result'] == null ? null : MontageExportResultInfo.fromJson(j['result'] as Json),
       );
   final MontageExportPhase phase;
   /// Fracción 0...1; la mezcla ocupa el primer 15 %.
   final double progress;
-  /// Solo en `running`: texto libre del núcleo («Mezclando el audio», «Codificando el vídeo»).
-  final String? stage;
-  /// Solo en `failed`.
-  final String? message;
+  /// Solo en `running`: `montage-stage-mixing` | `montage-stage-encoding`.
+  final CoreMessage? stage;
+  /// Solo en `failed`: `montage-export-failed`.
+  final CoreMessage? message;
   /// Solo en `done`.
   final MontageExportResultInfo? result;
   Json toJson() => {
         'phase': phase.name,
         'progress': progress,
-        if (stage != null) 'stage': stage,
-        if (message != null) 'message': message,
+        if (stage != null) 'stage': stage!.toJson(),
+        if (message != null) 'message': message!.toJson(),
         if (result != null) 'result': result!.toJson(),
       };
 }
@@ -117,21 +118,21 @@ class MontageFramingEvent {
         progress: (j['progress'] as num).toDouble(),
         samples: j['samples'] as int?,
         detected: j['detected'] as int?,
-        error: j['error'] as String?,
+        error: j['error'] == null ? null : CoreMessage.fromJson(j['error'] as Json),
       );
   final String takeId;
   final MontageFramingStatus status;
   final double progress;
   final int? samples;
   final int? detected;
-  final String? error;
+  final CoreMessage? error;
   Json toJson() => {
         'takeId': takeId,
         'status': status.name,
         'progress': progress,
         if (samples != null) 'samples': samples,
         if (detected != null) 'detected': detected,
-        if (error != null) 'error': error,
+        if (error != null) 'error': error!.toJson(),
       };
 }
 

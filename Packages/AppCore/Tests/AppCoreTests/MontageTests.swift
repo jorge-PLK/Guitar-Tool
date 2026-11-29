@@ -307,8 +307,46 @@ final class MontageTests: XCTestCase {
         let second = try await c.framingFrame(takeID: rig.takeIDs[0], at: 6)
         XCTAssertGreaterThan(second.version, f.version)
         do { _ = try await c.framingFrame(takeID: UUID(), at: 5); XCTFail("debía fallar") } catch let e as RPCError {
-            XCTAssertEqual(e.code, "not-found")
+            XCTAssertEqual(e.code, "montage-take-no-video")
         }
+    }
+
+    func testFramingFrameFailureCodes() async throws {
+        struct Boom: Error, CustomStringConvertible { var description: String { "lector roto" } }
+        let rig = try makeRig()
+        var services = MontageServices.simulated()
+        services.takeFrame = { _, _, _ in throw Boom() }
+        let c = try makeController(rig, services: services)
+        do { _ = try await c.framingFrame(takeID: rig.takeIDs[0], at: 5); XCTFail("debía fallar") } catch let e as RPCError {
+            XCTAssertEqual(e.code, "montage-frame-read-failed")
+            XCTAssertEqual(e.args, ["detail": .string("lector roto")])
+        }
+        services.takeFrame = { _, _, _ in nil }
+        let c2 = try makeController(rig, services: services)
+        do { _ = try await c2.framingFrame(takeID: rig.takeIDs[0], at: 5); XCTFail("debía fallar") } catch let e as RPCError {
+            XCTAssertEqual(e.code, "montage-take-no-frame")
+        }
+    }
+
+    func testPreviewMixFailureIsCoreMessageWithAudioCode() async throws {
+        struct Boom: Error, CustomStringConvertible { var description: String { "sin espacio" } }
+        let rig = try makeRig()
+        var services = MontageServices.simulated()
+        services.mix = { _, _ in throw Boom() }
+        let c = try makeController(rig, services: services)
+        c.open()
+        await waitUntil { c.audioPhase == .error }
+        XCTAssertEqual(c.audioError?.code, "montage-audio-mix-failed")
+        XCTAssertEqual(c.audioError?.args, ["detail": .string("sin espacio"), "code": .string("unavailable")])
+        XCTAssertEqual(c.audioError?.message, "No se pudo mezclar el audio de la vista previa (sin espacio).")
+        c.close()
+    }
+
+    func testExportStagesAreCodes() {
+        XCTAssertEqual(MontageController.stageMixing.code, "montage-stage-mixing")
+        XCTAssertEqual(MontageController.stageEncoding.code, "montage-stage-encoding")
+        let e = MontageService.exportEvent(.running(stage: MontageController.stageEncoding, progress: 0.5))
+        XCTAssertEqual(e.stage?.code, "montage-stage-encoding")
     }
 
     func testPNGEncoderDownscalesAndChecksums() throws {
@@ -337,7 +375,7 @@ final class MontageTests: XCTestCase {
         let t0 = ProcessInfo.processInfo.systemUptime
         let ready = await waitUntil { c.previewPhase == .ready && c.audioPhase == .ready }
         XCTAssertTrue(ready, "tras \(String(format: "%.2f", ProcessInfo.processInfo.systemUptime - t0)) s: previewPhase=\(c.previewPhase) "
-                      + "audioPhase=\(c.audioPhase) error=\(c.audioError ?? "-")")
+                      + "audioPhase=\(c.audioPhase) error=\(c.audioError?.message ?? "-")")
         XCTAssertEqual(c.previewMixCount, 1)
         let key1 = try XCTUnwrap(c.previewAudioKey)
         XCTAssertEqual(previewWAVs(rig), ["preview-\(key1).wav"])
@@ -418,7 +456,7 @@ final class MontageTests: XCTestCase {
         let elapsed = ProcessInfo.processInfo.systemUptime - t0
         print("MONTAJE mezcla anulada: \(attempts.all.count) intentos \(attempts.all), lista=\(ok) en \(String(format: "%.2f", elapsed)) s")
         XCTAssertTrue(ok, "tras \(String(format: "%.2f", elapsed)) s: previewPhase=\(c.previewPhase) audioPhase=\(c.audioPhase) "
-                      + "error=\(c.audioError ?? "-")")
+                      + "error=\(c.audioError?.message ?? "-")")
         XCTAssertGreaterThanOrEqual(attempts.all.count, 2)
         XCTAssertEqual(Set(attempts.all).count, attempts.all.count, "cada intento escribe su propio parcial")
         XCTAssertEqual(c.previewMixCount, 1)
@@ -452,7 +490,9 @@ final class MontageTests: XCTestCase {
         let c = try makeController(rig, services: services)
         c.open()
         await waitUntil { c.previewPhase == .error }
-        XCTAssertEqual(c.previewError, "No se pudo preparar la vista previa (sin GPU).")
+        XCTAssertEqual(c.previewError?.code, "montage-preview-failed")
+        XCTAssertEqual(c.previewError?.args, ["detail": .string("sin GPU")])
+        XCTAssertEqual(c.previewError?.message, "No se pudo preparar la vista previa (sin GPU).")
         XCTAssertFalse(c.previewReady)
     }
 
@@ -492,7 +532,8 @@ final class MontageTests: XCTestCase {
         try c.play()
         await waitUntil { c.previewPhase == .error }
         XCTAssertEqual(c.previewPhase, .error)
-        XCTAssertEqual(c.previewError, "No se pudo componer la vista previa (sin pista de vídeo en 1.0 s).")
+        XCTAssertEqual(c.previewError?.code, "montage-preview-compose-failed")
+        XCTAssertEqual(c.previewError?.args, ["detail": .string("sin pista de vídeo en 1.0 s")])
         XCTAssertEqual(frames.count, 0)
         flaky.composer?.failing = false
         await waitUntil { c.previewPhase == .ready }
@@ -805,7 +846,8 @@ final class MontageTests: XCTestCase {
         await openReady(c)
         c.updateExport { $0.trackWAVs = false }
         await c.exportAndWait()
-        XCTAssertEqual(c.exportPhase, .failed("disco lleno"))
+        XCTAssertEqual(c.exportPhase, .failed(CoreMessage(code: "montage-export-failed", message: "No se pudo exportar el vídeo (disco lleno).",
+                                                          args: ["detail": .string("disco lleno")])))
         c.close()
     }
 

@@ -10,5 +10,8 @@
     "phase" : "searching"
   },
   "stage" : "working",
-  "workingText" : "Leyendo Songsterr…"
+  "workingText" : {
+    "code" : "songsterr-reading",
+    "message" : "Leyendo Songsterr…"
+  }
 }

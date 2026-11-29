@@ -84,7 +84,7 @@ final class TabTrackInfo {
         customTuning: _opt(j['customTuning'], TabTuningInfo.fromJson),
         playerTrack: _sn(j['playerTrack']),
         progress: _dn(j['progress']),
-        error: _sn(j['error']),
+        error: _opt(j['error'], CoreMessage.fromJson),
         fingerprint: _opt(j['fingerprint'], TrackSourceFingerprint.fromJson),
         synth: _enumN(TabSynth.values, j['synth'], TabSynth.unknown),
       );
@@ -103,7 +103,7 @@ final class TabTrackInfo {
   final TabTuningInfo? customTuning;
   final String? playerTrack;
   final double? progress;
-  final String? error;
+  final CoreMessage? error;
   final TrackSourceFingerprint? fingerprint;
   final TabSynth? synth;
 }
@@ -261,12 +261,12 @@ final class TabState {
   factory TabState.fromJson(Json j) => TabState(
         projectId: _s(j['projectId']),
         phase: _enumOr(TabPhase.values, j['phase'], TabPhase.unknown),
-        error: _sn(j['error']),
+        error: _opt(j['error'], CoreMessage.fromJson),
         header: _opt(j['header'], TabHeaderSummary.fromJson),
         source: _enumN(TabSource.values, j['source'], TabSource.unknown),
         tracks: _items(j['tracks'], TabTrackInfo.fromJson),
         selectedTrack: _sn(j['selectedTrack']),
-        notices: _strs(j['notices']),
+        notices: _items(j['notices'], CoreMessage.fromJson),
         canUndo: _b(j['canUndo']),
         canRedo: _b(j['canRedo']),
         editMode: _b(j['editMode']),
@@ -280,21 +280,21 @@ final class TabState {
         selection: _opt(j['selection'], TabSelectionInfo.fromJson),
         span: _opt(j['span'], TabSpanInfo.fromJson),
         revision: _i(j['revision']),
-        flash: _sn(j['flash']),
+        flash: _opt(j['flash'], CoreMessage.fromJson),
         handled: _bn(j['handled']),
       );
 
   final String projectId;
   final TabPhase phase;
   /// Solo con `failed`.
-  final String? error;
+  final CoreMessage? error;
   /// Compás y tempo.
   final TabHeaderSummary? header;
   /// Ausente = sin elegir.
   final TabSource? source;
   final List<TabTrackInfo> tracks;
   final String? selectedTrack;
-  final List<String> notices;
+  final List<CoreMessage> notices;
   final bool canUndo;
   final bool canRedo;
   final bool editMode;
@@ -304,7 +304,7 @@ final class TabState {
   final TabSelectionInfo? selection;
   final TabSpanInfo? span;
   final int revision;
-  final String? flash;
+  final CoreMessage? flash;
   /// Solo en `tab.edit` con `op:"key"`.
   final bool? handled;
 }

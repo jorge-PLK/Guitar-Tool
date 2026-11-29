@@ -196,7 +196,7 @@ final class StudyAnalysisInfo {
 
   factory StudyAnalysisInfo.fromJson(Json j) => StudyAnalysisInfo(
         state: _enumOr(StudyAnalysisState.values, j['state'], StudyAnalysisState.unknown),
-        error: _sn(j['error']),
+        error: _msg(j['error']),
         beats: _ds(j['beats']),
         downbeats: _ds(j['downbeats']),
         bpm: _dn(j['bpm']),
@@ -206,7 +206,7 @@ final class StudyAnalysisInfo {
       );
 
   final StudyAnalysisState state;
-  final String? error;
+  final CoreMessage? error;
   final List<double> beats;
   final List<double> downbeats;
   final double? bpm;
@@ -260,14 +260,14 @@ final class StudyGuitarsInfo {
         usesSeparatedGuitars: _b(j['usesSeparatedGuitars']),
         names: _strs(j['names']),
         process: _enumOr(StudyGuitarProcess.values, j['process'], StudyGuitarProcess.unknown),
-        error: _sn(j['error']),
-        saveError: _sn(j['saveError']),
+        error: _msg(j['error']),
+        saveError: _msg(j['saveError']),
       );
 
   final bool stereoSplit;
   final bool usesSeparatedGuitars;
   final Map<String, String> names;
   final StudyGuitarProcess process;
-  final String? error;
-  final String? saveError;
+  final CoreMessage? error;
+  final CoreMessage? saveError;
 }

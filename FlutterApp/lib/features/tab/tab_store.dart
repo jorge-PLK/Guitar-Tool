@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/study.dart';
 import 'package:toneforge/contract/tab.dart';
 import 'package:toneforge/core/core_client.dart';
@@ -52,7 +53,7 @@ final class TabStoreState {
   final TabScoreResult? score;
 
   /// Aviso efímero del pie; se borra solo a los 3 s.
-  final String? flash;
+  final CoreMessage? flash;
 
   /// Último error de una llamada `tab.*` (traducir por `code`, caer a `message`).
   final CoreError? error;
@@ -60,7 +61,7 @@ final class TabStoreState {
   final bool exporting;
 
   /// Avisos vigentes del núcleo (`tab.state.notices`).
-  List<String> get notices => tab?.notices ?? const <String>[];
+  List<CoreMessage> get notices => tab?.notices ?? const <CoreMessage>[];
 
   TabStoreState copyWith({
     Object? projectId = _keep,
@@ -83,7 +84,7 @@ final class TabStoreState {
         selection: identical(selection, _keep) ? this.selection : selection as TabSelectionEvent?,
         range: identical(range, _keep) ? this.range : range as TabRangeEvent?,
         score: identical(score, _keep) ? this.score : score as TabScoreResult?,
-        flash: identical(flash, _keep) ? this.flash : flash as String?,
+        flash: identical(flash, _keep) ? this.flash : flash as CoreMessage?,
         error: identical(error, _keep) ? this.error : error as CoreError?,
         exportName: identical(exportName, _keep) ? this.exportName : exportName as String?,
         exporting: exporting ?? this.exporting,
@@ -194,13 +195,13 @@ class TabStore extends Notifier<TabStoreState> with TabStoreEdit {
     if (!ref.mounted || state.projectId == null || t.projectId != state.projectId) return;
     state = state.copyWith(tab: t);
     final f = t.flash;
-    if (f != null && f.isNotEmpty) showFlash(f);
+    if (f != null) showFlash(f);
   }
 
   /// Aviso efímero de 3 s (el de `tab.state.flash` y los de la interfaz, p. ej. fallo al exportar).
-  void showFlash(String text) {
+  void showFlash(CoreMessage msg) {
     _flashTimer?.cancel();
-    state = state.copyWith(flash: text);
+    state = state.copyWith(flash: msg);
     _flashTimer = Timer(tabFlashDuration, () {
       if (ref.mounted) state = state.copyWith(flash: null);
     });

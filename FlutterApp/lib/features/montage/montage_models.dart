@@ -1,3 +1,4 @@
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/montage.dart';
 import 'package:toneforge/core/core_client.dart' show CoreError;
 
@@ -80,7 +81,7 @@ class MontageState {
   }
 
   /// Muestras, detecciones y error del análisis de una toma (evento vivo, si no snapshot).
-  ({int? samples, int? detected, String? error}) framingDetails(String takeId) {
+  ({int? samples, int? detected, CoreMessage? error}) framingDetails(String takeId) {
     final live = framingLive[takeId];
     if (live != null) return (samples: live.samples, detected: live.detected, error: live.error);
     for (final f in snapshot?.framing ?? const <MontageFramingInfo>[]) {

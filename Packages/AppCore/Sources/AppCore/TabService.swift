@@ -43,8 +43,15 @@ final class TabService {
     /// Cuerda inicial (1 = la más aguda) al añadir una nota sin cuerda elegida: la central.
     nonisolated static func defaultString(of tuning: Tuning) -> Int { max(1, tuning.strings.count / 2) }
 
+    /// Errores de método con código `tab-…`; `not-open` conserva su código genérico.
+    nonisolated static var notOpenError: RPCError { RPCError(code: "not-open", message: "No hay ninguna tablatura abierta.") }
+    nonisolated static var missingTrackError: RPCError { RPCError(code: "tab-missing-track", message: "Falta «track».") }
+    nonisolated static func unknownTrackError(_ track: some CustomStringConvertible) -> RPCError {
+        RPCError(code: "tab-unknown-track", message: "Pista desconocida: \(track).", args: ["track": .string("\(track)")])
+    }
+
     enum Phase: Equatable {
-        case waitingAnalysis, empty, working, ready, failed(String), choosingSource
+        case waitingAnalysis, empty, working, ready, failed(CoreMessage), choosingSource
         var name: String {
             switch self {
             case .waitingAnalysis: "waitingAnalysis"
@@ -57,7 +64,7 @@ final class TabService {
         }
     }
 
-    enum SynthState: Equatable { case rendering, ready, failed(String) }
+    enum SynthState: Equatable { case rendering, ready, failed(CoreMessage) }
     enum ListenMode: String { case stems, transcription, mixed }
 
     struct Selection: Equatable {
@@ -85,8 +92,8 @@ final class TabService {
     private var keptTuning: [String: Tuning] = [:]
     private(set) var progress: [String: Double] = [:]
     private(set) var queued: [String] = []
-    private var failures: [String: String] = [:]
-    private(set) var notices: [String] = []
+    private var failures: [String: CoreMessage] = [:]
+    private(set) var notices: [CoreMessage] = []
     private(set) var selectedTrackID: String?
     private(set) var editMode = false
     private(set) var selection: Selection? {
@@ -99,7 +106,7 @@ final class TabService {
     private(set) var extraMuted: Set<String> = []
     private(set) var extraSolo: Set<String> = []
     private(set) var span: TabSpan? { didSet { if span != oldValue { emitRangeMarker() } } }
-    private(set) var flash: String?
+    private(set) var flash: CoreMessage?
     private(set) var revision = 0
 
     private var work: Task<Void, Never>?
@@ -149,7 +156,7 @@ final class TabService {
         saveNow()
     }
 
-    func setNotices(_ n: [String]) { notices = n }
+    func setNotices(_ n: [CoreMessage]) { notices = n }
 
     // MARK: Abrir y cerrar
 
@@ -158,7 +165,7 @@ final class TabService {
         if studyService.current?.session.projectID != id {
             _ = try await studyService.open(StudyOpenParams(projectId: projectId))
         }
-        guard let o = studyService.current else { throw RPCError(code: "not-open", message: "No se pudo abrir el tema.") }
+        guard let o = studyService.current else { throw RPCError(code: "not-open", message: "No se pudo abrir el tema.", args: ["reason": .string("cannot-open-song")]) }
         close()
         session = o.session
         ctl = o.controller
@@ -229,7 +236,7 @@ final class TabService {
     func require() throws -> (session: StudySession, ctl: BackingController) {
         guard let s = session, let c = ctl, studyService.current?.session === s else {
             if session != nil { close() }
-            throw RPCError(code: "not-open", message: "No hay ninguna tablatura abierta.")
+            throw Self.notOpenError
         }
         return (s, c)
     }
@@ -285,7 +292,9 @@ final class TabService {
             queued = needs
             failures = [:]
             if !redone.isEmpty {
-                notices.append("Se han rehecho: \(redone.joined(separator: ", ")). Su audio cambió, así que se perdieron las ediciones de esas pistas.")
+                let names = redone.joined(separator: ", ")
+                notices.append(.tab("tab-notice-redone", "Se han rehecho: \(names). Su audio cambió, así que se perdieron las ediciones de esas pistas.",
+                                    ["redone": .string(names)]))
             }
             phase = .ready
             sortTracks()
@@ -294,7 +303,7 @@ final class TabService {
             listenExtras()
             if let current = editor?.score, !current.tracks.isEmpty, current != saved { saveNow() }
         } catch {
-            phase = .failed(BackingController.describe(error))
+            phase = .failed(.tabError(error, fallbackCode: "tab-open-failed"))
         }
     }
 
@@ -332,11 +341,11 @@ final class TabService {
             return state()
         }
         guard source == "automatic" else {
-            throw RPCError(code: "bad-params", message: "«source» debe ser «automatic» o «songsterr».")
+            throw RPCError(code: "tab-bad-source", message: "«source» debe ser «automatic» o «songsterr».")
         }
-        guard let tabStore else { throw RPCError(code: "unsupported", message: "No hay biblioteca donde guardar la fuente.") }
+        guard let tabStore else { throw RPCError(code: "tab-no-library", message: "No hay biblioteca donde guardar la fuente.") }
         do { try await tabStore.saveTabSource(.automatic, for: session.projectID) } catch {
-            throw RPCError(code: "internal", message: "No se pudo guardar la fuente: \(error)")
+            throw RPCError(code: "tab-source-save-failed", message: "No se pudo guardar la fuente: \(error)", args: ["detail": .string("\(error)")])
         }
         session.reload()
         let id = session.projectID.uuidString
@@ -350,16 +359,16 @@ final class TabService {
         let song = session.project.song
         do { alpha = try AlphaTabExporter.make(score: score, title: song.title, artist: song.artist ?? "") } catch {
             alpha = nil
-            showFlash(error.localizedDescription)
+            showFlash(.tabError(error, fallbackCode: "tab-score-build-failed"))
         }
     }
 
     func scoreJSON(track: String?) throws -> TabScoreResult {
         _ = try require()
-        guard let a = alpha else { throw RPCError(code: "not-ready", message: "Aún no hay partitura.") }
+        guard let a = alpha else { throw RPCError(code: "tab-no-score", message: "Aún no hay partitura.") }
         var index = selectedTrackID.flatMap { a.trackIDs.firstIndex(of: $0) } ?? 0
         if let track {
-            guard let i = a.trackIDs.firstIndex(of: track) else { throw RPCError(code: "bad-params", message: "Pista desconocida: \(track).") }
+            guard let i = a.trackIDs.firstIndex(of: track) else { throw Self.unknownTrackError(track) }
             index = i
         }
         return TabScoreResult(json: a.json, trackIndex: index, trackIDs: a.trackIDs, revision: revision, timing: timingInfo())
@@ -372,7 +381,7 @@ final class TabService {
 
     func selectTrack(_ id: String) throws -> TabState {
         _ = try require()
-        guard score?.tracks.contains(where: { $0.id == id }) == true else { throw RPCError(code: "bad-params", message: "Pista desconocida: \(id).") }
+        guard score?.tracks.contains(where: { $0.id == id }) == true else { throw Self.unknownTrackError(id) }
         if selectedTrackID != id {
             selectedTrackID = id
             selection = nil
@@ -414,10 +423,10 @@ final class TabService {
     /// Pone en cola las pistas pedidas (o todas las pendientes) y las transcribe una a una en segundo plano.
     func transcribe(track: String?) throws -> TabQueuedResult {
         _ = try require()
-        guard phase == .ready else { throw RPCError(code: "not-ready", message: "La tablatura no está lista para transcribir.") }
+        guard phase == .ready else { throw RPCError(code: "tab-not-ready-transcribe", message: "La tablatura no está lista para transcribir.") }
         if let track {
             guard let src = s(track), src.kind != .vocal, fingerprints[track] != nil else {
-                throw RPCError(code: "bad-params", message: "La pista «\(track)» no se puede transcribir.")
+                throw RPCError(code: "tab-track-not-transcribable", message: "La pista «\(track)» no se puede transcribir.", args: ["track": .string(track)])
             }
             failures[track] = nil
             if !queued.contains(track) { queued.append(track) }
@@ -444,7 +453,7 @@ final class TabService {
             } catch is CancellationError {
                 break
             } catch {
-                let message = BackingController.describe(error)
+                let message = CoreMessage.tabError(error, fallbackCode: "tab-transcribe-failed")
                 progress[id] = nil
                 queued.removeAll { $0 == id }
                 failures[id] = message
@@ -459,9 +468,16 @@ final class TabService {
         let t = transcribed
         if t.shifted + t.dropped > 0, !Task.isCancelled {
             var parts: [String] = []
-            if t.shifted > 0 { parts.append("\(t.shifted) notas fuera del registro de la afinación se subieron o bajaron una octava") }
-            if t.dropped > 0 { parts.append("\(t.dropped) se quitaron por no caber en las cuerdas") }
-            notices.append("Transcripción: " + parts.joined(separator: " y ") + ".")
+            var args: [String: JSONValue] = [:]
+            if t.shifted > 0 {
+                parts.append("\(t.shifted) notas fuera del registro de la afinación se subieron o bajaron una octava")
+                args["shifted"] = .int(Int64(t.shifted))
+            }
+            if t.dropped > 0 {
+                parts.append("\(t.dropped) se quitaron por no caber en las cuerdas")
+                args["dropped"] = .int(Int64(t.dropped))
+            }
+            notices.append(.tab("tab-notice-transcription", "Transcripción: " + parts.joined(separator: " y ") + ".", args))
         }
         transcribed = (0, 0)
         work = nil
@@ -637,7 +653,7 @@ final class TabService {
         case "apply": applySpanLoop()
         case "extendForward": extendSpan(forward: true)
         case "extendBack": extendSpan(forward: false)
-        default: throw RPCError(code: "bad-params", message: "Acción de tramo desconocida: \(action).")
+        default: throw RPCError(code: "tab-unknown-span-action", message: "Acción de tramo desconocida: \(action).", args: ["action": .string(action)])
         }
         return state()
     }
@@ -670,11 +686,11 @@ final class TabService {
     func selectPoint(track: String, beat: Int, tick: Int, string: Int?) throws -> TabState {
         _ = try require()
         guard let t = score?.tracks.first(where: { $0.id == track }), t.kind != .vocal else {
-            throw RPCError(code: "bad-params", message: "Pista desconocida: \(track).")
+            throw Self.unknownTrackError(track)
         }
         if selectedTrackID != track { _ = try selectTrack(track) }
         guard let score, (0..<score.beats.count).contains(beat), (0..<TabScore.ticksPerBeat).contains(tick) else {
-            throw RPCError(code: "bad-params", message: "Esa posición no está en la partitura.")
+            throw RPCError(code: "tab-position-not-in-score", message: "Esa posición no está en la partitura.")
         }
         select(track, GridPoint(beat: beat, tick: tick), string: string)
         return state()
@@ -733,7 +749,7 @@ final class TabService {
         do { try body(&e) } catch let err as TabEditError {
             showFlash(Self.message(for: err)); return
         } catch {
-            showFlash(error.localizedDescription); return
+            showFlash(.tabError(error, fallbackCode: "tab-edit-failed")); return
         }
         commit(e, before: before)
     }
@@ -750,21 +766,26 @@ final class TabService {
         rebuildAlpha()
     }
 
-    nonisolated static func message(for e: TabEditError) -> String {
+    nonisolated static func message(for e: TabEditError) -> CoreMessage {
+        let (code, text) = flashText(for: e)
+        return CoreMessage(code: code, message: text)
+    }
+
+    private nonisolated static func flashText(for e: TabEditError) -> (String, String) {
         switch e {
-        case .unknownTrack, .unknownNote: "No hay nada seleccionado."
-        case .wrongTrackKind: "Esa edición no vale para esta pista."
-        case .stringOutOfRange: "No hay otra cuerda en esa dirección."
-        case .fretOutOfRange: "El traste saldría de 0–24."
-        case .stringOccupied: "Ya hay una nota en esa cuerda en ese punto."
-        case .invalidPosition: "Esa posición no está en la rejilla de la pista."
-        case .invalidDuration: "Esa duración no cabe."
-        case .noTieOrigin: "No hay una nota anterior igual en esa cuerda a la que ligarla."
+        case .unknownTrack, .unknownNote: ("tab-edit-nothing-selected", "No hay nada seleccionado.")
+        case .wrongTrackKind: ("tab-edit-wrong-track-kind", "Esa edición no vale para esta pista.")
+        case .stringOutOfRange: ("tab-edit-no-string", "No hay otra cuerda en esa dirección.")
+        case .fretOutOfRange: ("tab-edit-fret-range", "El traste saldría de 0–24.")
+        case .stringOccupied: ("tab-edit-string-occupied", "Ya hay una nota en esa cuerda en ese punto.")
+        case .invalidPosition: ("tab-edit-invalid-position", "Esa posición no está en la rejilla de la pista.")
+        case .invalidDuration: ("tab-edit-invalid-duration", "Esa duración no cabe.")
+        case .noTieOrigin: ("tab-edit-no-tie-origin", "No hay una nota anterior igual en esa cuerda a la que ligarla.")
         }
     }
 
-    func showFlash(_ text: String) {
-        flash = text
+    func showFlash(_ message: CoreMessage) {
+        flash = message
         flashTask?.cancel()
         flashTask = Task { [weak self] in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
@@ -850,11 +871,11 @@ final class TabService {
         guard let track = selectedTrack, track.kind != .vocal, let e = editor else { return }
         if track.kind == .drums {
             let points = span.map { e.hitPoints(in: $0, trackID: track.id) } ?? selection.map { [$0.point] } ?? []
-            guard !points.isEmpty else { showFlash("No hay golpes seleccionados."); return }
+            guard !points.isEmpty else { showFlash(.tab("tab-flash-no-hits", "No hay golpes seleccionados.")); return }
             edit { try $0.toggle(ornament, trackID: track.id, hitPoints: points) }
         } else {
             let ids = span.map { e.noteIDs(in: $0, trackID: track.id) } ?? selectedNote.map { [$0.id] } ?? []
-            guard !ids.isEmpty else { showFlash("No hay ninguna nota seleccionada."); return }
+            guard !ids.isEmpty else { showFlash(.tab("tab-flash-no-notes", "No hay ninguna nota seleccionada.")); return }
             edit { try $0.toggle(ornament, trackID: track.id, noteIDs: ids) }
             graceMode = ornament == .grace && selectedNote?.techniques.graces.isEmpty == false
         }
@@ -907,7 +928,8 @@ final class TabService {
         var report = TabBuildReport()
         edit { report = try $0.setTuning(tuning, trackID: trackID) }
         if report.shiftedOctave + report.droppedNotes > 0 {
-            showFlash("\(report.shiftedOctave) notas se movieron una octava y \(report.droppedNotes) se quitaron por no caber en la afinación.")
+            showFlash(.tab("tab-flash-tuning-report", "\(report.shiftedOctave) notas se movieron una octava y \(report.droppedNotes) se quitaron por no caber en la afinación.",
+                           ["shifted": .int(Int64(report.shiftedOctave)), "dropped": .int(Int64(report.droppedNotes))]))
         }
         selection = nil
     }
@@ -989,23 +1011,23 @@ final class TabService {
 
     func edit(_ p: TabEditParams) throws -> TabState {
         _ = try require()
-        guard phase == .ready else { throw RPCError(code: "not-ready", message: "La tablatura no está lista.") }
+        guard phase == .ready else { throw RPCError(code: "tab-not-ready", message: "La tablatura no está lista.") }
         var handled: Bool?
         switch p.op {
         case "digit":
-            guard let v = p.value, (0...9).contains(v) else { throw RPCError(code: "bad-params", message: "«value» debe ser un dígito.") }
+            guard let v = p.value, (0...9).contains(v) else { throw RPCError(code: "tab-value-not-digit", message: "«value» debe ser un dígito.") }
             typeDigit(v)
         case "moveString": moveString(up: p.up ?? true)
         case "delete": deleteSelection()
         case "duration": changeDuration(by: (p.sign ?? 1) < 0 ? -1 : 1)
         case "hit":
             guard let piece = DrumPiece.allCases.first(where: { "\($0)" == p.piece }) else {
-                throw RPCError(code: "bad-params", message: "Pieza de batería desconocida: \(p.piece ?? "").")
+                throw RPCError(code: "tab-unknown-drum-piece", message: "Pieza de batería desconocida: \(p.piece ?? "").", args: ["piece": .string(p.piece ?? "")])
             }
             toggleHit(piece)
         case "ornament":
             guard let o = TabOrnament.allCases.first(where: { "\($0)" == p.name }) else {
-                throw RPCError(code: "bad-params", message: "Adorno desconocido: \(p.name ?? "").")
+                throw RPCError(code: "tab-unknown-ornament", message: "Adorno desconocido: \(p.name ?? "").", args: ["name": .string(p.name ?? "")])
             }
             toggleOrnament(o)
         case "key": handled = handleKey(p.key ?? "", shift: p.shift ?? false, ctrl: p.ctrl ?? false, alt: p.alt ?? false)
@@ -1013,7 +1035,7 @@ final class TabService {
         case "move": moveSelection(forward: p.forward ?? true)
         case "tuning":
             guard let track = p.track, let preset = TuningPreset(rawValue: p.preset ?? "") else {
-                throw RPCError(code: "bad-params", message: "Faltan «track» y «preset» válidos.")
+                throw RPCError(code: "tab-missing-track-preset", message: "Faltan «track» y «preset» válidos.")
             }
             setTuning(preset, trackID: track)
         case "undo": undo()
@@ -1022,7 +1044,7 @@ final class TabService {
             editMode = p.on ?? true
             if !editMode { selection = nil }
         case "deselect": selection = nil
-        default: throw RPCError(code: "bad-params", message: "Operación de edición desconocida: \(p.op).")
+        default: throw RPCError(code: "tab-unknown-edit-op", message: "Operación de edición desconocida: \(p.op).", args: ["op": .string(p.op)])
         }
         var st = state()
         st.handled = handled
@@ -1052,7 +1074,7 @@ final class TabService {
             try encoder.encode(score).write(to: layout.tabScoreFile, options: .atomic)
             dirty = false
         } catch {
-            showFlash("No se pudo guardar la tablatura: \(error.localizedDescription)")
+            showFlash(.tab("tab-flash-save-failed", "No se pudo guardar la tablatura: \(error.localizedDescription)", ["detail": .string(error.localizedDescription)]))
         }
     }
 
@@ -1105,7 +1127,7 @@ final class TabService {
     func toggleMute(trackID: String) throws {
         let (_, ctl) = try require()
         if let src = source(of: trackID) { ctl.toggleMute(playerTrack: src.playerTrackID); return }
-        guard score?.tracks.contains(where: { $0.id == trackID }) == true else { throw RPCError(code: "bad-params", message: "Pista desconocida: \(trackID).") }
+        guard score?.tracks.contains(where: { $0.id == trackID }) == true else { throw Self.unknownTrackError(trackID) }
         if extraMuted.contains(trackID) { extraMuted.remove(trackID) } else { extraMuted.insert(trackID) }
         syncSynthMix()
     }
@@ -1113,7 +1135,7 @@ final class TabService {
     func toggleSolo(trackID: String) throws {
         let (_, ctl) = try require()
         if let src = source(of: trackID) { ctl.toggleSolo(playerTrack: src.playerTrackID); return }
-        guard score?.tracks.contains(where: { $0.id == trackID }) == true else { throw RPCError(code: "bad-params", message: "Pista desconocida: \(trackID).") }
+        guard score?.tracks.contains(where: { $0.id == trackID }) == true else { throw Self.unknownTrackError(trackID) }
         if extraSolo.contains(trackID) { extraSolo.remove(trackID) } else { extraSolo.insert(trackID) }
         syncSynthMix()
     }
@@ -1186,9 +1208,11 @@ final class TabService {
                 self.markChanged()
             } catch is CancellationError {
             } catch {
-                self?.synth[trackID] = .failed(error.localizedDescription)
+                let failure = CoreMessage.tabError(error, fallbackCode: "tab-synth-failed")
+                self?.synth[trackID] = .failed(failure)
                 self?.listening.remove(trackID)
-                self?.showFlash("No se pudo sintetizar la pista: \(error.localizedDescription)")
+                self?.showFlash(.tab("tab-flash-synth-failed", "No se pudo sintetizar la pista: \(error.localizedDescription)",
+                                      ["detail": .string(failure.message), "reason": .string(failure.code)]))
             }
         }
     }
@@ -1226,9 +1250,9 @@ final class TabService {
     /// Guarda los bytes del `.gp` que generó la página (`TF.exportGpBase64`) en `path`, o donde diga el diálogo del anfitrión.
     func export(data base64: String, path: String?) async throws -> TabExportResult {
         _ = try require()
-        guard phase == .ready, alpha != nil else { throw RPCError(code: "not-ready", message: "Aún no hay partitura que exportar.") }
+        guard phase == .ready, alpha != nil else { throw RPCError(code: "tab-no-score-to-export", message: "Aún no hay partitura que exportar.") }
         guard let data = Data(base64Encoded: base64), !data.isEmpty else {
-            throw RPCError(code: "bad-params", message: "«data» no es base64 válido.")
+            throw RPCError(code: "tab-bad-base64", message: "«data» no es base64 válido.")
         }
         var target = path.map { URL(fileURLWithPath: $0) }
         if target == nil {
@@ -1237,9 +1261,9 @@ final class TabService {
         }
         guard let url = target else { return TabExportResult(saved: false, path: nil) }
         do { try data.write(to: url, options: .atomic) } catch {
-            throw RPCError(code: "internal", message: "No se pudo guardar \(url.lastPathComponent): \(error.localizedDescription)")
+            throw RPCError(code: "tab-export-save-failed", message: "No se pudo guardar \(url.lastPathComponent): \(error.localizedDescription)", args: ["file": .string(url.lastPathComponent), "detail": .string(error.localizedDescription)])
         }
-        showFlash("Guardado \(url.lastPathComponent).")
+        showFlash(.tab("tab-flash-exported", "Guardado \(url.lastPathComponent).", ["file": .string(url.lastPathComponent)]))
         return TabExportResult(saved: true, path: url.path)
     }
 
@@ -1289,7 +1313,7 @@ final class TabService {
                 fingerprint: fingerprints[src.id], noteCount: 0, muted: m?.muted ?? false, solo: m?.solo ?? false,
                 dimmed: false, listening: false, synth: nil))
         }
-        var err: String?
+        var err: CoreMessage?
         if case let .failed(m) = phase { err = m }
         let selInfo = selection.map {
             TabSelectionInfo(track: $0.trackID, beat: $0.point.beat, tick: $0.point.tick, string: $0.string, summary: selectionSummary,

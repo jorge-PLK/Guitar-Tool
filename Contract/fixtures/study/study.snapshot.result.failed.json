@@ -9,7 +9,13 @@
     "downbeats" : [
 
     ],
-    "error" : "No se pudo analizar el tema.",
+    "error" : {
+      "args" : {
+        "detail" : "No se pudo analizar el tema."
+      },
+      "code" : "separation-failed",
+      "message" : "No se pudo analizar el tema."
+    },
     "key" : {
 
     },

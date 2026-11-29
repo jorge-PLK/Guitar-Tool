@@ -139,7 +139,7 @@ void main() {
     s.core.emit('montage.export', fx('export.running.event'));
     await pumpEventQueue();
     expect(read(s.c).export.phase, MontageExportPhase.running);
-    expect(read(s.c).export.stage, 'Codificando el vídeo');
+    expect(read(s.c).export.stage?.message, 'Codificando el vídeo');
     expect(read(s.c).export.progress, closeTo(0.4, 1e-9));
     expect(read(s.c).exportRunning, isTrue);
     expect(read(s.c).exportEnabled, isFalse);

@@ -707,9 +707,9 @@ extension MontageTests {
         c.open()
         await waitUntil { c.previewPhase == .error }
         XCTAssertEqual(c.previewPhase, .error)
-        XCTAssertTrue(c.previewError?.contains("ffmpeg no pudo convertirlo") ?? false, c.previewError ?? "")
+        XCTAssertTrue(c.previewError?.message.contains("ffmpeg no pudo convertirlo") ?? false, c.previewError?.message ?? "")
         await waitUntil { if case .failed = c.framingStatus[bad] { return true }; return false }
-        if case .failed(let m) = c.framingStatus[bad] { XCTAssertTrue(m.contains("H.264"), m) } else { XCTFail("encuadre fallido") }
+        if case .failed(let m) = c.framingStatus[bad] { XCTAssertEqual(m.code, "video-failed"); XCTAssertTrue(m.message.contains("H.264"), m.message) } else { XCTFail("encuadre fallido") }
         XCTAssertFalse(c.canExport)
         c.close()
     }

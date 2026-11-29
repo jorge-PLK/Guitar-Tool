@@ -115,7 +115,7 @@ final class StudySession {
     private(set) var analysis: StudyKitBridge.Analysis?
     private(set) var analysisState: AnalysisState
     /// Último fallo al guardar (nil si fue bien); lo lee quien quiera avisar.
-    var saveError: String?
+    var saveError: CoreMessage?
     /// Se llama tras cada cambio de `study` (el servicio emite `study.state`).
     var onChange: (() -> Void)?
 
@@ -129,7 +129,7 @@ final class StudySession {
     /// Nombres de guitarra editados y aún sin guardar (con rebote; parte 8.5b).
     var pendingNames: [GuitarRole: String] = [:] { didSet { if !pendingNames.isEmpty { scheduleSave() } } }
     /// Error al guardar las opciones o los nombres de guitarra (8.5b).
-    var guitarOptionsError: String?
+    var guitarOptionsError: CoreMessage?
     /// Hay cambios de `study` aún sin escribir (o escribiéndose).
     private(set) var hasPendingSave = false
 
@@ -250,7 +250,7 @@ final class StudySession {
         let (store, id, study) = (self.store, projectID, self.study)
         Task { [weak self] in
             do { try await store.saveStudy(id: id, study: study, sections: applied) } catch {
-                self?.saveError = "No se pudieron guardar las secciones: \(error.localizedDescription)"
+                self?.saveError = AudioController.detailMessage("study-sections-save-failed", error.localizedDescription)
             }
             self?.reload()
         }
@@ -268,7 +268,7 @@ final class StudySession {
             try await store.saveStudy(id: projectID, study: written, sections: applied)
             if study == written { hasPendingSave = false }
         } catch {
-            guitarOptionsError = "No se pudieron guardar las secciones: \(error.localizedDescription)"
+            guitarOptionsError = AudioController.detailMessage("study-sections-save-failed", error.localizedDescription)
         }
         reload()
     }
@@ -392,7 +392,7 @@ final class StudySession {
             if study == written { hasPendingSave = false }
             saveError = nil
         } catch {
-            saveError = "No se pudo guardar el estudio: \(error.localizedDescription)"
+            saveError = AudioController.detailMessage("study-save-failed", error.localizedDescription)
         }
         // El aviso sale (o se retira) sin esperar a otra edición: la interfaz lo lee de `guitarsInfo.saveError`.
         if saveError != before { onChange?() }
@@ -400,7 +400,7 @@ final class StudySession {
             let names = pendingNames
             pendingNames = [:]
             do { try await store.saveGuitarNames(id: projectID, names: names) } catch {
-                guitarOptionsError = "No se pudieron guardar los nombres: \(error.localizedDescription)"
+                guitarOptionsError = AudioController.detailMessage("study-names-save-failed", error.localizedDescription)
             }
             reload()
         }

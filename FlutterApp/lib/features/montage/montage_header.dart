@@ -1,6 +1,9 @@
 import 'package:flutter/widgets.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/montage.dart';
 import 'package:toneforge/core/audio_error_text.dart';
+import 'package:toneforge/core/core_client.dart' show CoreError;
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/montage/montage_models.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -70,12 +73,12 @@ class MontageNotices extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppLocalizations l = AppLocalizations.of(context);
     final MontageSnapshot s = state.snapshot!;
-    final String? previewError = s.preview.phase == MontagePreviewPhase.error ? s.preview.error : null;
-    final String? audioError = s.transport.audioError == null
-        ? null
-        : audioErrorText(l, s.transport.audioErrorCode, s.transport.audioError);
-    // Errores del núcleo: sin claves por `code` en el ARB, cae a `message`.
-    final String? action = state.actionError?.message;
+    final CoreMessage? pe = s.preview.phase == MontagePreviewPhase.error ? s.preview.error : null;
+    final String? previewError = pe == null ? null : coreMessageText(l, pe);
+    final CoreMessage? ae = s.transport.audioError;
+    final String? audioError = ae == null ? null : audioMessageText(l, ae);
+    final CoreError? ac = state.actionError;
+    final String? action = ac == null ? null : coreErrorText(l, ac);
     final List<Widget> lines = <Widget>[
       if (s.audioOnlyParts.isNotEmpty)
         _line(l.montageAudioOnlyParts(s.audioOnlyParts.join(', ')), TfColors.accent),

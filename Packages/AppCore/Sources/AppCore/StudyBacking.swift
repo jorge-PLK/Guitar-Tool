@@ -13,11 +13,11 @@ final class BackingController {
     let session: StudySession
     let audio: StudyAudio
     var player: StudyPlayer { audio.player }
-    private(set) var loadError: String?
-    /// Último fallo al abrir la salida de audio o al reproducir (nil si va bien).
-    private(set) var audioError: String?
-    /// Código estable de `audioError` (`audioErrorCode(_:)`); nil cuando no hay error.
-    private(set) var audioErrorCode: String?
+    /// `load-stems-failed` (`args.detail`); nil si cargó.
+    private(set) var loadError: CoreMessage?
+    /// Último fallo al abrir la salida de audio (`audio-open-failed`) o al reproducir (`audio-play-failed`); `args.detail` =
+    /// causa del sistema y `args.code` = `audioErrorCode(_:)`. nil si va bien.
+    private(set) var audioError: CoreMessage?
     /// Bucle activo (no se guarda: cada sesión empieza sin bucle).
     private(set) var loop: ClosedRange<Double>?
     private(set) var loopName: String?
@@ -64,16 +64,14 @@ final class BackingController {
             try player.load(tracks: tracks)
             loadError = nil
         } catch {
-            loadError = "No se pudieron cargar los stems (\(error))."
+            loadError = AudioController.detailMessage("load-stems-failed", "\(error)")
             return
         }
         do {
             try audio.prepare(firstTrack: first.url)
             audioError = nil
-            audioErrorCode = nil
         } catch {
-            audioError = AudioErrorText.openMessage(error)
-            audioErrorCode = AudioErrorText.code(error)
+            audioError = AudioErrorText.openError(error)
         }
         for kind in session.mixerStems where tracks.contains(where: { $0.id == kind.rawValue }) {
             apply(session.mix(for: kind), to: kind.rawValue)
@@ -130,17 +128,17 @@ final class BackingController {
 
     /// Da a play; si la salida no abre, lo deja dicho en `audioError` y lanza `audio-unavailable`.
     func play() throws {
-        if let loadError { throw RPCError(code: "load-failed", message: loadError) }
-        guard !player.tracks.isEmpty else { throw RPCError(code: "load-failed", message: "El tema no tiene stems que reproducir.") }
+        if let loadError {
+            throw RPCError(code: "load-failed", message: loadError.message, args: loadError.args ?? [:])
+        }
+        guard !player.tracks.isEmpty else { throw RPCError(code: "backing-no-stems", message: "El tema no tiene stems que reproducir.") }
         do {
             try player.play()
             audioError = nil
-            audioErrorCode = nil
         } catch {
-            let message = AudioErrorText.playMessage(error)
-            audioError = message
-            audioErrorCode = AudioErrorText.code(error)
-            throw AudioErrorText.playRPCError(error, message: message)
+            let m = AudioErrorText.playError(error)
+            audioError = m
+            throw AudioErrorText.playRPCError(error, m)
         }
     }
 

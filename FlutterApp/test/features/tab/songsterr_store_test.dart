@@ -121,7 +121,7 @@ void main() {
     core.emit('tab.songsterr.state', {
       ...fixture('tab.songsterr.state.result.searchFailed.json'),
       'stage': 'failed',
-      'failure': {'kind': 'other', 'message': 'No se pudo leer.', 'canRetry': true},
+      'failure': {'kind': 'other', 'message': {'code': 'songsterr-issue-other', 'message': 'No se pudo leer.', 'args': {'detail': 'No se pudo leer.'}}, 'canRetry': true},
     });
     await settle();
     expect(sheet(h).stage, TabSongsterrStage.failed);

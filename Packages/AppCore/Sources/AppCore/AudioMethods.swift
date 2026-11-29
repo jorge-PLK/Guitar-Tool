@@ -86,8 +86,6 @@ struct AudioSettingsResult: Codable, Sendable, Equatable {
     var calibrateBlock: String?
     /// `calibrateBlock` por código `audio-block-<motivo>`.
     var calibrateBlockMessage: CoreMessage?
-    /// Textos de la hoja de calibración (`CalibrationSheet`), en orden.
-    var calibrateInstructions: [String]
 }
 
 struct AudioStateResult: Codable, Sendable, Equatable {
@@ -180,13 +178,6 @@ struct AudioMetersParams: Decodable, Sendable { var visible: Bool }
 /// Dueño del `AudioController` del núcleo y de sus eventos hacia la página. El controlador se crea al primer uso (hilo principal).
 @MainActor
 final class AudioService {
-    /// Textos de la hoja de calibración (`CalibrationSheet.swift`, estado inicial).
-    static let calibrateInstructions = [
-        "Conecta con un cable una salida del dispositivo a su entrada de guitarra.",
-        "Con una pedalera, carga un rig vacío y baja el volumen de salida: el bucle realimenta (entrada, rig, salida, cable, entrada).",
-        "La prueba son 10 pitidos agudos en unos 5 segundos. Mide el retardo de ida y vuelta, que es el desfase que tendrá una toma respecto al backing que se oye."
-    ]
-
     private let options: LaunchOptions
     private let emitRaw: @Sendable (String) -> Void
     /// Cómo se crea el controlador la primera vez (los tests lo sustituyen antes de usarlo).
@@ -415,7 +406,7 @@ final class AudioService {
             },
             outputChannelCount: outChannels, inputChannelCount: inChannels,
             rateMismatch: mismatch, calibration: calibration, calibrateBlock: c.deviceBlock?.message,
-            calibrateBlockMessage: c.deviceBlock?.coreMessage(prefix: "audio"), calibrateInstructions: calibrateInstructions)
+            calibrateBlockMessage: c.deviceBlock?.coreMessage(prefix: "audio"))
     }
 
     static func stateResult(_ c: AudioController) -> AudioStateResult {

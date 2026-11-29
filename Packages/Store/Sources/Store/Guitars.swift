@@ -161,7 +161,7 @@ public enum GuitarSplitState: Sendable, Equatable {
     case pending
     case processing
     case done
-    case failed(String)
+    case failed(LibraryFailure)
 }
 
 // MARK: - Protocolo que implementa la app (Store no conoce StemKit ni TabKit)

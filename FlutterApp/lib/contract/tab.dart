@@ -4,6 +4,7 @@
 // Respuestas y eventos: solo fromJson. Parámetros: fromJson y toJson.
 // Las partes comparten los helpers privados de esta librería.
 
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/core/core_client.dart' show Json;
 
 part 'tab_enums.dart';
@@ -163,13 +164,13 @@ final class TabProgressEvent {
         state: _enumOr(TabProgressState.values, j['state'], TabProgressState.unknown),
         track: _s(j['track']),
         fraction: _d(j['fraction']),
-        error: _sn(j['error']),
+        error: _opt(j['error'], CoreMessage.fromJson),
       );
 
   final TabProgressState state;
   final String track;
   final double fraction;
-  final String? error;
+  final CoreMessage? error;
 }
 
 final class TabSelectionEvent {

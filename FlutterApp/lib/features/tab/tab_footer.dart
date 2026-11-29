@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/tab/tab_store.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
@@ -37,7 +39,8 @@ class TabFooter extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppLocalizations l = AppLocalizations.of(context);
-    final String? flash = ref.watch(tabStoreProvider.select((TabStoreState s) => s.flash));
+    final CoreMessage? flashMsg = ref.watch(tabStoreProvider.select((TabStoreState s) => s.flash));
+    final String? flash = flashMsg == null ? null : coreMessageText(l, flashMsg);
     final TabState? tab = ref.watch(tabStoreProvider.select((TabStoreState s) => s.tab));
     final TabSelectionSummary? summary = tab?.selection?.summary;
     final bool hasFlash = flash != null && flash.isNotEmpty;

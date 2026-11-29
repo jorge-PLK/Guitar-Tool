@@ -228,7 +228,7 @@ void main() {
 
   group('aviso', () {
     testWidgets('visible con notices y la X llama a tab.dismissNotices', (tester) async {
-      final r = await boot(tester, patch: {'notices': ['Aviso uno']});
+      final r = await boot(tester, patch: {'notices': [{'code': 'songsterr-warning', 'message': 'Aviso uno', 'args': {'detail': 'Aviso uno'}}]});
       expect(find.text('Aviso uno'), findsOneWidget);
       await tester.tap(find.descendant(
           of: find.byType(TfNotice), matching: find.byType(TfIconView)).last);

@@ -17,7 +17,8 @@ final class MontageController {
         case analyzing(Double)
         /// Analizada: muestras totales y con detección.
         case ready(samples: Int, detected: Int)
-        case failed(String)
+        /// `video-failed` o `montage-framing-failed`, ambos con `detail`.
+        case failed(CoreMessage)
     }
 
     struct ExportResult: Equatable {
@@ -39,9 +40,10 @@ final class MontageController {
 
     enum ExportPhase: Equatable {
         case idle
-        case running(stage: String, progress: Double)
+        case running(stage: CoreMessage, progress: Double)
         case done(ExportResult)
-        case failed(String)
+        /// `montage-export-failed` (`detail`).
+        case failed(CoreMessage)
         /// El usuario canceló (o salió con la exportación en curso): lo a medias ya está borrado.
         case cancelled
     }
@@ -135,13 +137,10 @@ final class MontageController {
     private var composer: (any MontageComposing)?
     private var composerPlan: MontagePlan?
     private(set) var previewPhase = PreviewPhase.none
-    private(set) var previewError: String?
+    private(set) var previewError: CoreMessage?
     private(set) var audioPhase = AudioPhase.none
-    private(set) var audioError: String? {
-        didSet { if audioError == nil { audioErrorCode = nil } }
-    }
-    /// Código estable de `audioError` (`audioErrorCode(_:)`); nil cuando no hay error.
-    private(set) var audioErrorCode: String?
+    /// Fallo de la salida o de la mezcla del audio de la vista previa; `args.code` = código estable (`audioErrorCode(_:)`).
+    private(set) var audioError: CoreMessage?
     private(set) var audioProgress = 0.0
     /// Clave del WAV cargado y fichero (nil: sin audio).
     private(set) var previewAudioKey: String?
@@ -507,7 +506,7 @@ final class MontageController {
         switch videoState(lane) {
         case .ready: break
         case .failed(let m):
-            setFraming(id, .failed(VideoConversionEngine.failedMessage(m)))
+            setFraming(id, .failed(Self.videoFailed(m)))
             return
         default:
             setFraming(id, .pending)
@@ -528,7 +527,7 @@ final class MontageController {
         } catch is CancellationError {
             setFraming(id, .pending)
         } catch {
-            setFraming(id, .failed("\(error)"))
+            setFraming(id, .failed(Self.detailMessage("montage-framing-failed", "\(error)", "\(error)")))
         }
     }
 
@@ -550,6 +549,16 @@ final class MontageController {
         let s = gate(lane.takeID, [v.url] + v.punches.map(\.videoURL))
         videoStates[lane.takeID] = s == .ready ? nil : s
         return s
+    }
+
+    /// `video-failed` · `detail`: el vídeo de la toma no se pudo convertir.
+    static func videoFailed(_ m: String) -> CoreMessage {
+        CoreMessage(code: VideoConversionConstants.failedCode, message: VideoConversionEngine.failedMessage(m), args: ["detail": .string(m)])
+    }
+
+    /// Mensaje con `detail` como único argumento; `message` es el texto de respaldo.
+    static func detailMessage(_ code: String, _ message: String, _ detail: String) -> CoreMessage {
+        CoreMessage(code: code, message: message, args: ["detail": .string(detail)])
     }
 
     static let videoWaitMessage = "Hay vídeos de tomas convirtiéndose a H.264 (o con la conversión fallida): espera a que acaben."
@@ -581,7 +590,7 @@ final class MontageController {
             schedulePreview(delay: 0)
         case .failed(let m):
             videoStates[takeId] = state
-            setFraming(takeId, .failed(VideoConversionEngine.failedMessage(m)))
+            setFraming(takeId, .failed(Self.videoFailed(m)))
             schedulePreview(delay: 0)
         case .converting, .awaitingRelease:
             videoStates[takeId] = state
@@ -628,7 +637,8 @@ final class MontageController {
             composer = nil
             composerPlan = nil
             if case .failed(let m) = blocking {
-                previewError = "No se pudo preparar la vista previa: \(VideoConversionEngine.failedMessage(m))"
+                previewError = Self.detailMessage("montage-preview-video-failed",
+                    "No se pudo preparar la vista previa: \(VideoConversionEngine.failedMessage(m))", m)
                 setPreview(.error, error: previewError)
             } else {
                 setPreview(.converting)
@@ -652,7 +662,7 @@ final class MontageController {
                 guard !Task.isCancelled, !closed else { return }
                 composer = nil
                 composerPlan = nil
-                previewError = "No se pudo preparar la vista previa (\(error))."
+                previewError = Self.detailMessage("montage-preview-failed", "No se pudo preparar la vista previa (\(error)).", "\(error)")
                 setPreview(.error, error: previewError)
                 return
             }
@@ -675,15 +685,14 @@ final class MontageController {
         notify()
     }
 
-    private func setPreview(_ p: PreviewPhase, error: String? = nil) {
+    private func setPreview(_ p: PreviewPhase, error: CoreMessage? = nil) {
         previewPhase = p
         if p != .error { previewError = nil } else { previewError = error }
         notify()
     }
 
     private func setPlayError(_ error: Error) {
-        audioError = AudioErrorText.playMessage(error)
-        audioErrorCode = AudioErrorText.code(error)
+        audioError = AudioErrorText.playError(error)
     }
 
     /// Clave de la mezcla de la vista previa: todo lo que cambia el WAV (tramos, pistas con su fichero, volumen y presencia).
@@ -770,8 +779,9 @@ final class MontageController {
                 previewAudioURL = nil
                 try? audio.load(url: nil, duration: duration)
                 audioPhase = .error
-                audioError = "No se pudo mezclar el audio de la vista previa (\(AudioErrorText.describe(error)))."
-                audioErrorCode = AudioErrorText.code(error)
+                audioError = AudioErrorText.core(error, code: "montage-audio-mix-failed") {
+                    "No se pudo mezclar el audio de la vista previa (\($0))."
+                }
                 return
             }
         }
@@ -787,8 +797,9 @@ final class MontageController {
             previewAudioURL = nil
             try? audio.load(url: nil, duration: duration)
             audioPhase = .error
-            audioError = "No se pudo abrir el audio de la vista previa (\(AudioErrorText.describe(error)))."
-            audioErrorCode = AudioErrorText.code(error)
+            audioError = AudioErrorText.core(error, code: "montage-audio-open-failed") {
+                "No se pudo abrir el audio de la vista previa (\($0))."
+            }
         }
     }
 
@@ -818,7 +829,7 @@ final class MontageController {
         } catch {
             setPlayError(error)
             notify()
-            throw AudioErrorText.playRPCError(error, message: audioError ?? "")
+            throw AudioErrorText.playRPCError(error, audioError ?? AudioErrorText.playError(error))
         }
         audioError = nil
         isPlaying = true
@@ -959,7 +970,7 @@ final class MontageController {
         frameFailures += 1
         guard frameFailures >= Self.frameFailureLimit, !framesFailed else { return }
         framesFailed = true
-        previewError = "No se pudo componer la vista previa (\(error))."
+        previewError = Self.detailMessage("montage-preview-compose-failed", "No se pudo componer la vista previa (\(error)).", "\(error)")
         setPreview(.error, error: previewError)
     }
 
@@ -1001,7 +1012,7 @@ final class MontageController {
     private func readFramingFrame(takeID: UUID, at t: Double) async throws -> FramingFrame {
         guard let video = lane(takeID: takeID)?.video,
               let rel = project.takes.first(where: { $0.id == takeID })?.processedFile else {
-            throw RPCError(code: "not-found", message: "La toma no tiene vídeo.")
+            throw RPCError(code: "montage-take-no-video", message: "La toma no tiene vídeo.")
         }
         if let l = lane(takeID: takeID), let info = TakeVideoStatusInfo(takeId: takeID, state: videoState(l)) {
             notify()
@@ -1016,17 +1027,19 @@ final class MontageController {
         let work: Task<(width: Int, height: Int), Error> = Task.detached(priority: .userInitiated) {
             let pixels: MontageFramePixels?
             do { pixels = try await takeFrame(video, audioURL, t) } catch {
-                throw RPCError(code: "internal", message: "No se pudo leer el fotograma de la toma (\(error)).")
+                throw RPCError(code: "montage-frame-read-failed", message: "No se pudo leer el fotograma de la toma (\(error)).",
+                               args: ["detail": .string("\(error)")])
             }
             let read = ScrubTrace.now
             guard let pixels, let raw = MontageFrameImage.raw(pixels) else {
-                throw RPCError(code: "no-frame", message: "La toma no tiene imagen en ese instante.")
+                throw RPCError(code: "montage-take-no-frame", message: "La toma no tiene imagen en ese instante.")
             }
             let png = MontageFrameImage.png(raw)
             let encoded = ScrubTrace.now
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             do { try png.write(to: url, options: .atomic) } catch {
-                throw RPCError(code: "internal", message: "No se pudo guardar el fotograma (\(error)).")
+                throw RPCError(code: "montage-frame-save-failed", message: "No se pudo guardar el fotograma (\(error)).",
+                               args: ["detail": .string("\(error)")])
             }
             if ScrubTrace.enabled {
                 ScrubTrace.log("takeFrame t=\(String(format: "%.3f", t)) lectura \(String(format: "%.0f", (read - began) * 1000)) ms, PNG \(String(format: "%.0f", (encoded - read) * 1000)) ms (\(png.count / 1024) KB), escritura \(ScrubTrace.ms(since: encoded)) ms")
@@ -1066,7 +1079,7 @@ final class MontageController {
         refreshVideoStates()   // Fase 7c: export solo con todos los vídeos legibles (y encola los que falten)
         guard canExport, let draft, exportTask == nil else { return }
         if isPlaying { pauseClock() }
-        setExport(.running(stage: "Mezclando el audio", progress: 0))
+        setExport(.running(stage: Self.stageMixing, progress: 0))
         exportTask = Task { [weak self] in
             await self?.runExport(draft)
         }
@@ -1088,7 +1101,11 @@ final class MontageController {
         notify()
     }
 
-    private func setProgress(_ stage: String, _ p: Double) {
+    /// Etapas de la exportación como código (`montage.export` `stage`).
+    static let stageMixing = CoreMessage(code: "montage-stage-mixing", message: "Mezclando el audio")
+    static let stageEncoding = CoreMessage(code: "montage-stage-encoding", message: "Codificando el vídeo")
+
+    private func setProgress(_ stage: CoreMessage, _ p: Double) {
         guard case .running(_, let old) = exportPhase else { return }
         exportPhase = .running(stage: stage, progress: max(old, min(max(p, 0), 1)))
         onExport?()
@@ -1126,14 +1143,14 @@ final class MontageController {
             try fm.createDirectory(at: mixURL.deletingLastPathComponent(), withIntermediateDirectories: true)
             let share = Self.mixProgressShare
             let mixing = Task.detached(priority: .userInitiated) {
-                try await mix(job) { [weak self] p in Task { @MainActor in self?.setProgress("Mezclando el audio", p * share) } }
+                try await mix(job) { [weak self] p in Task { @MainActor in self?.setProgress(Self.stageMixing, p * share) } }
             }
             let mixed = try await withTaskCancellationHandler { try await mixing.value } onCancel: { mixing.cancel() }
             mixResult = mixed
             try Task.checkCancellation()
             let exporting = Task.detached(priority: .userInitiated) {
                 try await export(plan, mixed.mixURL, settings, url) { [weak self] p in
-                    Task { @MainActor in self?.setProgress("Codificando el vídeo", share + p * (1 - share)) }
+                    Task { @MainActor in self?.setProgress(Self.stageEncoding, share + p * (1 - share)) }
                 }
             }
             let summary = try await withTaskCancellationHandler { try await exporting.value } onCancel: { exporting.cancel() }
@@ -1153,7 +1170,8 @@ final class MontageController {
             }
             // La carpeta `-pistas` se crea antes de mezclar: si se cancela durante la mezcla (sin `mixResult`) queda vacía.
             if out.trackWAVs, (try? fm.contentsOfDirectory(atPath: tracksDir.path))?.isEmpty == true { try? fm.removeItem(at: tracksDir) }
-            setExport(Task.isCancelled || error is CancellationError ? .cancelled : .failed("\(error)"))
+            setExport(Task.isCancelled || error is CancellationError ? .cancelled
+                          : .failed(Self.detailMessage("montage-export-failed", "No se pudo exportar el vídeo (\(error)).", "\(error)")))
         }
     }
 

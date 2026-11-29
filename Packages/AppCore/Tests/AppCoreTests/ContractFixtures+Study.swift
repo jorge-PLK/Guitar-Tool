@@ -206,7 +206,8 @@ final class ContractFixturesStudyTests: XCTestCase {
         try rig.event("study.levels", StudyLevelsEvent(channels: [
             "bass": StudyMeter(rmsDB: -18.5, peakDB: -9.2), "drums": StudyMeter(rmsDB: -22, peakDB: -11.4),
             "guitar_L": StudyMeter(rmsDB: -120, peakDB: -120)]))
-        try rig.event("study.analysis", StudyAnalysisEvent(state: "failed", error: "No se pudo analizar el tema."))
+        try rig.event("study.analysis", StudyAnalysisEvent(state: "failed", error: JobEngine.stageFailure(
+            "analysis-failed", "No se pudo analizar el tema.")))
         try rig.event("study.guitars", StudyAnalysisEvent(state: "processing", error: nil))
         try rig.goldenFile("study.analysis.event.analyzing.json", try FixtureRig.text(["state": "analyzing"]))
         try rig.goldenFile("study.analysis.event.ready.json", try FixtureRig.text(["state": "ready"]))

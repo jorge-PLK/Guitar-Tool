@@ -23,7 +23,7 @@ final class AudioErrorCodeTests: XCTestCase {
         XCTAssertFalse(text.contains("notConnected"))
         XCTAssertFalse(text.contains("x-uid"))
         XCTAssertEqual(text, "El dispositivo no está conectado.")
-        XCTAssertFalse(AudioErrorText.playMessage(AudioIOError.notConnected("x-uid")).contains("x-uid"))
+        XCTAssertFalse(AudioErrorText.playError(AudioIOError.notConnected("x-uid")).message.contains("x-uid"))
     }
 
     func testPlayRPCErrorCarriesCode() {

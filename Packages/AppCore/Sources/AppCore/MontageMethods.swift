@@ -88,7 +88,8 @@ struct MontageFramingInfo: Codable, Sendable, Equatable {
     var progress: Double
     var samples: Int?
     var detected: Int?
-    var error: String?
+    /// `video-failed` o `montage-framing-failed` (`detail`) con el estado `failed`.
+    var error: CoreMessage?
     /// `fixed` o `follow`.
     var mode: String
     var manualBox: MontageBoxInfo?
@@ -144,9 +145,11 @@ struct MontageExportInfo: Codable, Sendable, Equatable {
 struct MontageExportEvent: Codable, Sendable, Equatable {
     /// `idle`, `running`, `done`, `failed`, `cancelled`.
     var phase: String
-    var stage: String?
+    /// `montage-stage-mixing` | `montage-stage-encoding` con la fase `running`.
+    var stage: CoreMessage?
     var progress: Double
-    var message: String?
+    /// `montage-export-failed` (`detail`) con la fase `failed`.
+    var message: CoreMessage?
     var result: MontageExportResultInfo?
 }
 
@@ -156,13 +159,15 @@ struct MontageFramingEvent: Codable, Sendable, Equatable {
     var progress: Double
     var samples: Int?
     var detected: Int?
-    var error: String?
+    /// `video-failed` (`detail`) o `montage-framing-failed` (`detail`) con el estado `failed`.
+    var error: CoreMessage?
 }
 
 struct MontageAudioInfo: Codable, Sendable, Equatable {
     /// `none`, `preparing`, `ready`, `silent`, `error`.
     var phase: String
-    var error: String?
+    /// `montage-audio-mix-failed` | `montage-audio-open-failed` (`detail`, `code`).
+    var error: CoreMessage?
     var progress: Double
     /// Nombre del WAV de la vista previa en `cache/montage/` (nil: sin WAV).
     var file: String?
@@ -171,7 +176,8 @@ struct MontageAudioInfo: Codable, Sendable, Equatable {
 struct MontagePreviewInfo: Codable, Sendable, Equatable {
     /// `none` (sin plan), `preparing`, `ready`, `error`.
     var phase: String
-    var error: String?
+    /// `montage-preview-failed` | `montage-preview-video-failed` | `montage-preview-compose-failed` (`detail`).
+    var error: CoreMessage?
     var audio: MontageAudioInfo
     var fps: Double
     var maxDimension: Int
@@ -198,9 +204,8 @@ struct MontageTransportInfo: Codable, Sendable, Equatable {
     /// Posición en tiempo del vídeo (el reloj del audio).
     var videoPosition: Double
     var span: MontageRangeInfo
-    var audioError: String?
-    /// `not-connected` | `sample-rate-mismatch` | `busy` | `unavailable`; nil si `audioError` es nil.
-    var audioErrorCode: String?
+    /// `audio-play-failed` | `montage-audio-*-failed`; `args.code` = `not-connected` | `sample-rate-mismatch` | `busy` | `unavailable`.
+    var audioError: CoreMessage?
 }
 
 struct MontageSnapshot: Codable, Sendable, Equatable {
@@ -491,10 +496,10 @@ final class MontageService {
             try await with { c in
                 c.refreshVideoStates()
                 guard c.canExport else {
-                    throw RPCError(code: "not-ready", message: c.draft == nil ? "No hay tomas con vídeo que montar."
-                                   : c.isExporting ? "Ya hay una exportación en curso."
-                                   : !c.videoStates.isEmpty ? MontageController.videoWaitMessage
-                                   : "El análisis de encuadre aún no ha terminado.")
+                    throw c.draft == nil ? RPCError(code: "montage-no-video-takes", message: "No hay tomas con vídeo que montar.")
+                        : c.isExporting ? RPCError(code: "montage-export-running", message: "Ya hay una exportación en curso.")
+                        : !c.videoStates.isEmpty ? RPCError(code: "montage-videos-converting", message: MontageController.videoWaitMessage)
+                        : RPCError(code: "montage-framing-pending", message: "El análisis de encuadre aún no ha terminado.")
                 }
                 c.startExport()
             }
@@ -591,7 +596,8 @@ final class MontageService {
         let folder = try Bridge.service(root).folder(id: id)
         let project: Project
         do { project = try ProjectFile.load(folder: folder) } catch {
-            throw RPCError(code: "internal", message: "No se pudo leer project.json: \(error)")
+            throw RPCError(code: "project-read-failed", message: "No se pudo leer project.json: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
         await close()
         pauseOthers()
@@ -696,8 +702,7 @@ final class MontageService {
                 lastFrameMillis: c.previewStats.lastFrameMillis, frameP50Ms: c.previewStats.percentile(0.5),
                 frameP95Ms: c.previewStats.percentile(0.95), videos: videoStatuses(c)),
             transport: MontageTransportInfo(playing: c.isPlaying, position: c.songTime, videoPosition: c.videoPosition,
-                                            span: MontageRangeInfo(start: span.start, end: span.end), audioError: c.audioError,
-                                            audioErrorCode: c.audioErrorCode))
+                                            span: MontageRangeInfo(start: span.start, end: span.end), audioError: c.audioError))
     }
 
     static func exportEvent(_ p: MontageController.ExportPhase) -> MontageExportEvent {

@@ -1,7 +1,25 @@
 import Foundation
+import Store
 import TabKit
 
 // Tipos JSON de `tab.*` (parte 8.7). Contrato: `Temp/win/step8-contract.md`, «8.7 Tablatura».
+
+extension CoreMessage {
+    /// Mensaje de un error de la Tablatura: si el error trae código propio (`CodedFailure`: modelo no disponible, soundfont
+    /// ausente…) usa ese código y sus `args`; si no, `fallbackCode` con `args.detail` = el texto del error.
+    static func tabError(_ error: Error, fallbackCode: String) -> CoreMessage {
+        let text = (error as? LocalizedError)?.errorDescription ?? "\(error)"
+        if let c = error as? CodedFailure {
+            return CoreMessage(code: c.failureCode, message: text, args: c.failureArgs.mapValues { .string($0) })
+        }
+        return CoreMessage(code: fallbackCode, message: text, args: ["detail": .string(text)])
+    }
+
+    /// Mensaje de la Tablatura con código `tab-…` y texto español de respaldo.
+    static func tab(_ code: String, _ message: String, _ args: [String: JSONValue] = [:]) -> CoreMessage {
+        CoreMessage(code: code, message: message, args: args)
+    }
+}
 
 struct TabTuningInfo: Codable, Sendable, Equatable {
     var preset: String
@@ -20,7 +38,7 @@ struct TabTrackInfo: Codable, Sendable {
     /// ready | queued | transcribing | missing | failed
     var transcription: String
     var progress: Double?
-    var error: String?
+    var error: CoreMessage?
     var fingerprint: TrackSourceFingerprint?
     var noteCount: Int
     var muted: Bool
@@ -75,13 +93,13 @@ struct TabSpanInfo: Codable, Sendable {
 struct TabState: Codable, Sendable {
     var projectId: String
     var phase: String
-    var error: String?
+    var error: CoreMessage?
     /// Resumen de cabecera por datos (Dart lo compone con `tab_headerSummary`).
     var header: TabHeaderSummary?
     var source: String?
     var tracks: [TabTrackInfo]
     var selectedTrack: String?
-    var notices: [String]
+    var notices: [CoreMessage]
     var canUndo: Bool
     var canRedo: Bool
     var editMode: Bool
@@ -91,7 +109,7 @@ struct TabState: Codable, Sendable {
     var selection: TabSelectionInfo?
     var span: TabSpanInfo?
     var revision: Int
-    var flash: String?
+    var flash: CoreMessage?
     /// Solo `tab.edit {op:"key"}`: la tecla se usó (la página hace `preventDefault`).
     var handled: Bool?
 }
@@ -119,7 +137,7 @@ struct TabProgressEvent: Codable, Sendable {
     var state: String
     var track: String
     var fraction: Double
-    var error: String?
+    var error: CoreMessage?
 }
 
 struct TabSelectionEvent: Codable, Sendable { var bar: Int; var fraction: Double }

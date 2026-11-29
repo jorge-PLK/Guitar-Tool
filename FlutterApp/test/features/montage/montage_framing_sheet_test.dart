@@ -330,7 +330,7 @@ void main() {
         'progress': progress,
         'samples': ?samples,
         'detected': ?detected,
-        'error': ?error,
+        'error': error == null ? null : <String, Object?>{'code': 'montage-framing-failed', 'message': error, 'args': <String, Object?>{'detail': error}},
       },
     ];
     return j;

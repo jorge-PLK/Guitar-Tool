@@ -11,7 +11,13 @@ import 'screen_support.dart';
 void analysis(Json o, String state, {String? error}) {
   final a = (o['analysis']! as Map).cast<String, Object?>();
   a['state'] = state;
-  if (error != null) a['error'] = error;
+  if (error != null) {
+    a['error'] = {
+      'code': 'analysis-failed',
+      'message': error,
+      'args': {'detail': error},
+    };
+  }
 }
 
 void main() {
@@ -48,8 +54,12 @@ void main() {
     });
 
     testWidgets('error de carga en una caja propia', (tester) async {
-      await pumpBacking(tester, tweak: (o) => o['loadError'] = 'Stem ilegible');
-      expect(find.text('Stem ilegible'), findsOneWidget);
+      await pumpBacking(tester, tweak: (o) => o['loadError'] = {
+            'code': 'load-stems-failed',
+            'message': 'No se pudieron cargar los stems (Stem ilegible).',
+            'args': {'detail': 'Stem ilegible'},
+          });
+      expect(find.text(es.error_loadStemsFailed('Stem ilegible')), findsOneWidget);
     });
   });
 

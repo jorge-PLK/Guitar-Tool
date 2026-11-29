@@ -11,7 +11,13 @@
   },
   "listenMode" : "stems",
   "notices" : [
-    "3 notas con adornos que la tablatura aún no representa se importaron sin ellos."
+    {
+      "args" : {
+        "detail" : "3 notas con adornos que la tablatura aún no representa se importaron sin ellos."
+      },
+      "code" : "songsterr-warning",
+      "message" : "3 notas con adornos que la tablatura aún no representa se importaron sin ellos."
+    }
   ],
   "phase" : "ready",
   "projectId" : "00000000-0000-0000-0000-000000000001",

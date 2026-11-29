@@ -108,7 +108,7 @@ void main() {
   testWidgets('desaparece en working y en pairing', (tester) async {
     final web = FakeWebViewFactory();
     final rig = await _open(tester, web);
-    await _emit(tester, rig, {'stage': 'working', 'workingText': 'x'});
+    await _emit(tester, rig, {'stage': 'working', 'workingText': {'code': 'songsterr-working', 'message': 'x', 'args': {'detail': 'x'}}});
     expect(find.byType(SongsterrPreview), findsNothing);
     await _emit(tester, rig, {});
     expect(find.byType(SongsterrPreview), findsOneWidget);

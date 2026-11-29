@@ -172,7 +172,8 @@ void main() {
     final e = MontageExportEvent.fromJson(await _load('montage.export.running.event.json'));
     expect(e.phase, MontageExportPhase.running);
     expect(e.progress, 0.4);
-    expect(e.stage, 'Codificando el vídeo');
+    expect(e.stage?.code, 'montage-stage-encoding');
+    expect(e.stage?.message, 'Codificando el vídeo');
     expect(e.result, isNull);
   });
 

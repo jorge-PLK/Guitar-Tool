@@ -64,7 +64,13 @@
     "trackWAVs" : true
   },
   "exportStatus" : {
-    "message" : "No se pudo exportar.",
+    "message" : {
+      "args" : {
+        "detail" : "disco lleno"
+      },
+      "code" : "montage-export-failed",
+      "message" : "No se pudo exportar el vídeo (disco lleno)."
+    },
     "phase" : "failed",
     "progress" : 0.41999999999999998
   },

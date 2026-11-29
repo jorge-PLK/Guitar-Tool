@@ -1893,6 +1893,11 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tab_sheetCancel => 'Cancelar';
 
   @override
+  String tab_sheetChoiceLabel(String name, int percent) {
+    return '$name ($percent %)';
+  }
+
+  @override
   String get tab_sheetClose => 'Cerrar';
 
   @override
@@ -3874,5 +3879,358 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String error_calRowCorrectedTakes(int count) {
     return 'Tomas corregidas: $count de este tema, hechas sin calibrar';
+  }
+
+  @override
+  String error_montagePreviewFailed(String detail) {
+    return 'No se pudo preparar la vista previa ($detail).';
+  }
+
+  @override
+  String error_montagePreviewVideoFailed(String detail) {
+    return 'No se pudo preparar la vista previa: $detail';
+  }
+
+  @override
+  String error_montagePreviewComposeFailed(String detail) {
+    return 'No se pudo componer la vista previa ($detail).';
+  }
+
+  @override
+  String error_montageAudioMixFailed(String detail) {
+    return 'No se pudo mezclar el audio de la vista previa ($detail).';
+  }
+
+  @override
+  String error_montageAudioOpenFailed(String detail) {
+    return 'No se pudo abrir el audio de la vista previa ($detail).';
+  }
+
+  @override
+  String error_audioPlayFailed(String detail) {
+    return 'No se pudo reproducir: la salida de audio no abre ($detail).';
+  }
+
+  @override
+  String error_audioOpenFailed(String detail) {
+    return 'No se pudo abrir la salida de audio ($detail).';
+  }
+
+  @override
+  String error_montageExportFailed(String detail) {
+    return 'No se pudo exportar el vídeo ($detail).';
+  }
+
+  @override
+  String get error_montageStageMixing => 'Mezclando el audio';
+
+  @override
+  String get error_montageStageEncoding => 'Codificando el vídeo';
+
+  @override
+  String get error_montageNoVideoTakes => 'No hay tomas con vídeo que montar.';
+
+  @override
+  String get error_montageExportRunning => 'Ya hay una exportación en curso.';
+
+  @override
+  String get error_montageVideosConverting =>
+      'Hay vídeos de tomas convirtiéndose a H.264 (o con la conversión fallida): espera a que acaben.';
+
+  @override
+  String get error_montageFramingPending =>
+      'El análisis de encuadre aún no ha terminado.';
+
+  @override
+  String get error_montageTakeNoVideo => 'La toma no tiene vídeo.';
+
+  @override
+  String error_montageFrameReadFailed(String detail) {
+    return 'No se pudo leer el fotograma de la toma ($detail).';
+  }
+
+  @override
+  String get error_montageTakeNoFrame =>
+      'La toma no tiene imagen en ese instante.';
+
+  @override
+  String error_montageFrameSaveFailed(String detail) {
+    return 'No se pudo guardar el fotograma ($detail).';
+  }
+
+  @override
+  String get error_backingNoStems => 'El tema no tiene stems que reproducir.';
+
+  @override
+  String error_studySectionsSaveFailed(String detail) {
+    return 'No se pudieron guardar las secciones: $detail';
+  }
+
+  @override
+  String error_studySaveFailed(String detail) {
+    return 'No se pudo guardar el estudio: $detail';
+  }
+
+  @override
+  String error_studyNamesSaveFailed(String detail) {
+    return 'No se pudieron guardar los nombres: $detail';
+  }
+
+  @override
+  String error_studyGuitarOptionsSaveFailed(String detail) {
+    return 'No se pudieron guardar las opciones: $detail';
+  }
+
+  @override
+  String get error_guitarLeadModelUnavailable =>
+      'Modelo de solista no disponible';
+
+  @override
+  String error_guitarLeadModelUnavailableDetail(String detail) {
+    return 'Modelo de solista no disponible: $detail';
+  }
+
+  @override
+  String error_modelUnavailableHttp(String modelName, String status) {
+    return 'No se pudo descargar el modelo «$modelName» (HTTP $status).';
+  }
+
+  @override
+  String error_modelUnavailableOffline(String modelName) {
+    return 'Falta el modelo «$modelName» y no hay conexión.';
+  }
+
+  @override
+  String error_modelUnavailable(String modelName, String detail) {
+    return 'No se pudo preparar el modelo «$modelName»: $detail';
+  }
+
+  @override
+  String get error_separationHelperMissing =>
+      'No se encuentra el helper de separación (tf-separate) junto a la app.';
+
+  @override
+  String error_separationMemoryLimit(String gb) {
+    return 'La separación superó el límite de memoria ($gb GB).';
+  }
+
+  @override
+  String error_separationHelperFailed(String code) {
+    return 'El helper de separación falló (código $code).';
+  }
+
+  @override
+  String error_separationHelperFailedTail(String code, String tail) {
+    return 'El helper de separación falló (código $code). $tail';
+  }
+
+  @override
+  String error_separationInvalidInput(String detail) {
+    return 'Entrada no válida: $detail';
+  }
+
+  @override
+  String get error_separationNotFinished =>
+      'El tema no tiene una separación terminada.';
+
+  @override
+  String get error_tabMissingTrack => 'Falta «track».';
+
+  @override
+  String error_tabUnknownTrack(String track) {
+    return 'Pista desconocida: $track.';
+  }
+
+  @override
+  String get error_tabBadSource =>
+      '«source» debe ser «automatic» o «songsterr».';
+
+  @override
+  String get error_tabNoLibrary => 'No hay biblioteca donde guardar la fuente.';
+
+  @override
+  String error_tabSourceSaveFailed(String detail) {
+    return 'No se pudo guardar la fuente: $detail';
+  }
+
+  @override
+  String get error_tabNoScore => 'Aún no hay partitura.';
+
+  @override
+  String get error_tabNotReadyTranscribe =>
+      'La tablatura no está lista para transcribir.';
+
+  @override
+  String error_tabTrackNotTranscribable(String track) {
+    return 'La pista «$track» no se puede transcribir.';
+  }
+
+  @override
+  String error_tabUnknownSpanAction(String action) {
+    return 'Acción de tramo desconocida: $action.';
+  }
+
+  @override
+  String get error_tabPositionNotInScore =>
+      'Esa posición no está en la partitura.';
+
+  @override
+  String get error_tabNotReady => 'La tablatura no está lista.';
+
+  @override
+  String get error_tabValueNotDigit => '«value» debe ser un dígito.';
+
+  @override
+  String error_tabUnknownDrumPiece(String piece) {
+    return 'Pieza de batería desconocida: $piece.';
+  }
+
+  @override
+  String error_tabUnknownOrnament(String name) {
+    return 'Adorno desconocido: $name.';
+  }
+
+  @override
+  String get error_tabMissingTrackPreset =>
+      'Faltan «track» y «preset» válidos.';
+
+  @override
+  String error_tabUnknownEditOp(String op) {
+    return 'Operación de edición desconocida: $op.';
+  }
+
+  @override
+  String get error_tabNoScoreToExport => 'Aún no hay partitura que exportar.';
+
+  @override
+  String get error_tabBadBase64 => '«data» no es base64 válido.';
+
+  @override
+  String error_tabExportSaveFailed(String file, String detail) {
+    return 'No se pudo guardar $file: $detail';
+  }
+
+  @override
+  String error_tabNoticeRedone(String redone) {
+    return 'Se han rehecho: $redone. Su audio cambió, así que se perdieron las ediciones de esas pistas.';
+  }
+
+  @override
+  String error_tabNoticeTranscriptionBoth(String shifted, String dropped) {
+    return 'Transcripción: $shifted notas fuera del registro de la afinación se subieron o bajaron una octava y $dropped se quitaron por no caber en las cuerdas.';
+  }
+
+  @override
+  String error_tabNoticeTranscriptionShifted(String shifted) {
+    return 'Transcripción: $shifted notas fuera del registro de la afinación se subieron o bajaron una octava.';
+  }
+
+  @override
+  String error_tabNoticeTranscriptionDropped(String dropped) {
+    return 'Transcripción: $dropped se quitaron por no caber en las cuerdas.';
+  }
+
+  @override
+  String error_tabDetail(String detail) {
+    return '$detail';
+  }
+
+  @override
+  String error_tabSoundfontMissing(String path) {
+    return 'Falta el soundfont de la síntesis ($path).';
+  }
+
+  @override
+  String get error_tabFlashNoHits => 'No hay golpes seleccionados.';
+
+  @override
+  String get error_tabFlashNoNotes => 'No hay ninguna nota seleccionada.';
+
+  @override
+  String error_tabFlashTuningReport(String shifted, String dropped) {
+    return '$shifted notas se movieron una octava y $dropped se quitaron por no caber en la afinación.';
+  }
+
+  @override
+  String error_tabFlashSaveFailed(String detail) {
+    return 'No se pudo guardar la tablatura: $detail';
+  }
+
+  @override
+  String error_tabFlashSynthFailed(String detail) {
+    return 'No se pudo sintetizar la pista: $detail';
+  }
+
+  @override
+  String error_tabFlashExported(String file) {
+    return 'Guardado $file.';
+  }
+
+  @override
+  String get error_tabEditNothingSelected => 'No hay nada seleccionado.';
+
+  @override
+  String get error_tabEditWrongTrackKind =>
+      'Esa edición no vale para esta pista.';
+
+  @override
+  String get error_tabEditNoString => 'No hay otra cuerda en esa dirección.';
+
+  @override
+  String get error_tabEditFretRange => 'El traste saldría de 0–24.';
+
+  @override
+  String get error_tabEditStringOccupied =>
+      'Ya hay una nota en esa cuerda en ese punto.';
+
+  @override
+  String get error_tabEditInvalidPosition =>
+      'Esa posición no está en la rejilla de la pista.';
+
+  @override
+  String get error_tabEditInvalidDuration => 'Esa duración no cabe.';
+
+  @override
+  String get error_tabEditNoTieOrigin =>
+      'No hay una nota anterior igual en esa cuerda a la que ligarla.';
+
+  @override
+  String get error_songsterrAligning => 'Alineando con el audio…';
+
+  @override
+  String get error_songsterrLoadUnsupported =>
+      'Este programa no puede leer páginas de Songsterr.';
+
+  @override
+  String get error_songsterrLoadOffline => 'No se pudo cargar la página.';
+
+  @override
+  String get error_songsterrLoadTimeout =>
+      'La página tardó demasiado en cargar.';
+
+  @override
+  String get error_songsterrLoadCancelled => 'Carga cancelada.';
+
+  @override
+  String error_songsterrLoadHttp(int status) {
+    return 'La página respondió con el error $status.';
+  }
+
+  @override
+  String get error_songsterrNothingToAlign =>
+      'Ninguna pista de guitarra o bajo de Songsterr se pudo medir con el audio del tema.';
+
+  @override
+  String get error_songsterrNoBeatGrid =>
+      'El tema aún no tiene análisis de pulso.';
+
+  @override
+  String error_songsterrPercent(int n) {
+    return '$n %';
+  }
+
+  @override
+  String error_songsterrGridSaveFailed(String detail) {
+    return 'No se pudo guardar la rejilla de Songsterr: $detail';
   }
 }

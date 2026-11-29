@@ -4,7 +4,10 @@
   "failure" : {
     "canRetry" : true,
     "kind" : "offline",
-    "message" : "No se pudo conectar con Songsterr. Comprueba la conexión."
+    "message" : {
+      "code" : "songsterr-issue-offline",
+      "message" : "No se pudo conectar con Songsterr. Comprueba la conexión."
+    }
   },
   "open" : true,
   "query" : "Banda · Tema",

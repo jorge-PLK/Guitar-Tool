@@ -31,9 +31,12 @@ private func tabPage(_ id: Int) -> String {
 /// Navegador oculto simulado (copia privada del de SongsterrTests, que es `final class` interno pero con su propio estado).
 private final class TabFakePages: HostServices, @unchecked Sendable {
     var results: [String: Result<HiddenPage, HiddenPageError>] = [:]
+    /// Compuerta de la carga de página (select/link): cerrada, la carga espera sin depender del tiempo.
+    var gate: TabSearchGate?
     func pickFile(types: [String]) async -> URL? { nil }
     func pickFolder() async -> URL? { nil }
     func load(url: URL, userAgent: String?, readyScript: String?, timeout: TimeInterval) async throws -> HiddenPage {
+        await gate?.pass()
         guard let r = results[url.absoluteString] else { throw HiddenPageError.offline }
         return try r.get()
     }
@@ -187,7 +190,7 @@ final class ContractFixturesTabTests: XCTestCase {
         // Eventos que dependen del reloj o de la transcripción: DTO construido a mano.
         try rig.event("tab.progress", TabProgressEvent(state: "transcribing", track: "bass", fraction: 0.4, error: nil))
         try rig.goldenFile("tab.progress.event.failed.json",
-                           try FixtureRig.text(["state": "failed", "track": "bass", "fraction": 0.4, "error": "No se pudo transcribir la pista."]))
+                           try FixtureRig.text(["state": "failed", "track": "bass", "fraction": 0.4, "error": ["code": "tab-transcribe-failed", "message": "No se pudo transcribir la pista.", "args": ["detail": "No se pudo transcribir la pista."]]]))
         try rig.goldenFile("tab.progress.event.done.json", try FixtureRig.text(["state": "done", "track": "bass", "fraction": 1]))
         try rig.event("tab.selection", TabSelectionEvent(bar: 2, fraction: 0.25))
         try rig.goldenFile("tab.selection.event.none.json", try FixtureRig.text(["bar": -1, "fraction": 0]))
@@ -236,6 +239,7 @@ final class ContractFixturesTabTests: XCTestCase {
         let pages = TabFakePages()
         let gate = TabSearchGate()
         defer { gate.open() }
+        pages.gate = gate
         pages.results["https://www.songsterr.com/a/wsa/song-tab-s7"] = .success(HiddenPage(status: 200, html: tabPage(7)))
         pages.results["https://www.songsterr.com/a/wsa/song-tab-s8"] = .success(HiddenPage(status: 200, html: tabPage(8)))
         let songsterr = SongsterrServices { loader in
@@ -265,7 +269,11 @@ final class ContractFixturesTabTests: XCTestCase {
         try await rig.run("tab.songsterr.state")
         try await rig.run("tab.songsterr.select", params: "{\"songId\":7}")
         _ = try await sheet(rig) { ($0["canUse"] as? Bool) == true }
+        // `link` devuelve el estado tras un solo `yield`: se retiene la carga de la página (misma compuerta) para que el
+        // resultado sea «leyendo el enlace» por construcción y no según llegue o no a terminar la tarea (la intermitencia).
+        gate.close()
         try await rig.run("tab.songsterr.link", params: "{\"link\":\"https://www.songsterr.com/a/wsa/song-tab-s8\"}")
+        gate.open()
         _ = try await sheet(rig) { ($0["busy"] as? Bool) == false }
         // La respuesta de `search` es el estado tras un solo `yield`: se retiene la búsqueda para que sea «searching» por construcción.
         gate.close()
@@ -326,13 +334,13 @@ final class ContractFixturesTabTests: XCTestCase {
             slots: [SongsterrSlotInfo(stemId: "guitar", name: "Guitarra", kind: "guitar", role: "lead", track: nil, confidence: nil,
                                       confidenceText: nil, choices: choices,
                                       solos: [SongsterrSoloRowInfo(index: 0, start: 12, end: 20, clock: "0:12", track: 1, confidence: 0.82,
-                                                                   confidenceText: "82 %", choices: choices),
+                                                                   confidenceText: SongsterrSheet.percentMessage(0.82), choices: choices),
                                               SongsterrSoloRowInfo(index: 1, start: 61, end: 70, clock: "1:01", track: nil, confidence: nil,
                                                                    confidenceText: nil, choices: choices)]),
                     SongsterrSlotInfo(stemId: "bass", name: "Bajo", kind: "bass", role: "bass", track: 1, confidence: 0.8,
-                                      confidenceText: "80 %", choices: choices, solos: [])],
-            extraNames: ["Rítmica"], extraText: "Pistas extra, sin stem: Rítmica",
-            warnings: ["La estructura del tema difiere de la del audio."])
+                                      confidenceText: SongsterrSheet.percentMessage(0.8), choices: choices, solos: [])],
+            extraNames: ["Rítmica"], extraText: CoreMessage(code: "songsterr-extra-tracks", message: "Pistas extra, sin stem: Rítmica", args: ["extra": .string("Rítmica")]),
+            warnings: [SongsterrSheet.warning("La estructura del tema difiere de la del audio.")])
         let pairingSolos = SongsterrSheetState(
             open: true, stage: "pairing", query: "Banda · Tema", search: SongsterrSearchInfo(phase: "results", issue: nil),
             results: [], selected: nil, loadingSongId: nil, detailIssue: nil, linkIssue: nil, busy: false, canUse: true,

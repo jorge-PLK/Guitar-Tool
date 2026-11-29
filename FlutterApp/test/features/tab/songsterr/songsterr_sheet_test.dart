@@ -152,7 +152,7 @@ void main() {
         'phase': 'failed',
         'issue': {
           'kind': 'offline',
-          'message': 'x',
+          'message': {'code': 'songsterr-issue-offline', 'message': 'x'},
           'canRetry': true,
         },
       },
@@ -183,7 +183,7 @@ void main() {
 
   testWidgets('linkIssue en danger', (tester) async {
     await boot(tester, patch: {
-      'linkIssue': {'kind': 'invalidLink', 'message': 'x', 'canRetry': false},
+      'linkIssue': {'kind': 'invalidLink', 'message': {'code': 'songsterr-issue-invalid-link', 'message': 'x'}, 'canRetry': false},
     });
     expect(find.text('Ese enlace no es de Songsterr.'), findsOneWidget);
   });

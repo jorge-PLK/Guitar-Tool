@@ -265,6 +265,12 @@ final class JobEngine: @unchecked Sendable {
         CoreMessage(code: code, message: detail, args: ["detail": .string(detail)])
     }
 
+    /// Fallo de una etapa con el código y los `args` del error tipado; sin código, `fallback` con `args.detail` = el texto.
+    static func stageFailure(_ fallback: String, _ f: LibraryFailure) -> CoreMessage {
+        guard let code = f.code else { return stageFailure(fallback, f.message) }
+        return CoreMessage(code: code, message: f.message, args: f.args.mapValues { .string($0) })
+    }
+
     // MARK: Importar
 
     struct ImportResult: Codable, Sendable { var id: String; var duplicate: Bool }

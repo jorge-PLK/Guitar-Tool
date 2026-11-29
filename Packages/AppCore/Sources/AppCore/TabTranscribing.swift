@@ -1,5 +1,6 @@
 import Foundation
 import ModelKit
+import Store
 import TabKit
 
 // Servicios de la Tablatura (8.7): transcripción y síntesis detrás de protocolos para que los tests inyecten simulados.
@@ -31,9 +32,18 @@ struct TabServices: Sendable {
     }
 }
 
-struct TabFailure: LocalizedError {
+/// Fallo con código estable: `tab-soundfont-missing` (`args.path` = ruta relativa esperada del soundfont).
+struct TabFailure: LocalizedError, CodedFailure {
     let message: String
+    var failureCode = "tab-failed"
+    var failureArgs: [String: String] = [:]
     var errorDescription: String? { message }
+
+    init(message: String, code: String = "tab-failed", args: [String: String] = [:]) {
+        self.message = message
+        failureCode = code
+        failureArgs = args
+    }
 }
 
 /// Basic Pitch y ADTOF con el modelo resuelto por `ModelResolver` (Windows: `TF_MODELS_DIR\basic_pitch|adtof`).
@@ -88,7 +98,8 @@ struct ProductionTabSynth: TabSynthesizing {
 
     func render(track: TabTrack, in score: TabScore, sampleRate: Double, duration: Double, to url: URL) async throws {
         guard let sf = Self.soundFont(environment: environment) else {
-            throw TabFailure(message: "Falta el soundfont de la síntesis (\(Self.relativePath)).")
+            throw TabFailure(message: "Falta el soundfont de la síntesis (\(Self.relativePath)).", code: "tab-soundfont-missing",
+                                 args: ["path": Self.relativePath])
         }
         try await TabSynthRenderer(soundFontURL: sf).render(track: track, in: score, sampleRate: sampleRate, duration: duration, to: url)
     }

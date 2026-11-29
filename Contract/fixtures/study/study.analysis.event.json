@@ -1,4 +1,10 @@
 {
-  "error" : "No se pudo analizar el tema.",
+  "error" : {
+    "args" : {
+      "detail" : "No se pudo analizar el tema."
+    },
+    "code" : "analysis-failed",
+    "message" : "No se pudo analizar el tema."
+  },
   "state" : "failed"
 }

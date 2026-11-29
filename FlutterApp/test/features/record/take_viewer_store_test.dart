@@ -268,9 +268,10 @@ void main() {
     await r.store.play();
     expect(r.s.error?.code, 'audio-unavailable');
     expect(r.s.isOpen, isTrue);
-    r.core.result('takeview.pause', snap('pause', {'audioError': 'fallo'}));
+    r.core.result('takeview.pause', snap('pause', {'audioError': {'code': 'audio-play-failed', 'message': 'fallo', 'args': {'detail': 'x', 'code': 'busy'}}}));
     await r.store.pause();
-    expect(r.s.audioError, 'fallo');
+    expect(r.s.audioError?.message, 'fallo');
+    expect(r.s.audioError?.args['code'], 'busy');
     expect(r.s.error, isNull);
   });
 

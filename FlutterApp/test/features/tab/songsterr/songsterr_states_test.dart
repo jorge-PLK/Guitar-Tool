@@ -47,7 +47,7 @@ void main() {
     final rig = await bootWith(tester, {
       'stage': 'working',
       'busy': true,
-      'workingText': 'Leyendo Songsterr…',
+      'workingText': {'code': 'songsterr-reading', 'message': 'Leyendo Songsterr…'},
     });
     expect(find.text('Leyendo Songsterr…'), findsOneWidget);
     expect(find.byType(TfAccentBar), findsOneWidget);
@@ -62,7 +62,7 @@ void main() {
       'stage': 'failed',
       'failure': {
         'kind': 'offline',
-        'message': 'sin red',
+        'message': {'code': 'songsterr-issue-offline', 'message': 'sin red'},
         'canRetry': true,
       },
     });
@@ -113,7 +113,7 @@ void main() {
     await bootWith(tester, {
       'stage': 'pairing',
       'pairing': {
-        'intro': '',
+        'intro': {'code': 'songsterr-pairing-intro', 'message': ''},
         'extraNames': <Object?>[],
         'warnings': <Object?>[],
         'slots': [

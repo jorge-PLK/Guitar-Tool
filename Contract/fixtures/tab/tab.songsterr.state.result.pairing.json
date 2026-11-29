@@ -6,8 +6,17 @@
     "extraNames" : [
       "Rítmica"
     ],
-    "extraText" : "Pistas extra, sin stem: Rítmica. Entran en la tablatura y en el .gp y solo suenan con «Oír transcripción».",
-    "intro" : "Qué pista de Songsterr va con cada stem. La confianza es el parecido medido con el audio.",
+    "extraText" : {
+      "args" : {
+        "extra" : "Rítmica"
+      },
+      "code" : "songsterr-extra-tracks",
+      "message" : "Pistas extra, sin stem: Rítmica. Entran en la tablatura y en el .gp y solo suenan con «Oír transcripción»."
+    },
+    "intro" : {
+      "code" : "songsterr-pairing-intro",
+      "message" : "Qué pista de Songsterr va con cada stem. La confianza es el parecido medido con el audio."
+    },
     "slots" : [
       {
         "choices" : [
@@ -19,7 +28,13 @@
           }
         ],
         "confidence" : 0.80000000000000004,
-        "confidenceText" : "80 %",
+        "confidenceText" : {
+          "args" : {
+            "n" : 80
+          },
+          "code" : "songsterr-percent",
+          "message" : "80 %"
+        },
         "kind" : "bass",
         "name" : "Bajo",
         "role" : "bass",
@@ -39,7 +54,13 @@
           }
         ],
         "confidence" : 0.90000000000000002,
-        "confidenceText" : "90 %",
+        "confidenceText" : {
+          "args" : {
+            "n" : 90
+          },
+          "code" : "songsterr-percent",
+          "message" : "90 %"
+        },
         "kind" : "drums",
         "name" : "Batería",
         "role" : "drums",
@@ -51,7 +72,13 @@
       }
     ],
     "warnings" : [
-      "3 notas con adornos que la tablatura aún no representa se importaron sin ellos."
+      {
+        "args" : {
+          "detail" : "3 notas con adornos que la tablatura aún no representa se importaron sin ellos."
+        },
+        "code" : "songsterr-warning",
+        "message" : "3 notas con adornos que la tablatura aún no representa se importaron sin ellos."
+      }
     ]
   },
   "query" : "Banda · Tema",

@@ -164,9 +164,8 @@ class _OffsetSheetState extends ConsumerState<OffsetSheet> {
   }
 
   static String? _error(AppLocalizations l, TakeViewerState v) {
-    if (v.audioError != null) {
-      return audioErrorText(l, v.audioErrorCode, null) ?? l.record_offsetLoadError(v.audioError!);
-    }
+    final audio = v.audioError;
+    if (audio != null) return audioMessageText(l, audio, wrap: l.record_offsetLoadError);
     final CoreError? e = v.error;
     return e == null ? null : l.record_offsetLoadError(coreErrorText(l, e));
   }

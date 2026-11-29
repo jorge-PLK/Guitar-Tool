@@ -39,13 +39,25 @@ enum AudioErrorText {
     /// Alias de `audioErrorCode(_:)` para llamarlo desde tipos que tienen una propiedad con ese nombre.
     static func code(_ error: Error) -> String { audioErrorCode(error) }
 
-    static func openMessage(_ error: Error) -> String {
-        "No se pudo abrir la salida de audio (\(describe(error)))."
+    /// Fallo de audio como mensaje de estado (`audioError: CoreMessage?`): `detail` = causa del sistema sin frase y
+    /// `code` = código estable del fallo (`audioErrorCode(_:)`). El español de respaldo lo da `message`.
+    static func core(_ error: Error, code: String, message: (String) -> String) -> CoreMessage {
+        let d = describe(error)
+        return CoreMessage(code: code, message: message(d), args: ["detail": .string(d), "code": .string(Self.code(error))])
     }
 
-    static func playMessage(_ error: Error) -> String {
-        "No se pudo reproducir: la salida de audio no abre (\(describe(error)))."
+    /// `audio-open-failed`: la salida de audio no abre.
+    static func openError(_ error: Error) -> CoreMessage {
+        core(error, code: "audio-open-failed") { "No se pudo abrir la salida de audio (\($0))." }
     }
+
+    /// `audio-play-failed`: play sin salida de audio.
+    static func playError(_ error: Error) -> CoreMessage {
+        core(error, code: "audio-play-failed") { "No se pudo reproducir: la salida de audio no abre (\($0))." }
+    }
+
+    /// `audio-unavailable` desde un `CoreMessage` de `playError`.
+    static func playRPCError(_ error: Error, _ m: CoreMessage) -> RPCError { playRPCError(error, message: m.message) }
 
     /// `audio-unavailable` con el código en `args.code`.
     static func playRPCError(_ error: Error, message: String) -> RPCError {

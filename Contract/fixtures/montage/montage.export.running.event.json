@@ -1,5 +1,8 @@
 {
   "phase" : "running",
   "progress" : 0.40000000000000002,
-  "stage" : "Codificando el vídeo"
+  "stage" : {
+    "code" : "montage-stage-encoding",
+    "message" : "Codificando el vídeo"
+  }
 }

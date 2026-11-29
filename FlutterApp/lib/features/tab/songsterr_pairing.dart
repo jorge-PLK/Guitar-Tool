@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/tab/songsterr_pairing_row.dart';
 import 'package:toneforge/features/tab/songsterr_store.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
@@ -30,7 +32,8 @@ class SongsterrPairing extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: TfSpace.s10,
       children: <Widget>[
-        Text(l.tab_sheetPairingHelp, style: const TextStyle(color: TfColors.muted)),
+        Text(p == null ? l.tab_sheetPairingHelp : coreMessageText(l, p.intro),
+            style: const TextStyle(color: TfColors.muted)),
         Expanded(
           child: Align(
             alignment: Alignment.topCenter,
@@ -39,7 +42,9 @@ class SongsterrPairing extends ConsumerWidget {
         ),
         if (p != null && p.extraNames.isNotEmpty)
           Text(
-            l.tab_sheetExtraTracks(p.extraNames.join(', ')),
+            p.extraText == null
+                ? l.tab_sheetExtraTracks(p.extraNames.join(', '))
+                : coreMessageText(l, p.extraText!),
             style: const TextStyle(color: TfColors.muted),
           ),
         if (p != null && p.warnings.isNotEmpty) _Warnings(items: p.warnings),
@@ -94,7 +99,7 @@ class _Table extends StatelessWidget {
 class _Warnings extends StatelessWidget {
   const _Warnings({required this.items});
 
-  final List<String> items;
+  final List<CoreMessage> items;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +125,8 @@ class _Warnings extends StatelessWidget {
               children: <Widget>[
                 const TfIconView(TfIcon.exclamationmarkTriangle,
                     size: TfSize.font12, color: TfColors.accent),
-                Expanded(child: Text(items[i], style: const TextStyle(color: TfColors.text2))),
+                Expanded(child: Text(coreMessageText(AppLocalizations.of(context), items[i]),
+                    style: const TextStyle(color: TfColors.text2))),
               ],
             ),
           ),

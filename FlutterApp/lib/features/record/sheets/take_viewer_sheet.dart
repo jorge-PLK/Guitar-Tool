@@ -145,8 +145,8 @@ class TakeViewerSheet extends ConsumerWidget {
 
   /// Error del visor (TV:287): del núcleo (`message`, sin códigos propios del visor) o del audio de la toma.
   static String? _errorText(AppLocalizations l, TakeViewerState s) {
-    final String? audio = s.audioError;
-    if (audio != null) return audioErrorText(l, s.audioErrorCode, null) ?? l.takeview_errPrepare(audio);
+    final audio = s.audioError;
+    if (audio != null) return audioMessageText(l, audio, wrap: l.takeview_errPrepare);
     final e = s.error;
     if (e != null) return l.takeview_errPrepare(coreErrorText(l, e));
     if (s.video == TakeVideoState.error && s.videoMessage != null) return l.takeview_errPrepare(coreMessageText(l, s.videoMessage!));

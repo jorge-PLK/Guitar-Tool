@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/core_client.dart' show Json;
+import 'core_message.dart';
 
 // Métodos `takeview.*`, eventos `takeview.position` y `takeview.video`.
 // Los métodos de transporte devuelven [TakeViewSnapshot]. Params vacíos (`{}`) no tienen clase.
@@ -52,7 +53,6 @@ class TakeViewSnapshot {
     required this.epoch,
     required this.outputName,
     this.audioError,
-    this.audioErrorCode,
     this.video,
     this.videoWidth,
     this.videoHeight,
@@ -69,8 +69,7 @@ class TakeViewSnapshot {
         position: (j['position'] as num).toDouble(),
         epoch: j['epoch'] as int,
         outputName: j['outputName'] as String,
-        audioError: j['audioError'] as String?,
-        audioErrorCode: j['audioErrorCode'] as String?,
+        audioError: j['audioError'] == null ? null : CoreMessage.fromJson(j['audioError'] as Json),
         video: j['video'] == null ? null : TakeViewVideoStatus.fromJson(j['video'] as Json),
         videoWidth: j['videoWidth'] as int?,
         videoHeight: j['videoHeight'] as int?,
@@ -90,9 +89,8 @@ class TakeViewSnapshot {
   /// Sube en cada discontinuidad (play, pausa, seek, final).
   final int epoch;
   final String outputName;
-  final String? audioError;
-  /// `not-connected`, `sample-rate-mismatch`, `busy`, `unavailable`; otro valor o nulo: usa `audioError`.
-  final String? audioErrorCode;
+  /// `args.code`: `not-connected`, `sample-rate-mismatch`, `busy`, `unavailable`.
+  final CoreMessage? audioError;
   /// Swift TakeViewSnapshot.video `TakeVideoStatusInfo?`: nil = vídeo listo.
   final TakeViewVideoStatus? video;
   final int? videoWidth;
@@ -109,8 +107,7 @@ class TakeViewSnapshot {
         'position': position,
         'epoch': epoch,
         'outputName': outputName,
-        if (audioError != null) 'audioError': audioError,
-        if (audioErrorCode != null) 'audioErrorCode': audioErrorCode,
+        if (audioError != null) 'audioError': audioError!.toJson(),
         if (video != null) 'video': video!.toJson(),
         if (videoWidth != null) 'videoWidth': videoWidth,
         if (videoHeight != null) 'videoHeight': videoHeight,

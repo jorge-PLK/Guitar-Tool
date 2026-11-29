@@ -210,10 +210,12 @@ struct SongsterrWebBackend: SongsterrBackend {
 struct SongsterrIssueInfo: Codable, Sendable, Equatable {
     /// noResults | rateLimited | offline | formatChanged | invalidLink | other
     var kind: String
-    var message: String
+    /// Códigos `songsterr-issue-*` (noResults, rateLimited, offline, formatChanged, invalidLink, other y los `.other` conocidos:
+    /// `songsterr-issue-http{status}`, `-nothing-to-align`, `-no-beat-grid`, `songsterr-load-*`); `message` = español de respaldo.
+    var message: CoreMessage
     var canRetry: Bool
-    /// «Puedes transcribir el tema automáticamente.» cuando la hoja la enseña (Mac: `issueBox`); si no, ausente.
-    var suggestion: String?
+    /// `songsterr-suggest-automatic` («Puedes transcribir el tema automáticamente.») cuando la hoja la enseña; si no, ausente.
+    var suggestion: CoreMessage?
 
     init(_ issue: SongsterrIssue) {
         kind = switch issue {
@@ -224,7 +226,7 @@ struct SongsterrIssueInfo: Codable, Sendable, Equatable {
         case .invalidLink: "invalidLink"
         case .other: "other"
         }
-        message = issue.message
+        message = SongsterrSheet.message(for: issue)
         canRetry = issue.canRetry
         suggestion = issue.suggestsAutomatic && (issue == .noResults || !issue.canRetry)
             ? SongsterrSheet.automaticSuggestion : nil
@@ -283,8 +285,8 @@ struct SongsterrSoloRowInfo: Codable, Sendable {
     var clock: String
     var track: Int?
     var confidence: Double?
-    /// «82 %» o «sin medir»; ausente si no hay pista.
-    var confidenceText: String?
+    /// `songsterr-percent{n}` («82 %») o `songsterr-unmeasured` («sin medir»); ausente si no hay pista.
+    var confidenceText: CoreMessage?
     var choices: [SongsterrChoiceInfo]
 }
 
@@ -297,19 +299,21 @@ struct SongsterrSlotInfo: Codable, Sendable {
     var role: String
     var track: Int?
     var confidence: Double?
-    var confidenceText: String?
+    var confidenceText: CoreMessage?
     var choices: [SongsterrChoiceInfo]
     /// Solo el solista.
     var solos: [SongsterrSoloRowInfo]
 }
 
 struct SongsterrPairingInfo: Codable, Sendable {
-    var intro: String
+    /// `songsterr-pairing-intro`.
+    var intro: CoreMessage
     var slots: [SongsterrSlotInfo]
     var extraNames: [String]
-    /// «Pistas extra, sin stem: …»; ausente si no hay.
-    var extraText: String?
-    var warnings: [String]
+    /// `songsterr-extra-tracks{extra}` («Pistas extra, sin stem: …»); ausente si no hay.
+    var extraText: CoreMessage?
+    /// `songsterr-warning{detail}` (el aviso viene ya redactado de TabKit).
+    var warnings: [CoreMessage]
 }
 
 struct SongsterrSheetState: Codable, Sendable {
@@ -329,8 +333,8 @@ struct SongsterrSheetState: Codable, Sendable {
     var busy: Bool
     /// «Usar esta» disponible (hay resultado marcado con sus pistas).
     var canUse: Bool
-    /// Texto de espera en `stage == "working"`.
-    var workingText: String?
+    /// Texto de espera en `stage == "working"`: `songsterr-reading`, `-downloading`, `-aligning` o `songsterr-working{detail}`.
+    var workingText: CoreMessage?
     /// Fallo de la importación en `stage == "failed"`.
     var failure: SongsterrIssueInfo?
     var pairing: SongsterrPairingInfo?
@@ -350,14 +354,70 @@ struct SongsterrAssignParams: Decodable, Sendable {
 
 @MainActor
 final class SongsterrSheet {
-    nonisolated static let automaticSuggestion = "Puedes transcribir el tema automáticamente."
-    nonisolated static let pairingIntro = "Qué pista de Songsterr va con cada stem. La confianza es el parecido medido con el audio."
-    nonisolated static let readingText = "Leyendo Songsterr…"
-    nonisolated static let downloadingText = "Descargando pistas de Songsterr…"
+    nonisolated static let automaticSuggestion = CoreMessage(
+        code: "songsterr-suggest-automatic", message: "Puedes transcribir el tema automáticamente.")
+    nonisolated static let pairingIntro = CoreMessage(
+        code: "songsterr-pairing-intro",
+        message: "Qué pista de Songsterr va con cada stem. La confianza es el parecido medido con el audio.")
+    nonisolated static let readingText = CoreMessage(code: "songsterr-reading", message: "Leyendo Songsterr…")
+    nonisolated static let downloadingText = CoreMessage(code: "songsterr-downloading", message: "Descargando pistas de Songsterr…")
+    nonisolated static let aligningText = CoreMessage(code: "songsterr-aligning", message: "Alineando con el audio…")
+    nonisolated static let unmeasuredText = CoreMessage(code: "songsterr-unmeasured", message: "sin medir")
+    /// Textos `.other` de la importación que el núcleo mismo produce (se reconocen por texto para darles código).
+    nonisolated static let nothingToAlignText = "Ninguna pista de guitarra o bajo de Songsterr se pudo medir con el audio del tema."
+    nonisolated static let noBeatGridText = "El tema aún no tiene análisis de pulso."
+    private nonisolated static let httpIssuePrefix = "Songsterr respondió con el error "
+    private nonisolated static let pageHttpPrefix = "La página respondió con el error "
+
+    nonisolated static func percentMessage(_ v: Double) -> CoreMessage {
+        CoreMessage(code: "songsterr-percent", message: percent(v), args: ["n": .int(Int64((v * 100).rounded()))])
+    }
+
+    /// Mensaje con código de un `SongsterrIssue`. Los `.other(texto)` conocidos (error HTTP, carga de la página, alineación,
+    /// sin rejilla) tienen código propio; el resto sale como `songsterr-issue-other{detail}`.
+    nonisolated static func message(for issue: SongsterrIssue) -> CoreMessage {
+        let text = issue.message
+        switch issue {
+        case .noResults: return CoreMessage(code: "songsterr-issue-no-results", message: text)
+        case .rateLimited: return CoreMessage(code: "songsterr-issue-rate-limited", message: text)
+        case .offline: return CoreMessage(code: "songsterr-issue-offline", message: text)
+        case .formatChanged: return CoreMessage(code: "songsterr-issue-format-changed", message: text)
+        case .invalidLink: return CoreMessage(code: "songsterr-issue-invalid-link", message: text)
+        case .other(let m):
+            if m == nothingToAlignText { return CoreMessage(code: "songsterr-issue-nothing-to-align", message: m) }
+            if m == noBeatGridText { return CoreMessage(code: "songsterr-issue-no-beat-grid", message: m) }
+            if m.hasPrefix(httpIssuePrefix), let c = Int(m.dropFirst(httpIssuePrefix.count).dropLast()) {
+                return CoreMessage(code: "songsterr-issue-http", message: m, args: ["status": .int(Int64(c))])
+            }
+            if m.hasPrefix(pageHttpPrefix), let c = Int(m.dropFirst(pageHttpPrefix.count).dropLast()) {
+                return CoreMessage(code: "songsterr-load-http", message: m, args: ["status": .int(Int64(c))])
+            }
+            for e in [HiddenPageError.unsupported, .offline, .readyTimeout, .cancelled] where e.errorDescription == m {
+                let code = switch e {
+                case .unsupported: "songsterr-load-unsupported"
+                case .offline: "songsterr-load-offline"
+                case .readyTimeout: "songsterr-load-timeout"
+                default: "songsterr-load-cancelled"
+                }
+                return CoreMessage(code: code, message: m)
+            }
+            return CoreMessage(code: "songsterr-issue-other", message: m, args: ["detail": .string(m)])
+        }
+    }
+
+    /// Texto de espera que manda la importación (`input.progress`) como mensaje con código.
+    nonisolated static func workingMessage(_ text: String) -> CoreMessage {
+        switch text {
+        case downloadingText.message: downloadingText
+        case aligningText.message: aligningText
+        case readingText.message: readingText
+        default: CoreMessage(code: "songsterr-working", message: text, args: ["detail": .string(text)])
+        }
+    }
 
     enum Stage: Equatable {
         case choosing
-        case working(String)
+        case working(CoreMessage)
         case pairing
         case failed(SongsterrIssue)
     }
@@ -544,7 +604,7 @@ final class SongsterrSheet {
     nonisolated static func issue(for error: Error) -> SongsterrIssue {
         if error is SongsterrFormatError { return .formatChanged }
         if let a = error as? SongsterrAlignmentError, a == .nothingToAlign {
-            return .other("Ninguna pista de guitarra o bajo de Songsterr se pudo medir con el audio del tema.")
+            return .other(nothingToAlignText)
         }
         return SongsterrIssue(error)
     }
@@ -552,7 +612,7 @@ final class SongsterrSheet {
     private func runImport() async {
         guard let req = lastImport, let backend, let session = owner.session else { return }
         guard session.hasBeatGrid else {
-            stage = .failed(.other("El tema aún no tiene análisis de pulso."))
+            stage = .failed(.other(Self.noBeatGridText))
             push()
             return
         }
@@ -606,7 +666,7 @@ final class SongsterrSheet {
 
     private func setWorking(_ text: String) {
         guard case .working = stage else { return }
-        stage = .working(text)
+        stage = .working(Self.workingMessage(text))
         push()
     }
 
@@ -645,12 +705,14 @@ final class SongsterrSheet {
         owner.replaceScore(result.score)
         if let grid {
             do { try grid.save(to: session.layout.tabSongsterrGridFile) } catch {
-                throw RPCError(code: "internal", message: "No se pudo guardar la rejilla de Songsterr: \(error)")
+                throw RPCError(code: "songsterr-grid-save-failed", message: "No se pudo guardar la rejilla de Songsterr: \(error)",
+                               args: ["detail": .string("\(error)")])
             }
             session.songsterrGrid = grid
         }
         do { try await store.saveTabSource(choice, for: session.projectID) } catch {
-            throw RPCError(code: "internal", message: "No se pudo guardar la fuente: \(error)")
+            throw RPCError(code: "tab-source-save-failed", message: "No se pudo guardar la fuente: \(error)",
+                           args: ["detail": .string("\(error)")])
         }
         session.reload()
         ctl.refreshMetronome()
@@ -658,7 +720,7 @@ final class SongsterrSheet {
         _ = close()
         let opened = try await owner.open(projectId: session.projectID.uuidString)
         _ = opened
-        owner.setNotices(warnings)
+        owner.setNotices(warnings.map(Self.warning))
         return owner.state()
     }
 
@@ -722,6 +784,10 @@ final class SongsterrSheet {
         return tuning.reversed().map { names[(($0 % 12) + 12) % 12] }.joined(separator: " ")
     }
 
+    nonisolated static func warning(_ text: String) -> CoreMessage {
+        CoreMessage(code: "songsterr-warning", message: text, args: ["detail": .string(text)])
+    }
+
     nonisolated static func percent(_ v: Double) -> String { "\(Int((v * 100).rounded())) %" }
 
     private nonisolated static func choice(_ c: SongsterrTrackChoice) -> SongsterrChoiceInfo {
@@ -737,21 +803,23 @@ final class SongsterrSheet {
                 SongsterrSoloRowInfo(index: k, start: s.span.lowerBound, end: s.span.upperBound,
                                      clock: SongsterrImportPlan.clockText(s.span.lowerBound), track: s.track,
                                      confidence: s.confidence,
-                                     confidenceText: s.track == nil ? nil : (s.confidence.map(percent) ?? "sin medir"),
+                                     confidenceText: s.track == nil ? nil : (s.confidence.map(percentMessage) ?? unmeasuredText),
                                      choices: plan.soloChoices(for: slot.id, solo: k).map(choice))
             } : []
             return SongsterrSlotInfo(
                 stemId: slot.id, name: slot.name, kind: slot.kind.rawValue, role: lead ? "lead" : slot.role.rawValue,
                 track: lead ? nil : a?.track, confidence: lead ? nil : a?.confidence,
-                confidenceText: lead || a?.track == nil ? nil : (a?.confidence.map(percent) ?? "sin medir"),
+                confidenceText: lead || a?.track == nil ? nil : (a?.confidence.map(percentMessage) ?? unmeasuredText),
                 choices: lead ? [] : plan.choices(for: slot.id).map(choice), solos: solos)
         }
         let extra = plan.extraTracks.map { plan.tracks[$0].name }
         return SongsterrPairingInfo(
             intro: pairingIntro, slots: slots, extraNames: extra,
-            extraText: extra.isEmpty ? nil
-                : "Pistas extra, sin stem: \(extra.joined(separator: ", ")). Entran en la tablatura y en el .gp y solo suenan con «Oír transcripción».",
-            warnings: plan.warnings)
+            extraText: extra.isEmpty ? nil : CoreMessage(
+                code: "songsterr-extra-tracks",
+                message: "Pistas extra, sin stem: \(extra.joined(separator: ", ")). Entran en la tablatura y en el .gp y solo suenan con «Oír transcripción».",
+                args: ["extra": .string(extra.joined(separator: ", "))]),
+            warnings: plan.warnings.map(warning))
     }
 }
 

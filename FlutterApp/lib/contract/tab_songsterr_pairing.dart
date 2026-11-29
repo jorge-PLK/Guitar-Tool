@@ -12,18 +12,18 @@ final class SongsterrPairingInfo {
   });
 
   factory SongsterrPairingInfo.fromJson(Json j) => SongsterrPairingInfo(
-        intro: _s(j['intro']),
+        intro: CoreMessage.fromJson(j['intro'] as Json),
         slots: _items(j['slots'], SongsterrSlotInfo.fromJson),
         extraNames: _strs(j['extraNames']),
-        extraText: _sn(j['extraText']),
-        warnings: _strs(j['warnings']),
+        extraText: _opt(j['extraText'], CoreMessage.fromJson),
+        warnings: _items(j['warnings'], CoreMessage.fromJson),
       );
 
-  final String intro;
+  final CoreMessage intro;
   final List<SongsterrSlotInfo> slots;
   final List<String> extraNames;
-  final String? extraText;
-  final List<String> warnings;
+  final CoreMessage? extraText;
+  final List<CoreMessage> warnings;
 }
 
 /// `stemId` = `TabSource.id` (con guion); no coincide con los raw de `role`.
@@ -47,7 +47,7 @@ final class SongsterrSlotInfo {
         role: _enumOr(TabSongsterrRole.values, j['role'], TabSongsterrRole.unknown),
         track: _in(j['track']),
         confidence: _dn(j['confidence']),
-        confidenceText: _sn(j['confidenceText']),
+        confidenceText: _opt(j['confidenceText'], CoreMessage.fromJson),
         choices: _items(j['choices'], SongsterrChoiceInfo.fromJson),
         solos: _items(j['solos'], SongsterrSoloRowInfo.fromJson),
       );
@@ -58,7 +58,7 @@ final class SongsterrSlotInfo {
   final TabSongsterrRole role;
   final int? track;
   final double? confidence;
-  final String? confidenceText;
+  final CoreMessage? confidenceText;
   final List<SongsterrChoiceInfo> choices;
   /// Solo se rellena en el slot `lead`.
   final List<SongsterrSoloRowInfo> solos;
@@ -83,7 +83,7 @@ final class SongsterrSoloRowInfo {
         clock: _s(j['clock']),
         track: _in(j['track']),
         confidence: _dn(j['confidence']),
-        confidenceText: _sn(j['confidenceText']),
+        confidenceText: _opt(j['confidenceText'], CoreMessage.fromJson),
         choices: _items(j['choices'], SongsterrChoiceInfo.fromJson),
       );
 
@@ -93,7 +93,7 @@ final class SongsterrSoloRowInfo {
   final String clock;
   final int? track;
   final double? confidence;
-  final String? confidenceText;
+  final CoreMessage? confidenceText;
   final List<SongsterrChoiceInfo> choices;
 }
 

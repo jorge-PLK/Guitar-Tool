@@ -191,7 +191,9 @@ final class StudyEditsTests: XCTestCase {
         let failed = await waitFor { r.events.all("study.analysis").contains { $0["state"] as? String == "failed" } }
         XCTAssertTrue(failed)
         let f = r.events.all("study.analysis").first { $0["state"] as? String == "failed" }
-        XCTAssertEqual(f?["error"] as? String, "modelo roto")
+        let err = f?["error"] as? [String: Any]
+        XCTAssertEqual(err?["code"] as? String, "separation-failed")
+        XCTAssertEqual(err?["message"] as? String, "modelo roto")
         let failedSnap = try await ok(r, "study.snapshot")
         XCTAssertEqual(state(failedSnap), "failed")
         r.box.fail = nil
@@ -501,7 +503,11 @@ final class StudyEditsTests: XCTestCase {
         r.bridge.studyService.libraryEvent(.guitarSplitFailed(id, "Modelo de solista no disponible"))
         let last = r.events.all("study.guitars").last
         XCTAssertEqual(last?["state"] as? String, "failed")
-        XCTAssertEqual(last?["error"] as? String, "Modelo de solista no disponible")
+        // Un texto sin código cae en el código de la etapa, con el texto en `args.detail`.
+        let err = last?["error"] as? [String: Any]
+        XCTAssertEqual(err?["code"] as? String, "guitar-split-failed")
+        XCTAssertEqual(err?["message"] as? String, "Modelo de solista no disponible")
+        XCTAssertEqual((err?["args"] as? [String: Any])?["detail"] as? String, "Modelo de solista no disponible")
         let failEvent = await waitFor { r.events.all("study.state").count > mid }
         XCTAssertTrue(failEvent, "fallar pide study.state")
         snap = try await ok(r, "study.snapshot")

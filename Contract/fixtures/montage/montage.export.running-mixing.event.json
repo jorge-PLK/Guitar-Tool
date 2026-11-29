@@ -1,5 +1,8 @@
 {
   "phase" : "running",
   "progress" : 0.10000000000000001,
-  "stage" : "Mezclando el audio"
+  "stage" : {
+    "code" : "montage-stage-mixing",
+    "message" : "Mezclando el audio"
+  }
 }

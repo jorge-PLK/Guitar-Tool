@@ -47,7 +47,7 @@ final class MacRealMontageTests: XCTestCase {
         while ProcessInfo.processInfo.systemUptime < end, c.previewPhase != .ready, c.previewPhase != .error {
             try? await Task.sleep(nanoseconds: 50_000_000)
         }
-        print("REAL fase=\(c.previewPhase) error=\(c.previewError ?? "-") duración=\(c.previewDuration ?? -1)")
+        print("REAL fase=\(c.previewPhase) error=\(c.previewError?.message ?? "-") duración=\(c.previewDuration ?? -1)")
         XCTAssertEqual(c.previewPhase, .ready)
         try await Task.sleep(nanoseconds: 1_500_000_000)
         print("REAL still onPreviewFrame: \(sink.all.map { String(format: "pts %.0f luma %.1f", $0.pts, $0.luma) })")

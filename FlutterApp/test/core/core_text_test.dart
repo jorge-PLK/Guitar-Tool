@@ -196,6 +196,73 @@ void main() {
     });
   });
 
+  group('coreText 5.5d', () {
+    const withDetail = <String>[
+      'montage-preview-failed', 'montage-preview-video-failed', 'montage-preview-compose-failed',
+      'montage-audio-mix-failed', 'montage-audio-open-failed', 'audio-play-failed', 'audio-open-failed',
+      'montage-export-failed', 'montage-frame-read-failed', 'montage-frame-save-failed',
+    ];
+    const plain = <String>[
+      'montage-stage-mixing', 'montage-stage-encoding', 'montage-no-video-takes', 'montage-export-running',
+      'montage-videos-converting', 'montage-framing-pending', 'montage-take-no-video', 'montage-take-no-frame',
+    ];
+    test('con detail: traduce en es y en, y cae a message sin detail', () {
+      for (final c in withDetail) {
+        final e = coreText(en, c, message: 'MSG', args: {'detail': 'D'});
+        expect(e, contains('D'), reason: c);
+        expect(e, isNot('MSG'), reason: c);
+        expect(coreText(es, c, message: 'MSG', args: {'detail': 'D'}), isNot(e), reason: c);
+        expect(coreText(en, c, message: 'MSG'), 'MSG', reason: c);
+      }
+    });
+    test('sin args: traduce y no cae a message', () {
+      for (final c in plain) {
+        expect(coreText(en, c, message: 'MSG'), isNot('MSG'), reason: c);
+        expect(coreText(es, c, message: 'MSG'), isNot('MSG'), reason: c);
+      }
+      expect(coreText(en, 'montage-stage-encoding'), 'Encoding the video');
+    });
+    test('framing-failed devuelve detail y audioMessageText prefiere args.code', () {
+      expect(coreText(es, 'montage-framing-failed', args: {'detail': 'sin vídeo'}), 'sin vídeo');
+    });
+  });
+
+  group('coreText 5.5c1', () {
+    const withDetail = <String>[
+      'study-sections-save-failed', 'study-save-failed', 'study-names-save-failed',
+      'study-guitar-options-save-failed', 'separation-invalid-input',
+    ];
+    const plain = <String>[
+      'backing-no-stems', 'guitar-lead-model-unavailable', 'separation-helper-missing', 'separation-not-finished',
+    ];
+    test('con detail: traduce y cae a message sin detail', () {
+      for (final c in withDetail) {
+        final e = coreText(en, c, message: 'MSG', args: {'detail': 'D'});
+        expect(e, contains('D'), reason: c);
+        expect(coreText(es, c, message: 'MSG', args: {'detail': 'D'}), isNot(e), reason: c);
+        expect(coreText(en, c, message: 'MSG'), 'MSG', reason: c);
+      }
+    });
+    test('sin args: traduce', () {
+      for (final c in plain) {
+        expect(coreText(en, c, message: 'MSG'), isNot('MSG'), reason: c);
+        expect(coreText(es, c, message: 'MSG'), isNot('MSG'), reason: c);
+      }
+      expect(coreText(es, 'guitar-lead-model-unavailable', args: {'detail': 'x'}), 'Modelo de solista no disponible: x');
+    });
+    test('modelos y separación con args', () {
+      expect(coreText(es, 'model-unavailable-http', args: {'modelName': 'M', 'status': '404'}),
+          'No se pudo descargar el modelo «M» (HTTP 404).');
+      expect(coreText(en, 'model-unavailable-offline', args: {'modelName': 'M'}), contains('M'));
+      expect(coreText(en, 'model-unavailable', args: {'modelName': 'M', 'detail': 'D'}), contains('D'));
+      expect(coreText(es, 'separation-memory-limit', args: {'gb': '10'}), 'La separación superó el límite de memoria (10 GB).');
+      expect(coreText(es, 'separation-helper-failed', args: {'code': '3'}), 'El helper de separación falló (código 3).');
+      expect(coreText(es, 'separation-helper-failed', args: {'code': '3', 'tail': 'x'}),
+          'El helper de separación falló (código 3). x');
+      expect(coreText(en, 'model-unavailable-http', message: 'MSG', args: {'modelName': 'M'}), 'MSG');
+    });
+  });
+
   group('atajos', () {
     test('coreErrorText usa code, message y args', () {
       expect(coreErrorText(es, const CoreError('trash-failed', 'x', {'detail': 'd'})), es.error_trashFailed('d'));

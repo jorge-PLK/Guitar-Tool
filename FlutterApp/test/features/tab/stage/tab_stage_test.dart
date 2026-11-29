@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
 import 'package:toneforge/core/core_providers.dart';
 import 'package:toneforge/core/mock_core.dart';
@@ -63,7 +64,7 @@ TabStoreState stateOf(TabPhase phase, {List<TabTrackInfo> tracks = const [], Str
       tab: TabState(
         projectId: projectId,
         phase: phase,
-        error: error,
+        error: error == null ? null : CoreMessage(code: 'tab-failed', message: error),
         tracks: tracks,
         notices: const [],
         canUndo: false,

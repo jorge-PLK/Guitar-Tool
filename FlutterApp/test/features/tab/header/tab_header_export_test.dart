@@ -102,7 +102,7 @@ void main() {
     final r = await _boot(tester,
         prepare: (c) => c.failWith('tab.export', const CoreError('internal', 'disco lleno')));
     await _export(tester);
-    expect(r.container.read(tabStoreProvider).flash, 'No se pudo exportar: disco lleno');
+    expect(r.container.read(tabStoreProvider).flash?.message, 'No se pudo exportar: disco lleno');
     await tester.pump(const Duration(seconds: 4));
   });
 }

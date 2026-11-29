@@ -90,7 +90,7 @@ final class SongsterrSheetState {
         linkIssue: _opt(j['linkIssue'], SongsterrIssueInfo.fromJson),
         busy: _b(j['busy']),
         canUse: _b(j['canUse']),
-        workingText: _sn(j['workingText']),
+        workingText: _opt(j['workingText'], CoreMessage.fromJson),
         failure: _opt(j['failure'], SongsterrIssueInfo.fromJson),
         pairing: _opt(j['pairing'], SongsterrPairingInfo.fromJson),
       );
@@ -109,7 +109,7 @@ final class SongsterrSheetState {
   final bool busy;
   final bool canUse;
   /// Con `working`.
-  final String? workingText;
+  final CoreMessage? workingText;
   /// Con `failed`.
   final SongsterrIssueInfo? failure;
   /// Con `pairing`.
@@ -146,15 +146,15 @@ final class SongsterrIssueInfo {
           j['kind'],
           TabSongsterrIssueKind.unknown,
         ),
-        message: _s(j['message']),
+        message: CoreMessage.fromJson(j['message'] as Json),
         canRetry: _b(j['canRetry']),
-        suggestion: _sn(j['suggestion']),
+        suggestion: _opt(j['suggestion'], CoreMessage.fromJson),
       );
 
   final TabSongsterrIssueKind kind;
-  final String message;
+  final CoreMessage message;
   final bool canRetry;
-  final String? suggestion;
+  final CoreMessage? suggestion;
 }
 
 final class SongsterrResultInfo {

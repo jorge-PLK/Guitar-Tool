@@ -6,7 +6,7 @@ extension TabService {
     nonisolated func register(on router: Router) {
         router.register("tab.open") { [self] (p: TabOpenParams) -> TabState in try await open(projectId: p.projectId) }
         router.register("tab.state") { [self] (_: Empty) -> TabState in
-            guard await isOpen else { throw RPCError(code: "not-open", message: "No hay ninguna tablatura abierta.") }
+            guard await isOpen else { throw TabService.notOpenError }
             return await state()
         }
         router.register("tab.close") { [self] (_: Empty) -> Empty in await close(); return Empty() }
@@ -14,7 +14,7 @@ extension TabService {
         registerSongsterr(on: router)
         router.register("tab.score") { [self] (p: TabTrackParams) -> TabScoreResult in try await scoreJSON(track: p.track) }
         router.register("tab.selectTrack") { [self] (p: TabTrackParams) -> TabState in
-            guard let t = p.track else { throw RPCError(code: "bad-params", message: "Falta «track».") }
+            guard let t = p.track else { throw TabService.missingTrackError }
             return try await selectTrack(t)
         }
         router.register("tab.transcribe") { [self] (p: TabTrackParams) -> TabQueuedResult in try await transcribe(track: p.track) }
@@ -43,17 +43,17 @@ extension TabService {
         // Estático: no exige proyecto ni tablatura abierta.
         router.register("tab.keyMap") { [self] (_: Empty) -> TabKeyMapResult in await keyMap() }
         router.register("tab.toggleMute") { [self] (p: TabTrackParams) -> TabState in
-            guard let t = p.track else { throw RPCError(code: "bad-params", message: "Falta «track».") }
+            guard let t = p.track else { throw TabService.missingTrackError }
             try await toggleMute(trackID: t)
             return await state()
         }
         router.register("tab.toggleSolo") { [self] (p: TabTrackParams) -> TabState in
-            guard let t = p.track else { throw RPCError(code: "bad-params", message: "Falta «track».") }
+            guard let t = p.track else { throw TabService.missingTrackError }
             try await toggleSolo(trackID: t)
             return await state()
         }
         router.register("tab.setListening") { [self] (p: TabListeningParams) -> TabState in
-            guard let t = p.track else { throw RPCError(code: "bad-params", message: "Falta «track».") }
+            guard let t = p.track else { throw TabService.missingTrackError }
             try await requireOpen()
             await setListening(p.on, trackID: t)
             return await state()
@@ -70,7 +70,7 @@ extension TabService {
     }
 
     func requireOpen() throws {
-        guard isOpen else { throw RPCError(code: "not-open", message: "No hay ninguna tablatura abierta.") }
+        guard isOpen else { throw Self.notOpenError }
     }
 }
 

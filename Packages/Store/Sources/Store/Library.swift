@@ -74,6 +74,41 @@ public protocol StudyAnalyzing: Sendable {
 
 // MARK: - Tipos públicos
 
+/// Error de una etapa de la cola que sabe decir su código estable y sus datos (lo conforman los errores tipados del
+/// analizador y del separador de guitarras en AppCore).
+public protocol CodedFailure: Error {
+    /// Código kebab-case de la interfaz (p. ej. `guitar-lead-model-unavailable`).
+    var failureCode: String { get }
+    /// Datos variables del mensaje (texto o números ya en texto).
+    var failureArgs: [String: String] { get }
+}
+
+/// Fallo de análisis o de guitarras que llega a la interfaz: el texto de siempre más, si el error era tipado, su código y
+/// `args`. Sin código (error del sistema o proyecto viejo) la interfaz usa `analysis-failed` / `guitar-split-failed` con
+/// `args.detail` = `message`. No se persiste. Un literal de texto es un fallo sin código.
+public struct LibraryFailure: Sendable, Equatable, ExpressibleByStringLiteral {
+    public var message: String
+    public var code: String?
+    public var args: [String: String]
+
+    public init(message: String, code: String? = nil, args: [String: String] = [:]) {
+        self.message = message
+        self.code = code
+        self.args = args
+    }
+
+    public init(stringLiteral value: String) { self.init(message: value) }
+
+    /// `error.localizedDescription` más el código y los datos si el error es un `CodedFailure`.
+    public init(_ error: Error) {
+        if let c = error as? CodedFailure {
+            self.init(message: error.localizedDescription, code: c.failureCode, args: c.failureArgs)
+        } else {
+            self.init(message: error.localizedDescription)
+        }
+    }
+}
+
 /// Estado del análisis de estudio de un proyecto.
 public enum AnalysisState: Sendable, Equatable {
     /// Sin análisis (o sin analizador / sin separación terminada).
@@ -81,7 +116,7 @@ public enum AnalysisState: Sendable, Equatable {
     /// En cola o en marcha.
     case analyzing
     case ready
-    case failed(String)
+    case failed(LibraryFailure)
 }
 
 public enum LibraryError: Error, Equatable, Sendable {
@@ -107,13 +142,13 @@ public enum LibraryEvent: Sendable, Equatable {
     case separationStarted(UUID)
     case separationProgress(UUID, Double)
     case separationFinished(UUID)
-    case separationFailed(UUID, String)
+    case separationFailed(UUID, LibraryFailure)
     case separationCancelled(UUID)
     /// Análisis de estudio en la cola posterior a la separación (misma cola de uno en uno).
     case analysisQueued(UUID)
     case analysisStarted(UUID)
     case analysisFinished(UUID)
-    case analysisFailed(UUID, String)
+    case analysisFailed(UUID, LibraryFailure)
     /// Se midió el nivel de los stems (`Stem.isEmpty` y `levelMeasured` actualizados en `project.json`).
     case stemsMeasured(UUID)
     case rateMigrationStarted(UUID)
@@ -129,7 +164,7 @@ public enum LibraryEvent: Sendable, Equatable {
     case guitarSplitQueued(UUID)
     case guitarSplitStarted(UUID)
     case guitarSplitFinished(UUID)
-    case guitarSplitFailed(UUID, String)
+    case guitarSplitFailed(UUID, LibraryFailure)
 }
 
 public enum RelocationMode: Sendable {
@@ -452,7 +487,7 @@ public actor Library {
 
     private func runSeparation(_ id: UUID) async {
         let cont = continuation
-        var failure: String?
+        var failure: LibraryFailure?
         var folder: URL?
         do {
             if let m = migrations[id] { await m.value }
@@ -493,7 +528,7 @@ public actor Library {
                 }
             }
         } catch {
-            if !cancelRequested.contains(id) && !shuttingDown { failure = error.localizedDescription }
+            if !cancelRequested.contains(id) && !shuttingDown { failure = LibraryFailure(error) }
         }
 
         if cancelRequested.remove(id) != nil {
@@ -502,8 +537,9 @@ public actor Library {
             cont.yield(.separationCancelled(id))
         } else if let failure {
             if let f = folder { FileOps.removeIfExists(ProjectLayout(folder: f).stemsPartialDir) }
-            _ = try? await mutate(id) { $0.separation = SeparationState(state: .failed, error: failure, errorCode: Library.separationFailedCode,
-                                                                     errorArgs: ["detail": failure]) }
+            _ = try? await mutate(id) { $0.separation = SeparationState(
+                state: .failed, error: failure.message, errorCode: failure.code ?? Library.separationFailedCode,
+                errorArgs: failure.code == nil ? ["detail": failure.message] : failure.args) }
             cont.yield(.separationFailed(id, failure))
         }
         for w in cancelWaiters.removeValue(forKey: id) ?? [] { w.resume() }
@@ -861,7 +897,7 @@ public actor Library {
                 project = try await measureStems(id, folder: folder)
             }
         } catch {
-            if analyzer != nil { cont.yield(.analysisFailed(id, error.localizedDescription)) }
+            if analyzer != nil { cont.yield(.analysisFailed(id, LibraryFailure(error))) }
             return
         }
         // Orden: niveles → guitarras → análisis.
@@ -880,7 +916,7 @@ public actor Library {
                 }
                 cont.yield(.analysisFinished(id))
             } catch {
-                cont.yield(.analysisFailed(id, error.localizedDescription))
+                cont.yield(.analysisFailed(id, LibraryFailure(error)))
             }
         }
     }
@@ -1016,8 +1052,9 @@ public actor Library {
             return updated
         } catch {
             guitarSplitFailed.insert(id)
-            guitarStates[id] = .failed(error.localizedDescription)
-            cont.yield(.guitarSplitFailed(id, error.localizedDescription))
+            let failure = LibraryFailure(error)
+            guitarStates[id] = .failed(failure)
+            cont.yield(.guitarSplitFailed(id, failure))
             return project
         }
     }

@@ -59,9 +59,9 @@ struct StudyTransport: Codable, Sendable {
     var masterGainDB: Double
     var channels: [StudyChannel]
     var anySolo: Bool
-    var audioError: String?
-    /// `not-connected` | `sample-rate-mismatch` | `busy` | `unavailable`; nil si `audioError` es nil.
-    var audioErrorCode: String?
+    /// `audio-open-failed` | `audio-play-failed` con `args.detail` y `args.code` (`not-connected` | `sample-rate-mismatch` |
+    /// `busy` | `unavailable`); nil si no hay fallo.
+    var audioError: CoreMessage?
     /// Nombre del aparato de salida (8.6d-C): igual que `study.open.audio.outputName`; ya al abrir también en Windows (8.6d-A).
     var outputName: String
 }
@@ -130,7 +130,8 @@ struct StudyKey: Codable, Sendable {
 
 struct StudyAnalysisInfo: Codable, Sendable {
     var state: String
-    var error: String?
+    /// `analysis-failed` (`args.detail`), `model-unavailable-*`, `separation-not-finished`; nil si no falló.
+    var error: CoreMessage?
     var beats: [Double]
     var downbeats: [Double]
     var bpm: Double?
@@ -178,7 +179,8 @@ struct StudyOpenResult: Codable, Sendable {
     var artist: String?
     var duration: Double
     var sampleRate: Double
-    var loadError: String?
+    /// `load-stems-failed` (`args.detail`); nil si cargó.
+    var loadError: CoreMessage?
     var audio: StudyAudioInfo
     var transport: StudyTransport
     var emptyStems: [StudyEmptyStem]
@@ -484,7 +486,7 @@ final class StudyService {
             metronome: StudyMetronome(on: p.metronomeOn, gainDB: p.metronomeGainDB, available: s.hasBeatGrid),
             loop: c.loop.map { StudyLoop(start: $0.lowerBound, end: $0.upperBound, name: c.loopName, span: c.loopIsSpan) },
             masterGainDB: c.masterGainDB, channels: channels(s), anySolo: c.anyStemSolo, audioError: c.audioError,
-            audioErrorCode: c.audioErrorCode, outputName: c.audio.outputName)
+            outputName: c.audio.outputName)
     }
 
     func snapshot(_ s: StudySession, _ c: BackingController) -> StudyOpenResult {

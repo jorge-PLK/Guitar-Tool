@@ -107,12 +107,12 @@ MockCore _core({Json? open, CoreError? openError}) {
   return core;
 }
 
-Widget _app(ProviderContainer container) => UncontrolledProviderScope(
+Widget _app(ProviderContainer container, {Locale locale = const Locale('es')}) => UncontrolledProviderScope(
       container: container,
       child: WidgetsApp(
         color: TfColors.bg,
         debugShowCheckedModeBanner: false,
-        locale: const Locale('es'),
+        locale: locale,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         pageRouteBuilder: <T>(RouteSettings s, WidgetBuilder b) =>
@@ -131,12 +131,13 @@ Future<void> _settle(WidgetTester t) async {
   }
 }
 
-Future<void> _pump(WidgetTester t, MockCore core, {bool select = true, Size size = const Size(1440, 900)}) async {
+Future<void> _pump(WidgetTester t, MockCore core,
+    {bool select = true, Size size = const Size(1440, 900), Locale locale = const Locale('es')}) async {
   await t.runAsync(loadTfFonts);
   setTestSurface(t, size);
   final ProviderContainer c = _container(core);
   if (select) c.read(selectedProjectProvider.notifier).select(_pid);
-  await t.pumpWidget(_app(c));
+  await t.pumpWidget(_app(c, locale: locale));
   await _settle(t);
 }
 
@@ -370,18 +371,37 @@ void main() {
     await _golden(t, 'montage_screen_export_failed');
   });
 
+  testWidgets('fallo de exportación traducido al inglés por código', (t) async {
+    await _pump(t, _core(open: _fx('open.export-failed.result')), locale: const Locale('en'));
+    expect(find.textContaining('Could not export the video ('), findsOneWidget);
+    expect(find.textContaining('No se pudo exportar'), findsNothing);
+  });
+
+  testWidgets('etapa de exportación traducida (es y en)', (t) async {
+    await _pump(t, _core(open: _fx('open.exporting.result')));
+    expect(find.textContaining('Codificando el vídeo'), findsOneWidget);
+  });
+
+  testWidgets('etapa de exportación traducida al inglés', (t) async {
+    await _pump(t, _core(open: _fx('open.exporting.result')), locale: const Locale('en'));
+    expect(find.textContaining('Encoding the video'), findsOneWidget);
+  });
+
   testWidgets('aviso de audio del transporte', (t) async {
     final Json open = _ready();
-    final Json transport = Map<String, Object?>.from(open['transport']! as Map)..['audioError'] = 'Sin salida de audio';
+    final Json transport = Map<String, Object?>.from(open['transport']! as Map)..['audioError'] = <String, Object?>{'code': 'montage-audio-open-failed', 'message': 'Sin salida de audio', 'args': <String, Object?>{'detail': 'x'}};
     await _pump(t, _core(open: <String, Object?>{...open, 'transport': transport}));
-    expect(find.text('Sin salida de audio'), findsOneWidget);
+    expect(find.textContaining('No se pudo abrir el audio de la vista previa (x)'), findsOneWidget);
   });
 
   testWidgets('aviso de audio con código: texto localizado, no el crudo', (t) async {
     final Json open = _ready();
     final Json transport = Map<String, Object?>.from(open['transport']! as Map)
-      ..['audioError'] = 'notConnected("uid")'
-      ..['audioErrorCode'] = 'not-connected';
+      ..['audioError'] = <String, Object?>{
+        'code': 'audio-play-failed',
+        'message': 'notConnected("uid")',
+        'args': <String, Object?>{'detail': 'notConnected("uid")', 'code': 'not-connected'},
+      };
     await _pump(t, _core(open: <String, Object?>{...open, 'transport': transport}));
     expect(find.textContaining('la salida de audio no está conectada'), findsOneWidget);
     expect(find.textContaining('notConnected'), findsNothing);

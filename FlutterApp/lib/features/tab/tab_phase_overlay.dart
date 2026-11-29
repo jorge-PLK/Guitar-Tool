@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:toneforge/contract/tab.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/backing/study_store.dart';
 import 'package:toneforge/features/tab/songsterr_store.dart';
 import 'package:toneforge/features/tab/tab_store.dart';
@@ -110,7 +111,8 @@ class TabPhaseOverlay extends ConsumerWidget {
       case TabPhase.empty:
         return _message(l.tab_emptyTitle, l.tab_emptyBody);
       case TabPhase.failed:
-        return _message(l.tab_failedTitle, tab?.error ?? '');
+        final err = tab?.error;
+        return _message(l.tab_failedTitle, err == null ? '' : coreMessageText(l, err));
       case TabPhase.unknown:
       case null:
         return const SizedBox.shrink();

@@ -1,4 +1,7 @@
 {
-  "code" : "bad-params",
+  "args" : {
+    "op" : "nope"
+  },
+  "code" : "tab-unknown-edit-op",
   "message" : "Operación de edición desconocida: nope."
 }

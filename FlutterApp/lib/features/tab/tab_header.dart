@@ -1,7 +1,9 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:toneforge/contract/core_message.dart';
 import 'package:toneforge/contract/tab.dart';
+import 'package:toneforge/core/core_text.dart';
 import 'package:toneforge/features/backing/study_store.dart';
 import 'package:toneforge/features/tab/tab_canvas_controller.dart';
 import 'package:toneforge/features/tab/tab_source_menu.dart';
@@ -40,7 +42,9 @@ Future<void> runTabExport(WidgetRef ref, AppLocalizations l) async {
   // `saved:false` (sin ruta no llega a pasar) = nada que avisar; un fallo llega como error.
   if (r == null) {
     final e = ref.read(tabStoreProvider).error;
-    store.showFlash(l.tab_flashExportFailed(e?.message ?? ''));
+    // Aviso de la interfaz (no viene del núcleo): su texto ya va traducido en `message`.
+    final detail = e == null ? '' : coreErrorText(l, e);
+    store.showFlash(CoreMessage(code: 'ui-tab-export-failed', message: l.tab_flashExportFailed(detail)));
   }
 }
 
