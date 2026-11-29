@@ -161,6 +161,15 @@ struct ModelResolver: Sendable {
         }
     }
 
+    /// `models.download`: en Windows un modelo de `neverDownloaded` sin copia local ni instalado lanza `missingLocally`
+    /// (`model-missing-local`). Devuelve `true` si ya está disponible en una carpeta local (nada que descargar).
+    func ensureDownloadable(_ id: String) async throws -> Bool {
+        guard windowsLayout, Self.neverDownloaded.contains(id) else { return false }
+        if localModel(id) != nil { return true }
+        if case .installed = await store.state(id) { return true }
+        throw missingLocally(id)
+    }
+
     /// Error de un modelo sin descarga que no está en ninguna ruta: nombra donde copiarlo (`<exe>\models\<carpeta>`).
     func missingLocally(_ id: String) -> ModelUnavailableError {
         let folder = Self.developmentFolders(for: id, physicalMemory: physicalMemory).first ?? id

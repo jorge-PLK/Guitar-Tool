@@ -243,14 +243,18 @@ final class SettingsService: @unchecked Sendable {
 
     init(profile: ProfileStore, jobs: JobEngine, activeFolder: ProjectsRoot, modelsRoot: URL,
          environment: [String: String] = ProcessInfo.processInfo.environment,
-         cameras: (any SettingsCameraProviding)? = nil, downloader: (any ModelDownloading)? = nil) {
+         cameras: (any SettingsCameraProviding)? = nil, downloader: (any ModelDownloading)? = nil,
+         windowsLayout: Bool? = nil, executableDirectory: URL? = nil) {
         self.profile = profile
         self.jobs = jobs
         self.activeFolder = activeFolder
         let store = downloader.map { ModelStore(root: modelsRoot, downloader: $0, bundleResourceDirectory: Bundle.main.resourceURL) }
             ?? ModelStore(root: modelsRoot, bundleResourceDirectory: Bundle.main.resourceURL)
         self.store = store
-        self.resolver = ModelResolver(store: store, environment: environment)
+        var resolver = ModelResolver(store: store, environment: environment)
+        if let windowsLayout { resolver.windowsLayout = windowsLayout }
+        if let executableDirectory { resolver.executableDirectory = executableDirectory }
+        self.resolver = resolver
         self.cameraOverride = cameras
     }
 
@@ -374,6 +378,11 @@ final class SettingsService: @unchecked Sendable {
     /// `ModelStore.ensureInstalled` (descarga, verifica, instala). Progreso por `models.progress`; fin por `models.changed`.
     private func modelsDownload(_ id: String?) async throws -> SJ {
         try checkModel(id)
+        // Windows: bs_roformer nunca se descarga (mismo criterio que `ModelResolver.resolve`).
+        let localCopy: Bool
+        do { localCopy = try await resolver.ensureDownloadable(Self.modelID) } catch let e as ModelUnavailableError {
+            throw RPCError(code: e.failureCode, message: e.errorDescription ?? "\(e)", args: e.failureArgs.mapValues { .string($0) })
+        }
         let started = sinkLock.withLock { downloading.insert(Self.modelID).inserted }
         guard started else { return .obj(["started": .bool(false)]) }
         let id = Self.modelID
@@ -381,8 +390,10 @@ final class SettingsService: @unchecked Sendable {
             var failure = SJ.null
             let last = ProgressGate()
             do {
-                _ = try await store.ensureInstalled(id) { [self] f in
-                    if last.pass(f) { emit("models.progress", ModelProgress(id: id, fraction: f)) }
+                if !localCopy {
+                    _ = try await store.ensureInstalled(id) { [self] f in
+                        if last.pass(f) { emit("models.progress", ModelProgress(id: id, fraction: f)) }
+                    }
                 }
             } catch let e {
                 let text = (e as? LocalizedError)?.errorDescription ?? "\(e)"

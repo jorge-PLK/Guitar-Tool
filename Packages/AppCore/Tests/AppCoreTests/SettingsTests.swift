@@ -60,7 +60,8 @@ private struct SRig {
         SettingsCameraFormat(width: 1920, height: 1080, frameRates: [SettingsFrameRange(min: 30, max: 60)]),
         SettingsCameraFormat(width: 3840, height: 2160, frameRates: [SettingsFrameRange(min: 24, max: 30)])])
 
-    init(cameras list: [SettingsCamera] = [SRig.webcam, SRig.phone], environment: [String: String] = [:], downloader: (any ModelDownloading)? = nil) throws {
+    init(cameras list: [SettingsCamera] = [SRig.webcam, SRig.phone], environment: [String: String] = [:], downloader: (any ModelDownloading)? = nil,
+         windowsLayout: Bool? = nil, executableDirectory: URL? = nil) throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("appcore-settings-\(UUID().uuidString)", isDirectory: true)
         projects = dir.appendingPathComponent("Projects", isDirectory: true)
         support = dir.appendingPathComponent("Support", isDirectory: true)
@@ -71,7 +72,8 @@ private struct SRig {
         cameras = SimulatedSettingsCameras(cameras: list)
         service = SettingsService(profile: ProfileStore(url: support.appendingPathComponent("profile.json")), jobs: jobs,
                                   activeFolder: jobs.root, modelsRoot: support.appendingPathComponent("Models"),
-                                  environment: environment, cameras: cameras, downloader: downloader)
+                                  environment: environment, cameras: cameras, downloader: downloader,
+                                  windowsLayout: windowsLayout, executableDirectory: executableDirectory)
         let sink = events
         service.setSink { sink.add($0) }
         service.register(on: router)
@@ -432,6 +434,35 @@ final class SettingsTests: XCTestCase {
         let again = await rig.result("models.download", "{}")
         XCTAssertEqual(again["started"] as? Bool, true)
         XCTAssertEqual(rig.events.named("models.changed").count >= 1, true)
+    }
+
+    func testModelsDownloadNeverDownloadsSeparatorOnWindows() async throws {
+        let exe = FileManager.default.temporaryDirectory.appendingPathComponent("exe-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: exe) }
+        let fake = FakeDownloader()
+        let rig = try SRig(downloader: fake, windowsLayout: true, executableDirectory: exe)
+        defer { rig.cleanup() }
+        // Sin copia local: model-missing-local con modelName y path, y ni un intento de descarga.
+        let r = await rig.call("models.download", "{}")
+        let err = try XCTUnwrap(r["error"] as? [String: Any], "\(r)")
+        XCTAssertEqual(err["code"] as? String, "model-missing-local")
+        let args = try XCTUnwrap(err["args"] as? [String: Any])
+        XCTAssertEqual(args["path"] as? String, exe.appendingPathComponent("models/bs_roformer/model.onnx").path)
+        XCTAssertFalse((args["modelName"] as? String ?? "").isEmpty)
+        XCTAssertEqual(fake.calls, 0)
+        // Con copia junto al exe: termina instalado (carpeta) sin descargar.
+        let dir = exe.appendingPathComponent("models/bs_roformer", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data([1]).write(to: dir.appendingPathComponent("model.onnx"))
+        let ok = await rig.result("models.download", "{}")
+        XCTAssertEqual(ok["started"] as? Bool, true)
+        for _ in 0..<500 where rig.events.named("models.changed").isEmpty { try await Task.sleep(nanoseconds: 10_000_000) }
+        let changed = try XCTUnwrap(rig.events.named("models.changed").last)
+        XCTAssertTrue((changed["error"] is NSNull) || changed["error"] == nil, "\(changed)")
+        let m = try XCTUnwrap((changed["models"] as? [[String: Any]])?.first)
+        XCTAssertEqual(m["state"] as? String, "installed")
+        XCTAssertEqual(m["source"] as? String, "folder")
+        XCTAssertEqual(fake.calls, 0)
     }
 
     func testDisconnectedChosenCamera() async throws {
