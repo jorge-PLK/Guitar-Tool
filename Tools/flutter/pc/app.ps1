@@ -11,12 +11,13 @@ $sepDest = Join-Path $Repo "Packages\StemKit\.build\pcx64\release"
 New-Item -ItemType Directory -Force $sepDest | Out-Null
 Copy-Item (Join-Path $sepBin "tf-separate.exe") $sepDest -Force
 Set-FlutterEnv
+# El install de CMake copia junto al .exe las DLL de core.ps1 (AppCoreFFI, runtime de Swift, ORT, DirectML) y Resources.
+$env:TF_CORE_DIR = $Stage
 Set-Location $App
 & $Flutter build windows --release 2>&1 | ForEach-Object { "$_" }
 if ($LASTEXITCODE -ne 0) { Stop-Step 1 "flutter build windows" }
 $exe = Get-Item $AppExe -ErrorAction SilentlyContinue
 if (-not $exe) { Stop-Step 1 "no hay .exe en $ReleaseDir" }
-Get-ChildItem $Stage -Filter *.dll | Copy-Item -Destination $ReleaseDir -Force
 $core = Get-Item (Join-Path $ReleaseDir "AppCoreFFI.dll") -ErrorAction SilentlyContinue
 if (-not $core) { Stop-Step 1 "AppCoreFFI.dll no quedo junto al exe" }
 Write-Output "TF:exe $($exe.FullName) $($exe.LastWriteTime.ToString('yyyy-MM-dd HH:mm:ss'))"

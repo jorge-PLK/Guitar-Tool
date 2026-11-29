@@ -144,6 +144,24 @@ else()
   message(WARNING "tf-separate.exe no encontrado: sin separador en el paquete (pasa -DTF_SEPARATE_EXE=<ruta>)")
 endif()
 
+# Nucleo (AppCoreFFI.dll) y su cierre de DLL: runtime de Swift, ONNX Runtime y DirectML. Los deja Tools/flutter/pc/core.ps1
+# (swift build --product AppCoreFFI + cierre transitivo de importaciones) en una carpeta; se indica con la variable de
+# entorno TF_CORE_DIR o -DTF_CORE_DIR=...; app.ps1 la define con la carpeta de salida de core.ps1 (<P9>\f7core en el PC).
+# Por defecto Temp/core-win del repo (no versionada) para builds manuales.
+if(NOT TF_CORE_DIR)
+  if(DEFINED ENV{TF_CORE_DIR})
+    set(TF_CORE_DIR "$ENV{TF_CORE_DIR}")
+  else()
+    set(TF_CORE_DIR "${TF_REPO_ROOT}/Temp/core-win")
+  endif()
+endif()
+file(TO_CMAKE_PATH "${TF_CORE_DIR}" TF_CORE_DIR)
+if(NOT EXISTS "${TF_CORE_DIR}/AppCoreFFI.dll")
+  message(FATAL_ERROR "Falta ${TF_CORE_DIR}/AppCoreFFI.dll; lanza Tools/flutter/pc.sh core (o define TF_CORE_DIR)")
+endif()
+file(GLOB TF_CORE_DLLS "${TF_CORE_DIR}/*.dll")
+install(FILES ${TF_CORE_DLLS} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
+
 file(GLOB TF_MODEL_ZIPS "${TF_REPO_ROOT}/Resources/Models/*.zip")
 install(FILES ${TF_MODEL_ZIPS} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 install(FILES "${TF_REPO_ROOT}/Resources/alphaTab/soundfont/sonivox.sf2"
