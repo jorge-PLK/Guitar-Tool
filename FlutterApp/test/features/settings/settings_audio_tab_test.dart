@@ -7,7 +7,6 @@ import 'package:toneforge/core/core_providers.dart';
 import 'package:toneforge/core/launch_options.dart';
 import 'package:toneforge/core/mock_core.dart';
 import 'package:toneforge/features/settings/settings_audio_tab.dart';
-import 'package:toneforge/features/settings/widgets/audio_texts.dart';
 import 'package:toneforge/l10n/app_localizations.dart';
 import 'package:toneforge/theme/tokens.dart';
 import 'package:toneforge/widgets/tf_buttons.dart';
