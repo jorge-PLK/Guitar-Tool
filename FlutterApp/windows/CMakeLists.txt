@@ -120,17 +120,21 @@ foreach(_tf_helper yt-dlp.exe deno.exe ffmpeg.exe)
   install(PROGRAMS "${TF_HELPERS_DIR}/${_tf_helper}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 endforeach()
 
-# Modelo de pose («Seguir la guitarra»): <exe>\models\pose\model.onnx (OnnxDevelopmentModels.resolve lo busca ahi sin
-# variables de entorno). Carpeta de modelos de Windows por -DTF_MODELS_WIN_DIR=...; por defecto Vendor/models-win
-# (no versionada; Tools/flutter/fetch-pose-model.sh la rellena en el Mac, pc.sh sync la sube al clon del PC).
+# Modelos ONNX empaquetados: <exe>\models\<id>\model.onnx (ModelResolver / OnnxDevelopmentModels.resolve los buscan ahi
+# sin variables de entorno, sin copiar ni descargar). pose («Seguir la guitarra») y los cuatro que el Mac embebe: btc,
+# basic_pitch, lead_rhythm y adtof. bs_roformer y beat_this se descargan de models-win-v1. Carpeta de modelos por
+# -DTF_MODELS_WIN_DIR=...; por defecto Vendor/models-win (no versionada; Tools/flutter/fetch-pose-model.sh la rellena en el
+# Mac, pc.sh sync la sube al clon del PC).
 if(NOT TF_MODELS_WIN_DIR)
   set(TF_MODELS_WIN_DIR "${TF_REPO_ROOT}/Vendor/models-win")
 endif()
-if(EXISTS "${TF_MODELS_WIN_DIR}/pose/model.onnx")
-  install(FILES "${TF_MODELS_WIN_DIR}/pose/model.onnx" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}/models/pose" COMPONENT Runtime)
-else()
-  message(WARNING "Falta ${TF_MODELS_WIN_DIR}/pose/model.onnx: la app no incluira «Seguir la guitarra» (Tools/flutter/fetch-pose-model.sh)")
-endif()
+foreach(_tf_model pose btc basic_pitch lead_rhythm adtof)
+  if(EXISTS "${TF_MODELS_WIN_DIR}/${_tf_model}/model.onnx")
+    install(FILES "${TF_MODELS_WIN_DIR}/${_tf_model}/model.onnx" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}/models/${_tf_model}" COMPONENT Runtime)
+  else()
+    message(WARNING "Falta ${TF_MODELS_WIN_DIR}/${_tf_model}/model.onnx: la app no incluira el modelo ${_tf_model} (Tools/flutter/fetch-pose-model.sh)")
+  endif()
+endforeach()
 
 # tf-separate.exe (swift build -c release --product tf-separate en Packages/StemKit, ver Tools/win/build.sh).
 # Ruta por -DTF_SEPARATE_EXE=...; si no, busca bajo Packages/StemKit/.build.
@@ -162,7 +166,5 @@ endif()
 file(GLOB TF_CORE_DLLS "${TF_CORE_DIR}/*.dll")
 install(FILES ${TF_CORE_DLLS} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 
-file(GLOB TF_MODEL_ZIPS "${TF_REPO_ROOT}/Resources/Models/*.zip")
-install(FILES ${TF_MODEL_ZIPS} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)
 install(FILES "${TF_REPO_ROOT}/Resources/alphaTab/soundfont/sonivox.sf2"
   DESTINATION "${INSTALL_BUNDLE_LIB_DIR}/alphaTab/soundfont" COMPONENT Runtime)

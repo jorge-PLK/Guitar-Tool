@@ -39,6 +39,10 @@ String? coreText5c(AppLocalizations l, String code, Map<String, Object?> a) {
       final n = s('modelName');
       final x = s('detail');
       return n == null || x == null ? null : l.error_modelUnavailable(n, x);
+    case 'model-missing-local':
+      final n = s('modelName');
+      final p = s('path');
+      return n == null || p == null ? null : l.error_modelMissingLocal(n, p);
     case 'separation-helper-missing':
       return l.error_separationHelperMissing;
     case 'separation-memory-limit':

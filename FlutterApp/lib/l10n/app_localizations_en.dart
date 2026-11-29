@@ -4006,6 +4006,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String error_modelMissingLocal(String modelName, String path) {
+    return 'The model \"$modelName\" is missing; copy it to $path';
+  }
+
+  @override
   String get error_separationHelperMissing =>
       'The separation helper (tf-separate) was not found next to the app.';
 

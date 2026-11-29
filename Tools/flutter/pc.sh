@@ -70,13 +70,17 @@ rps() {
 summary() { sed 's/^TF:/  /' "$last"; }
 
 step_sync() { rps sync.ps1 -Branch "$PC_BRANCH" || return 1; echo "sync:"; summary; pose_model || return 1; }
-# Modelo de pose en el clon f7 (Vendor/models-win/pose/model.onnx, no versionado): lo empaqueta el CMake de la app.
+# Modelos empaquetados en el clon f7 (Vendor/models-win/<id>/model.onnx, no versionado): los empaqueta el CMake de la app.
+# pose y los cuatro que el Mac embebe (btc, basic_pitch, lead_rhythm, adtof); solo se sube el que falta o cambia de tamano.
 pose_model() {
-  local src=Probes/P8-windows/ort-models/out/pose/model.onnx rc
-  [ -f "$src" ] || { echo "pose: falta $src en el Mac (la app saldra sin Seguir la guitarra)"; return 0; }
-  upload_fixture "$src" "$PC_P9_WIN/f7/Vendor/models-win/pose/model.onnx"; rc=$?
-  [ "$rc" = 1 ] && return 1
-  [ "$rc" = 0 ] && echo "pose: modelo subido a f7/Vendor/models-win/pose" || echo "pose: modelo ya estaba en f7"
+  local id src rc
+  for id in pose btc basic_pitch lead_rhythm adtof; do
+    src="Probes/P8-windows/ort-models/out/$id/model.onnx"
+    [ -f "$src" ] || { echo "$id: falta $src en el Mac (la app saldra sin ese modelo)"; continue; }
+    upload_fixture "$src" "$PC_P9_WIN/f7/Vendor/models-win/$id/model.onnx"; rc=$?
+    [ "$rc" = 1 ] && return 1
+    [ "$rc" = 0 ] && echo "$id: modelo subido a f7/Vendor/models-win/$id" || echo "$id: modelo ya estaba en f7"
+  done
   return 0
 }
 step_core() { rps core.ps1 || return 1; echo "core:"; grep -v '^TF:swift' "$last" | sed 's/^TF:/  /'; }
@@ -96,7 +100,7 @@ step_test() { rps test.ps1 || return 1; echo "test:"; summary; }
 # por scp al clon f7 del PC (Platero a Vendor/models-win/platero), solo si falta o el tamano difiere (~2 GB la primera vez).
 upload_fixture() {   # upload_fixture <ruta local> <destino Windows con />; devuelve 0 si lo subio, 3 si ya estaba
   local src="$1" dst="$2" size rsize
-  size="$(stat -f %z "$src")"
+  size="$(stat -L -f %z "$src")"
   rsize="$("${SSH[@]}" "stat -c %s '/d/${dst#D:/}' 2>/dev/null" </dev/null | tr -d '\r')"
   [ "$rsize" = "$size" ] && return 3
   "${SSH[@]}" "mkdir -p \"\$(dirname '/d/${dst#D:/}')\"" </dev/null >>"$log" 2>&1

@@ -6457,6 +6457,12 @@ abstract class AppLocalizations {
   /// **'No se pudo preparar el modelo «{modelName}»: {detail}'**
   String error_modelUnavailable(String modelName, String detail);
 
+  /// Mensaje del núcleo por código (5.9): modelo sin descarga que se copia a mano.
+  ///
+  /// In es, this message translates to:
+  /// **'Falta el modelo «{modelName}»; cópialo en {path}'**
+  String error_modelMissingLocal(String modelName, String path);
+
   /// Mensaje del núcleo por código (5.5c1).
   ///
   /// In es, this message translates to:

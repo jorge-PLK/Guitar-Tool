@@ -29,7 +29,8 @@ let package = Package(
     ],
     targets: [
         .target(name: "AppCore", dependencies: ["Store", "AudioKit", "ModelKit", "StemKit", "StudyKit", "SourceKit", "TabKit", "VideoKit",
-                                          .product(name: "NativeAudioFile", package: "NativeKit")]),
+                                          .product(name: "NativeAudioFile", package: "NativeKit"),
+                                          .product(name: "NativeONNX", package: "NativeKit")]),
         .target(name: "CAppCoreFFI", cSettings: [.headerSearchPath("dart")],
                 linkerSettings: ["d3d11", "dxguid"].map { .linkedLibrary($0, .when(platforms: [.windows])) }),
         .target(name: "AppCoreFFI", dependencies: ["AppCore", "CAppCoreFFI"]),

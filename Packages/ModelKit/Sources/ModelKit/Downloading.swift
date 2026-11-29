@@ -27,6 +27,8 @@ public struct ModelUnavailableError: Error, LocalizedError, Equatable {
         case http(Int)
         case offline
         case other(String)
+        /// Modelo que no se descarga (licencia): hay que copiarlo a mano en esta ruta.
+        case copyManually(path: String)
     }
 
     public let modelName: String
@@ -42,6 +44,7 @@ public struct ModelUnavailableError: Error, LocalizedError, Equatable {
         case .http(let s): return "No se pudo descargar el modelo «\(modelName)» (HTTP \(s))."
         case .offline: return "Falta el modelo «\(modelName)» y no hay conexión."
         case .other(let m): return "No se pudo preparar el modelo «\(modelName)»: \(m)"
+        case .copyManually(let path): return "Falta el modelo «\(modelName)»; cópialo en \(path)"
         }
     }
 

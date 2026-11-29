@@ -1,6 +1,7 @@
 import AudioKit
 import Foundation
 import ModelKit
+import NativeONNX
 import StemKit
 import Store
 import StudyKit
@@ -67,12 +68,23 @@ enum HelperLocator {
     }
 }
 
-/// Modelo de un tema: carpeta de desarrollo `TF_MODELS_DIR` (solo Windows; mismas carpetas que
-/// `OnnxDevelopmentModels`: `<dir>\<carpeta>\model.onnx`) o `ModelStore`.
+/// Modelo de un tema (Windows): carpeta de desarrollo `TF_MODELS_DIR` (mismas carpetas que `OnnxDevelopmentModels`:
+/// `<dir>\<carpeta>\model.onnx`), el empaquetado junto al ejecutable (`<exe>\models\<carpeta>\model.onnx`: BTC,
+/// BasicPitch, lead_rhythm y ADTOF, igual que el Mac los embebe; sin copiar ni descargar) o `ModelStore`.
 struct ModelResolver: Sendable {
     let store: ModelStore
     var environment: [String: String] = ProcessInfo.processInfo.environment
     var physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
+    /// Disposición de Windows (carpetas locales, bs_roformer sin descarga). Los tests la activan en el Mac.
+    var windowsLayout: Bool = {
+        #if os(Windows)
+        true
+        #else
+        false
+        #endif
+    }()
+    /// Carpeta del `.exe` anfitrión; los tests inyectan una temporal.
+    var executableDirectory: URL? = OnnxDevelopmentModels.hostExecutableDirectory()
 
     static let environmentKey = "TF_MODELS_DIR"
 
@@ -82,6 +94,33 @@ struct ModelResolver: Sendable {
         let url = URL(fileURLWithPath: dir, isDirectory: true).appendingPathComponent(folder, isDirectory: true)
             .appendingPathComponent("model.onnx")
         return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Modelos que Windows busca junto al ejecutable. btc, basic_pitch, lead_rhythm y adtof los instala CMake
+    /// (`FlutterApp/windows/CMakeLists.txt`); bs_roformer NO (licencia desconocida: se copia a mano). beat_this se
+    /// descarga de `models-win-v1`.
+    static let bundledIDs: Set<String> = [ModelCatalog.separatorBSRoformerSW.id, ModelCatalog.chordsBTC.id, ModelCatalog.transcriptionBasicPitch.id,
+                                          ModelCatalog.leadRhythmMelRoformer.id, ModelCatalog.drumsADTOF.id]
+
+    /// Modelos de Windows que nunca se descargan (BS-RoFormer SW, licencia desconocida: decisión de Jorge, 29/11/2026).
+    static let neverDownloaded: Set<String> = [ModelCatalog.separatorBSRoformerSW.id]
+
+    /// `<exe>\models\<folder>\model.onnx` si existe.
+    static func bundledModel(folder: String, executableDirectory: URL?) -> URL? {
+        guard let exe = executableDirectory else { return nil }
+        let url = exe.appendingPathComponent(OnnxDevelopmentModels.bundledSubdirectory, isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true).appendingPathComponent("model.onnx")
+        return FileManager.default.fileExists(atPath: url.path) ? url : nil
+    }
+
+    /// Modelo ya en disco sin tocar `ModelStore`: primero `TF_MODELS_DIR`, luego el empaquetado (solo `bundledIDs`).
+    static func localModel(_ id: String, environment: [String: String], executableDirectory: URL?,
+                           physicalMemory: UInt64) -> URL? {
+        let folders = developmentFolders(for: id, physicalMemory: physicalMemory)
+        for f in folders { if let url = developmentModel(folder: f, environment: environment) { return url } }
+        guard bundledIDs.contains(id) else { return nil }
+        for f in folders { if let url = bundledModel(folder: f, executableDirectory: executableDirectory) { return url } }
+        return nil
     }
 
     /// Carpeta de desarrollo del separador: siempre T=345. T575 sigue con GLU en Split, roto en DirectML; vuelve cuando
@@ -101,12 +140,19 @@ struct ModelResolver: Sendable {
             ? separatorFolders(physicalMemory: physicalMemory) : folders[id].map { [$0] } ?? []
     }
 
+    func localModel(_ id: String) -> URL? {
+        Self.localModel(id, environment: environment, executableDirectory: executableDirectory, physicalMemory: physicalMemory)
+    }
+
     func resolve(_ id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        #if os(Windows)
-        for f in Self.developmentFolders(for: id, physicalMemory: physicalMemory) {
-            if let url = Self.developmentModel(folder: f, environment: environment) { return url }
+        if windowsLayout {
+            if let url = localModel(id) { return url }
+            if Self.neverDownloaded.contains(id) {
+                var installed = false
+                if case .installed = await store.state(id) { installed = true }
+                if !installed { throw missingLocally(id) }
+            }
         }
-        #endif
         do {
             return try await store.ensureInstalled(id, progress: progress)
         } catch {
@@ -115,14 +161,19 @@ struct ModelResolver: Sendable {
         }
     }
 
+    /// Error de un modelo sin descarga que no está en ninguna ruta: nombra donde copiarlo (`<exe>\models\<carpeta>`).
+    func missingLocally(_ id: String) -> ModelUnavailableError {
+        let folder = Self.developmentFolders(for: id, physicalMemory: physicalMemory).first ?? id
+        let dir = (executableDirectory ?? URL(fileURLWithPath: ".", isDirectory: true))
+            .appendingPathComponent(OnnxDevelopmentModels.bundledSubdirectory, isDirectory: true)
+            .appendingPathComponent(folder, isDirectory: true)
+        return ModelUnavailableError(modelName: ModelUnavailableError.displayName(forModelID: id),
+                                     reason: .copyManually(path: dir.appendingPathComponent("model.onnx").path))
+    }
+
     func isInstalled(_ id: String) async -> Bool {
         if case .installed = await store.state(id) { return true }
-        #if os(Windows)
-        return Self.developmentFolders(for: id, physicalMemory: physicalMemory)
-            .contains { Self.developmentModel(folder: $0, environment: environment) != nil }
-        #else
-        return false
-        #endif
+        return windowsLayout && localModel(id) != nil
     }
 }
 
@@ -162,13 +213,15 @@ struct SeparationFailure: LocalizedError, CodedFailure {
 }
 
 /// Un modelo que no se pudo obtener llega con su código: `model-unavailable-http` (`modelName`, `status`),
-/// `model-unavailable-offline` (`modelName`) o `model-unavailable` (`modelName`, `detail`).
+/// `model-unavailable-offline` (`modelName`), `model-unavailable` (`modelName`, `detail`) o `model-missing-local`
+/// (`modelName`, `path`: modelo que no se descarga y hay que copiar a mano).
 extension ModelUnavailableError: @retroactive CodedFailure {
     public var failureCode: String {
         switch reason {
         case .http: return "model-unavailable-http"
         case .offline: return "model-unavailable-offline"
         case .other: return "model-unavailable"
+        case .copyManually: return "model-missing-local"
         }
     }
 
@@ -177,6 +230,7 @@ extension ModelUnavailableError: @retroactive CodedFailure {
         case .http(let s): return ["modelName": modelName, "status": "\(s)"]
         case .offline: return ["modelName": modelName]
         case .other(let m): return ["modelName": modelName, "detail": m]
+        case .copyManually(let path): return ["modelName": modelName, "path": path]
         }
     }
 }

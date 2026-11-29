@@ -1831,6 +1831,8 @@
   "@error_modelUnavailableOffline": {"description": "Mensaje del núcleo por código (5.5c1).", "placeholders": {"modelName": {"type": "String"}}},
   "error_modelUnavailable": "No se pudo preparar el modelo «{modelName}»: {detail}",
   "@error_modelUnavailable": {"description": "Mensaje del núcleo por código (5.5c1).", "placeholders": {"modelName": {"type": "String"}, "detail": {"type": "String"}}},
+  "error_modelMissingLocal": "Falta el modelo «{modelName}»; cópialo en {path}",
+  "@error_modelMissingLocal": {"description": "Mensaje del núcleo por código (5.9): modelo sin descarga que se copia a mano.", "placeholders": {"modelName": {"type": "String"}, "path": {"type": "String"}}},
   "error_separationHelperMissing": "No se encuentra el helper de separación (tf-separate) junto a la app.",
   "@error_separationHelperMissing": {"description": "Mensaje del núcleo por código (5.5c1)."},
   "error_separationMemoryLimit": "La separación superó el límite de memoria ({gb} GB).",

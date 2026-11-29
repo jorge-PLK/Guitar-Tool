@@ -281,6 +281,9 @@ void main() {
           'No se pudo descargar el modelo «M» (HTTP 404).');
       expect(coreText(en, 'model-unavailable-offline', args: {'modelName': 'M'}), contains('M'));
       expect(coreText(en, 'model-unavailable', args: {'modelName': 'M', 'detail': 'D'}), contains('D'));
+      expect(coreText(es, 'model-missing-local', args: {'modelName': 'M', 'path': r'C:\x\model.onnx'}),
+          r'Falta el modelo «M»; cópialo en C:\x\model.onnx');
+      expect(coreText(en, 'model-missing-local', args: {'modelName': 'M', 'path': 'P'}), contains('copy it to P'));
       expect(coreText(es, 'separation-memory-limit', args: {'gb': '10'}), 'La separación superó el límite de memoria (10 GB).');
       expect(coreText(es, 'separation-helper-failed', args: {'code': '3'}), 'El helper de separación falló (código 3).');
       expect(coreText(es, 'separation-helper-failed', args: {'code': '3', 'tail': 'x'}),
