@@ -22,7 +22,9 @@ esac
 
 if [ "${TF_CORE_COPY_ONLY:-0}" != "1" ]; then
   : > "$log"
-  if ! swift build --package-path Packages/AppCore --product AppCoreFFI -c "$cfg" >> "$log" 2>&1; then
+  # --build-system native: el backend swiftbuild (por defecto desde Swift 6.4) preenlaza CAppCoreFFI y deja
+  # local el simbolo hidden tf_post_external, y AppCoreFFI no enlaza.
+  if ! swift build --package-path Packages/AppCore --build-system native --product AppCoreFFI -c "$cfg" >> "$log" 2>&1; then
     echo "swift build fallo (rc!=0); errores:"
     grep -a ': error: ' "$log" | sort -u | head -10 || true
     echo "log: $log"
@@ -30,7 +32,7 @@ if [ "${TF_CORE_COPY_ONLY:-0}" != "1" ]; then
   fi
 fi
 
-bin="$(swift build --package-path Packages/AppCore -c "$cfg" --show-bin-path 2>>"$log")"
+bin="$(swift build --package-path Packages/AppCore --build-system native -c "$cfg" --show-bin-path 2>>"$log")"
 dylib="$bin/libAppCoreFFI.dylib"
 [ -f "$dylib" ] || { echo "no existe $dylib"; exit 1; }
 

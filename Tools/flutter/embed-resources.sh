@@ -87,9 +87,11 @@ APPCORE="$ROOT/Packages/AppCore"
 echo "embed: swift build AppCoreFFI ($SCFG)"
 CLEAN=(/usr/bin/env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin")
 [ -z "${DEVELOPER_DIR:-}" ] || CLEAN+=(DEVELOPER_DIR="$DEVELOPER_DIR")
-"${CLEAN[@]}" swift build -c "$SCFG" --package-path "$APPCORE" --product AppCoreFFI >&2 \
-  || fail "no se pudo construir AppCoreFFI (swift build -c $SCFG --package-path Packages/AppCore --product AppCoreFFI)"
-CORE_SRC="$("${CLEAN[@]}" swift build -c "$SCFG" --package-path "$APPCORE" --show-bin-path)/libAppCoreFFI.dylib"
+# --build-system native: el backend swiftbuild (por defecto desde Swift 6.4) preenlaza CAppCoreFFI y deja local
+# el simbolo hidden tf_post_external, y AppCoreFFI no enlaza. Igual en Tools/flutter/build-core.sh.
+"${CLEAN[@]}" swift build --build-system native -c "$SCFG" --package-path "$APPCORE" --product AppCoreFFI >&2 \
+  || fail "no se pudo construir AppCoreFFI (swift build --build-system native -c $SCFG --package-path Packages/AppCore --product AppCoreFFI)"
+CORE_SRC="$("${CLEAN[@]}" swift build --build-system native -c "$SCFG" --package-path "$APPCORE" --show-bin-path)/libAppCoreFFI.dylib"
 [ -f "$CORE_SRC" ] || fail "falta $CORE_SRC"
 FW="$CONTENTS/Frameworks"
 mkdir -p "$FW"
